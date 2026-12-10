@@ -1,0 +1,62 @@
+# =====================================================================
+# MC repository .gitignore
+#
+# Only our own source, resources and build scripts belong in git.
+# Never commit Minecraft itself: game jars, decompiled/remapped game code,
+# game assets, libraries, or worlds. Those are Mojang's and come from the
+# official game / Gradle (Fabric Loom) downloads on each machine.
+# =====================================================================
+
+# --- Gradle / Fabric Loom build output and caches -------------------
+# (.gradle/loom-cache and build/loom-cache contain remapped Minecraft jars)
+.gradle/
+build/
+out/
+classes/
+bin/
+remappedSrc/
+.architectury-transformer/
+
+# --- Running the game in development ---------------------------------
+# run/ holds the dev game install: assets, libraries, logs, saves, configs
+run/
+runs/
+logs/
+crash-reports/
+saves/
+screenshots/
+*.mca
+*.mcr
+usercache.json
+usernamecache.json
+options.txt
+
+# --- Jars and archives -----------------------------------------------
+# Built mod jars are published as release files, not committed. This also
+# stops any Minecraft/library jar from slipping in.
+*.jar
+*.zip
+# ...except the Gradle wrapper, which is needed to build
+!**/gradle/wrapper/gradle-wrapper.jar
+
+# --- IDEs ------------------------------------------------------------
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+*.launch
+
+# --- OS --------------------------------------------------------------
+.DS_Store
+**/.DS_Store
+Thumbs.db
+
+# --- Java / JVM crash dumps ------------------------------------------
+hs_err_*.log
+replay_*.log
+*.hprof
+*.jfr
