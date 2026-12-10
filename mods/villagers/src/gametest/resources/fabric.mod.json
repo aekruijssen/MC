@@ -5,7 +5,7 @@
   "name": "Villagers Game Tests",
   "environment": "*",
   "entrypoints": {
-    "fabric-gametest": ["akru.villagers.gametest.VillagersGameTests", "akru.villagers.gametest.VillagersPhase1GameTests"]
+    "fabric-gametest": ["akru.villagers.gametest.VillagersGameTests", "akru.villagers.gametest.VillagersPhase1GameTests", "akru.villagers.gametest.VillagersGoalsGameTests"]
   },
   "depends": {
     "villagers": "*",

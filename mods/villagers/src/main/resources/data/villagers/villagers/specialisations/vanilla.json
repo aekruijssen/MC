@@ -1,0 +1,15 @@
+{
+  "minecraft:farmer": [{ "name": "Vintner", "traits": ["green_thumb"] }, { "name": "Herbalist", "traits": ["green_thumb", "pious"] }, { "name": "Orchardist", "traits": ["homebody"] }],
+  "minecraft:fisherman": [{ "name": "Net-maker", "traits": ["homebody"] }, { "name": "Deep-water fisher", "traits": ["brave", "wanderer"] }],
+  "minecraft:shepherd": [{ "name": "Weaver", "traits": ["homebody"] }, { "name": "Dyer", "traits": ["romantic"] }],
+  "minecraft:butcher": [{ "name": "Rancher", "traits": ["wanderer"] }, { "name": "Smoker", "traits": ["homebody"] }],
+  "minecraft:leatherworker": [{ "name": "Saddler", "traits": ["wanderer"] }, { "name": "Bookbinder", "traits": ["honest"] }],
+  "minecraft:fletcher": [{ "name": "Bowyer", "traits": ["brave"] }, { "name": "Arrowsmith", "traits": ["ambitious"] }],
+  "minecraft:armorer": [{ "name": "Shieldwright", "traits": ["brave"] }, { "name": "Mailmaker", "traits": ["ambitious"] }],
+  "minecraft:weaponsmith": [{ "name": "Bladesmith", "traits": ["ambitious", "brave"] }, { "name": "Axesmith" }],
+  "minecraft:toolsmith": [{ "name": "Locksmith", "traits": ["honest"] }, { "name": "Farrier", "traits": ["homebody"] }],
+  "minecraft:mason": [{ "name": "Sculptor", "traits": ["ambitious"] }, { "name": "Builder", "traits": ["homebody"] }],
+  "minecraft:librarian": [{ "name": "Scribe", "traits": ["honest"] }, { "name": "Cartographer's aide", "traits": ["wanderer"] }, { "name": "Archivist", "traits": ["homebody"] }],
+  "minecraft:cartographer": [{ "name": "Surveyor", "traits": ["wanderer"] }, { "name": "Map-engraver", "traits": ["homebody"] }],
+  "minecraft:cleric": [{ "name": "Healer", "traits": ["pious", "forgiving"] }, { "name": "Alchemist", "traits": ["schemer"] }, { "name": "Priest", "traits": ["pious"] }]
+}

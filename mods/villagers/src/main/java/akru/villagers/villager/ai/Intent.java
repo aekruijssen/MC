@@ -9,7 +9,8 @@ public enum Intent {
 	SEEK_SAFETY("Seeking safety"),
 	SOCIALIZE("Looking for company"),
 	WANDER("Wandering"),
-	STAY_HOME("Staying home");
+	STAY_HOME("Staying home"),
+	PURSUE_GOAL("Working toward a life goal");
 
 	private final String displayName;
 

@@ -52,10 +52,15 @@ public record CalendarInstant(long seasonIndex, int day, int seasonLength) {
 
 	/** The instant a fractional number of seasons before this one, assuming the current season length throughout. */
 	public CalendarInstant minusSeasons(double seasons) {
-		double target = asSeasons() - seasons;
+		double target = asSeasons() - seasons + 1e-9; // tolerate floating-point error at day boundaries
 		long idx = (long) Math.floor(target);
-		int d = 1 + (int) Math.floor((target - idx) * seasonLength);
+		int d = Math.min(seasonLength, 1 + (int) Math.floor((target - idx) * seasonLength));
 		return new CalendarInstant(idx, d, seasonLength);
+	}
+
+	/** The instant a fractional number of seasons after this one. */
+	public CalendarInstant plusSeasons(double seasons) {
+		return minusSeasons(-seasons);
 	}
 
 	public static CalendarInstant of(CalendarDate date, int startingYear, int seasonLength) {

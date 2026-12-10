@@ -3,7 +3,10 @@ package akru.villagers.villager.goals;
 import akru.villagers.villager.personality.Axis;
 import akru.villagers.villager.personality.Personality;
 import akru.villagers.villager.personality.Trait;
+import akru.villagers.core.calendar.CalendarInstant;
+import akru.villagers.villager.VillagerProfile;
 import net.minecraft.nbt.NbtCompound;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -12,11 +15,97 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.UUID;
 
 /** A villager's life goals (chosen when they become a Teenager) and which they've achieved. */
 public final class Goals {
 	private final List<LifeGoal> active = new ArrayList<>();
 	private final EnumSet<LifeGoal> achieved = EnumSet.noneOf(LifeGoal.class);
+	/** Extra progress earned outside the measured inputs (e.g. from fulfilled requests). */
+	private final Map<LifeGoal, Float> bonus = new EnumMap<>(LifeGoal.class);
+	/** Who or what the villager seeks justice against (for {@link LifeGoal#SEEK_JUSTICE}). */
+	@Nullable
+	public Justice justice;
+	/** The open request to players, if any. */
+	@Nullable
+	public Request request;
+	/** No new request before this time. */
+	@Nullable
+	public CalendarInstant nextRequestAfter;
+
+	/**
+	 * A wrong to be put right. {@code target} is "player:&lt;uuid&gt;" or "mob:&lt;entity type id&gt;";
+	 * {@code kills} counts how many of those monsters have died near the villager since.
+	 */
+	public record Justice(String target, String targetName, String forName, int kills) {
+		public static final int KILLS_NEEDED = 5;
+
+		public boolean againstPlayer() {
+			return target.startsWith("player:");
+		}
+
+		@Nullable
+		public UUID playerId() {
+			if (!againstPlayer()) {
+				return null;
+			}
+			try {
+				return UUID.fromString(target.substring("player:".length()));
+			} catch (IllegalArgumentException e) {
+				return null;
+			}
+		}
+
+		@Nullable
+		public String mobType() {
+			return target.startsWith("mob:") ? target.substring("mob:".length()) : null;
+		}
+
+		public Justice withKill() {
+			return new Justice(target, targetName, forName, kills + 1);
+		}
+
+		/** Progress 0..1. Against a player it follows how the villager now feels about them. */
+		public float progress(float affinityTowardPlayer, boolean grudgeHolder) {
+			if (againstPlayer()) {
+				float needed = grudgeHolder ? 50f : 20f;
+				return Math.max(0f, Math.min(1f, (affinityTowardPlayer + 30f) / (needed + 30f)));
+			}
+			return Math.min(1f, kills / (float) KILLS_NEEDED);
+		}
+	}
+
+	public String describe(LifeGoal g) {
+		if (g == LifeGoal.SEEK_JUSTICE && justice != null) {
+			return "Seek justice for " + justice.forName() + " (" + (justice.againstPlayer() ? "against " : "against the ") + justice.targetName() + ")";
+		}
+		return g.displayName();
+	}
+
+	/** Start seeking justice (replaces an older grievance). Returns false if already pursuing this one. */
+	public boolean seekJustice(Justice j) {
+		if (justice != null && justice.target().equals(j.target()) && active.contains(LifeGoal.SEEK_JUSTICE)) {
+			return false;
+		}
+		justice = j;
+		achieved.remove(LifeGoal.SEEK_JUSTICE);
+		if (!active.contains(LifeGoal.SEEK_JUSTICE)) {
+			active.add(0, LifeGoal.SEEK_JUSTICE);
+		}
+		return true;
+	}
+
+	public void addBonus(LifeGoal g, float amount) {
+		bonus.merge(g, amount, Float::sum);
+	}
+
+	/** Progress of one goal including bonus progress, 0..1. */
+	public float progress(LifeGoal g, GoalProgressInputs in) {
+		if (achieved.contains(g)) {
+			return 1f;
+		}
+		return Math.max(0f, Math.min(1f, g.progress(in) + bonus.getOrDefault(g, 0f)));
+	}
 
 	public List<LifeGoal> active() {
 		return active;
@@ -34,6 +123,10 @@ public final class Goals {
 	public boolean achieve(LifeGoal g) {
 		if (achieved.add(g)) {
 			active.remove(g);
+			bonus.remove(g);
+			if (request != null && request.goal == g) {
+				request = null;
+			}
 			return true;
 		}
 		return false;
@@ -47,7 +140,7 @@ public final class Goals {
 		}
 		float sum = achieved.size();
 		for (LifeGoal g : active) {
-			sum += g.progress(in);
+			sum += progress(g, in);
 		}
 		return sum / n;
 	}
@@ -56,7 +149,9 @@ public final class Goals {
 	public static Goals choose(Set<Trait> traits, Personality p, Random random) {
 		Map<LifeGoal, Double> w = new EnumMap<>(LifeGoal.class);
 		for (LifeGoal g : LifeGoal.values()) {
-			w.put(g, 1.0);
+			if (g.isChosen()) {
+				w.put(g, 1.0);
+			}
 		}
 		if (traits.contains(Trait.AMBITIOUS)) {
 			w.merge(LifeGoal.MASTER_CRAFT, 2.0, Double::sum);
@@ -105,6 +200,23 @@ public final class Goals {
 		NbtCompound t = new NbtCompound();
 		t.putString("active", String.join(",", active.stream().map(Enum::name).toList()));
 		t.putString("achieved", String.join(",", achieved.stream().map(Enum::name).toList()));
+		NbtCompound b = new NbtCompound();
+		bonus.forEach((g, v) -> b.putFloat(g.name(), v));
+		t.put("bonus", b);
+		if (justice != null) {
+			NbtCompound j = new NbtCompound();
+			j.putString("target", justice.target());
+			j.putString("targetName", justice.targetName());
+			j.putString("for", justice.forName());
+			j.putInt("kills", justice.kills());
+			t.put("justice", j);
+		}
+		if (request != null) {
+			t.put("request", request.toNbt());
+		}
+		if (nextRequestAfter != null) {
+			t.put("nextRequest", VillagerProfile.instantToNbt(nextRequestAfter));
+		}
 		return t;
 	}
 
@@ -115,6 +227,20 @@ public final class Goals {
 		}
 		for (String s : t.getString("achieved").split(",")) {
 			parse(s, g.achieved::add);
+		}
+		NbtCompound b = t.getCompound("bonus");
+		for (String k : b.getKeys()) {
+			parse(k, goal -> g.bonus.put(goal, b.getFloat(k)));
+		}
+		if (t.contains("justice")) {
+			NbtCompound j = t.getCompound("justice");
+			g.justice = new Justice(j.getString("target"), j.getString("targetName"), j.getString("for"), j.getInt("kills"));
+		}
+		if (t.contains("request")) {
+			g.request = Request.fromNbt(t.getCompound("request"));
+		}
+		if (t.contains("nextRequest")) {
+			g.nextRequestAfter = VillagerProfile.instantFromNbt(t.getCompound("nextRequest"));
 		}
 		return g;
 	}

@@ -80,8 +80,14 @@ class VillagerProfileTest {
 		p.lastSimTick = 5000;
 		p.lastSlowUpdate = new CalendarInstant(2, 3, 30);
 		p.homeQuality = 64;
+		p.specialisation = "Vintner";
+		p.knowledge.learn(akru.villagers.villager.knowledge.Rumours.place("place:village:1", "Home: Oakbury", p.birth));
+		p.goals.request = new akru.villagers.villager.goals.Request(akru.villagers.villager.goals.LifeGoal.EXPLORE, "minecraft:map", 1, "to explore", 2, p.birth, null);
 
 		VillagerProfile q = VillagerProfile.fromNbt(p.toNbt());
+		assertEquals("Vintner", q.specialisation);
+		assertTrue(q.knowledge.knows("place:village:1"));
+		assertEquals("minecraft:map", q.goals.request.itemId);
 		assertTrue(q.hasMind());
 		assertEquals(p.traits, q.traits);
 		assertEquals(12, q.needs.get(akru.villagers.villager.needs.Need.HUNGER), 1e-6);

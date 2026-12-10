@@ -33,6 +33,7 @@ public final class DecisionMaker {
 		out.add(socialize(c));
 		out.add(wander(c));
 		out.add(stayHome(c));
+		out.add(pursueGoal(c));
 		out.sort(Comparator.comparingDouble(Option::score).reversed());
 		return out;
 	}
@@ -71,6 +72,14 @@ public final class DecisionMaker {
 			} else if (d < -0.04) {
 				r.add("Idle by nature");
 			}
+		}
+		if (c.playful()) {
+			s -= 0.1;
+			r.add("Still young: plays more than works");
+		}
+		if (c.retired()) {
+			s -= 0.15;
+			r.add("Retired");
 		}
 		return new Option(Intent.FOLLOW_ROUTINE, s, r);
 	}
@@ -161,9 +170,9 @@ public final class DecisionMaker {
 			s += 0.12;
 			r.add("Gossip");
 		}
-		if (c.goals().contains(LifeGoal.MAKE_FRIENDS)) {
-			s += 0.08;
-			r.add("Goal: make friends");
+		if (c.playful()) {
+			s += 0.1;
+			r.add("Wants to play");
 		}
 		if (c.night()) {
 			s *= 0.3;
@@ -184,9 +193,9 @@ public final class DecisionMaker {
 			s -= 0.2;
 			r.add("Homebody");
 		}
-		if (c.goals().contains(LifeGoal.EXPLORE)) {
+		if (c.playful()) {
 			s += 0.15;
-			r.add("Goal: explore");
+			r.add("Young and playful");
 		}
 		if (c.night() || c.raining() || c.hostilesNearby() > 0) {
 			s *= 0.2;
@@ -217,9 +226,62 @@ public final class DecisionMaker {
 		if (c.personality().get(Axis.BOLDNESS) < -0.3) {
 			r.add("Cautious");
 		}
+		if (c.retired()) {
+			s += 0.25;
+			r.add("Retired: enjoys home");
+		}
 		if (r.isEmpty()) {
 			r.add("Nothing keeping them home");
 		}
 		return new Option(Intent.STAY_HOME, Math.max(0, s), r);
+	}
+
+	private static Option pursueGoal(DecisionContext c) {
+		List<String> r = new ArrayList<>();
+		if (c.focusGoal() == null) {
+			r.add(c.goals().isEmpty() ? "No life goals" : "Nothing to work on");
+			return new Option(Intent.PURSUE_GOAL, 0, r);
+		}
+		r.add(c.focusAction() + " (" + c.focusGoal().displayName().toLowerCase() + ", " + Math.round(c.focusProgress() * 100) + "% there)");
+		double s = 0.2 + 0.25 * (1.0 - c.focusProgress());
+		double fulfilment = need(c, Need.FULFILMENT) * weight(c, Need.FULFILMENT) * 0.3;
+		s += fulfilment;
+		if (fulfilment > 0.1) {
+			r.add("Wants purpose");
+		}
+		double diligence = 0.1 * c.personality().get(Axis.DILIGENCE);
+		s += diligence;
+		if (diligence > 0.04) {
+			r.add("Driven");
+		}
+		if (c.traits().contains(Trait.AMBITIOUS)) {
+			s += 0.1;
+			r.add("Ambitious");
+		}
+		if (c.focusGoal() == LifeGoal.START_FAMILY && c.traits().contains(Trait.ROMANTIC)) {
+			s += 0.1;
+			r.add("Romantic");
+		}
+		if (c.focusGoal() == LifeGoal.EXPLORE && c.traits().contains(Trait.WANDERER)) {
+			s += 0.1;
+			r.add("Wanderer");
+		}
+		if (c.focusGoal() == LifeGoal.SEEK_JUSTICE && c.traits().contains(Trait.GRUDGE_HOLDER)) {
+			s += 0.15;
+			r.add("Holds grudges");
+		}
+		if (!c.focusPossible()) {
+			s *= 0.25;
+			r.add("Nothing to do about it right now");
+		}
+		if (c.night() && c.focusGoal() != LifeGoal.SEEK_JUSTICE) {
+			s *= 0.3;
+			r.add("Night");
+		}
+		if (c.retired()) {
+			s *= 0.5;
+			r.add("Retired");
+		}
+		return new Option(Intent.PURSUE_GOAL, Math.max(0, s), r);
 	}
 }

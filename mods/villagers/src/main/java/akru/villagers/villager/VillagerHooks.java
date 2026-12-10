@@ -11,7 +11,37 @@ import akru.villagers.villager.social.Memories;
 import akru.villagers.villager.social.MemoryType;
 import akru.villagers.villager.social.RelationTag;
 import akru.villagers.villager.social.Relationship;
+import akru.villagers.core.calendar.CalendarInstant;
+import akru.villagers.core.event.HistoryRecorder;
+import akru.villagers.core.event.VillagersEventType;
+import akru.villagers.villager.goals.Goals;
+import akru.villagers.villager.goals.LifeGoal;
+import akru.villagers.villager.goals.Request;
+import akru.villagers.villager.knowledge.Fact;
+import akru.villagers.villager.knowledge.FactKind;
+import akru.villagers.villager.knowledge.Gossip;
+import akru.villagers.villager.knowledge.Rumours;
+import akru.villagers.villager.social.GiftLogic;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.mob.Monster;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.tag.ItemTags;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.text.Text;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.Formatting;
+import net.minecraft.util.Hand;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.Box;
+import java.util.List;
+import java.util.Random;
+import java.util.UUID;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.passive.VillagerEntity;
@@ -107,7 +137,237 @@ public final class VillagerHooks {
 			r.addAffinity(-25f);
 			r.addTrust(-20f);
 			r.addFamiliarity(5f);
+			CalendarInstant now = data.calendar.now();
+			p.knowledge.learn(Rumours.aboutPlayer("attack:" + player.getUuid() + ":" + p.profileId + ":" + now.seasonIndex() + ":" + now.day(),
+					name + " attacked " + p.displayName(), player.getUuid(), name, -0.5f, now));
 		}
 		data.markDirty();
+	}
+
+	// ------------------------------------------------------------------ talking, giving, gifts
+
+	/** Sneak + right-click: talk to a villager, hand over what they asked for, or give a gift. Otherwise vanilla. */
+	public static ActionResult onInteract(PlayerEntity player, VillagerEntity villager, Hand hand) {
+		if (!player.isSneaking() || hand != Hand.MAIN_HAND || !VillagersConfig.get().villagerRequests) {
+			return ActionResult.PASS;
+		}
+		if (villager.getWorld().isClient()) {
+			return ActionResult.SUCCESS; // the server decides; don't open the trade screen
+		}
+		VillagerProfile p = profile(villager);
+		if (p == null || villager.isBaby() && p.goals.isEmpty() && player.getStackInHand(hand).isEmpty()) {
+			if (p != null) {
+				say(player, p, villager.isBaby() ? "*giggles*" : "Hello.");
+				return ActionResult.SUCCESS;
+			}
+			return ActionResult.PASS;
+		}
+		WorldData data = WorldData.get(villager.getServer());
+		ItemStack stack = player.getStackInHand(hand);
+		Request r = p.goals.request;
+		if (!stack.isEmpty() && r != null && id(stack.getItem()).equals(r.itemId)) {
+			if (r.onlyFrom != null && !r.onlyFrom.equals(player.getUuid())) {
+				say(player, p, "This isn't something you can help with.");
+				return ActionResult.SUCCESS;
+			}
+			int taken = r.deliver(stack.getCount());
+			if (!player.getAbilities().creativeMode) {
+				stack.decrement(taken);
+			}
+			if (r.isComplete()) {
+				GoalPursuit.completeRequest(p, r, player, data);
+				if (r.rewardEmeralds > 0) {
+					ItemStack reward = new ItemStack(Items.EMERALD, r.rewardEmeralds);
+					if (!player.getInventory().insertStack(reward)) {
+						player.dropItem(reward, false);
+					}
+				}
+				say(player, p, r.onlyFrom != null ? "...Thank you. I accept your apology." : "Thank you so much! This means a lot to me."
+						+ (r.rewardEmeralds > 0 ? " Here, take this." : ""));
+				effects(villager, true);
+			} else {
+				say(player, p, "Thank you! Still need " + r.remaining() + " more " + itemName(r.itemId) + ".");
+			}
+			data.markDirty();
+			return ActionResult.SUCCESS;
+		}
+		if (!stack.isEmpty()) {
+			return gift(player, villager, p, stack, data);
+		}
+		talk(player, p, data);
+		return ActionResult.SUCCESS;
+	}
+
+	private static ActionResult gift(PlayerEntity player, VillagerEntity villager, VillagerProfile p, ItemStack stack, WorldData data) {
+		GiftLogic.Kind kind = giftKind(stack);
+		long day = villager.getWorld().getTimeOfDay() / 24000L;
+		Relationship r = p.relationships.getOrCreate(player.getUuid(), player.getName().getString());
+		r.tags.add(RelationTag.PLAYER);
+		int food = stack.getItem().getFoodComponent() != null ? stack.getItem().getFoodComponent().getHunger() : 0;
+		float gain = GiftLogic.affinity(kind, food, p.traits, r.lastGiftDay == day);
+		if (gain <= 0) {
+			say(player, p, "I don't really need " + stack.getName().getString().toLowerCase() + ".");
+			return ActionResult.SUCCESS;
+		}
+		ItemStack one = stack.copyWithCount(1);
+		if (!player.getAbilities().creativeMode) {
+			stack.decrement(1);
+		}
+		if (kind == GiftLogic.Kind.FOOD) {
+			villager.getInventory().addStack(one);
+		}
+		r.addAffinity(gain);
+		r.addTrust(gain * 0.4f);
+		r.addFamiliarity(2f);
+		r.lastGiftDay = day;
+		p.memories.add(Memories.of(MemoryType.GIFT_RECEIVED, player.getUuid(), player.getName().getString(), data.calendar.now(),
+				"Got a gift from " + player.getName().getString()));
+		say(player, p, gain >= 5 ? "For me? How kind of you!" : "Oh, thank you.");
+		effects(villager, true);
+		data.markDirty();
+		return ActionResult.SUCCESS;
+	}
+
+	static GiftLogic.Kind giftKind(ItemStack stack) {
+		if (stack.isFood()) {
+			return GiftLogic.Kind.FOOD;
+		}
+		if (stack.isIn(ItemTags.FLOWERS)) {
+			return GiftLogic.Kind.FLOWER;
+		}
+		Item i = stack.getItem();
+		if (i == Items.EMERALD || i == Items.DIAMOND || i == Items.GOLD_INGOT || i == Items.AMETHYST_SHARD) {
+			return GiftLogic.Kind.VALUABLE;
+		}
+		return GiftLogic.Kind.OTHER;
+	}
+
+	/** A few words: how they feel about you, what they need, and a bit of news. */
+	private static void talk(PlayerEntity player, VillagerProfile p, WorldData data) {
+		Relationship r = p.relationships.get(player.getUuid());
+		float affinity = r == null ? 0 : r.affinity;
+		String greeting = r != null && r.tags.contains(RelationTag.WRONGED_BY) ? "You... I have nothing to say to you."
+				: affinity >= 40 ? "Good to see you, friend!" : affinity <= -40 ? "What do you want?" : "Hello there.";
+		say(player, p, greeting + " (" + p.mood.displayName().toLowerCase() + ")");
+		Request req = p.goals.request;
+		if (req != null && (req.onlyFrom == null || req.onlyFrom.equals(player.getUuid()))) {
+			say(player, p, "I need " + req.remaining() + " " + itemName(req.itemId) + " " + req.reason + "."
+					+ (req.rewardEmeralds > 0 ? " I'd pay " + req.rewardEmeralds + " emerald" + (req.rewardEmeralds == 1 ? "" : "s") + "." : ""));
+		} else if (p.focusGoal != null) {
+			say(player, p, "I'm hoping to " + p.goals.describe(p.focusGoal).toLowerCase() + " some day.");
+		}
+		if (affinity > -20) {
+			Random random = new Random(player.getUuid().getMostSignificantBits() ^ data.calendar.now().day() ^ p.profileId.getLeastSignificantBits());
+			List<Fact> rumours = p.knowledge.all().stream().filter(f -> f.kind() == FactKind.RUMOUR || f.kind() == FactKind.PLACE).toList();
+			if (!rumours.isEmpty()) {
+				Fact f = rumours.get(random.nextInt(rumours.size()));
+				say(player, p, (f.kind() == FactKind.PLACE ? "Did you know? " : "Have you heard? ") + f.text() + ".");
+			}
+		}
+	}
+
+	private static void say(PlayerEntity player, VillagerProfile p, String text) {
+		player.sendMessage(Text.literal(p.displayName() + ": ").formatted(Formatting.GOLD).append(Text.literal(text).formatted(Formatting.WHITE)), false);
+	}
+
+	private static void effects(VillagerEntity v, boolean happy) {
+		if (v.getWorld() instanceof ServerWorld world) {
+			world.spawnParticles(happy ? ParticleTypes.HAPPY_VILLAGER : ParticleTypes.ANGRY_VILLAGER, v.getX(), v.getY() + v.getHeight() + 0.3, v.getZ(),
+					5, 0.3, 0.2, 0.3, 0.02);
+			world.playSound(null, v.getBlockPos(), happy ? SoundEvents.ENTITY_VILLAGER_YES : SoundEvents.ENTITY_VILLAGER_NO, SoundCategory.NEUTRAL, 1f, 1f);
+		}
+	}
+
+	static String id(Item item) {
+		return Registries.ITEM.getId(item).toString();
+	}
+
+	/** "minecraft:iron_ingot" -> "iron ingot". */
+	public static String itemName(String itemId) {
+		Identifier id = Identifier.tryParse(itemId);
+		if (id != null && Registries.ITEM.containsId(id)) {
+			return Registries.ITEM.get(id).getName().getString().toLowerCase();
+		}
+		return itemId;
+	}
+
+	// ------------------------------------------------------------------ justice
+
+	/** A villager was killed: loved ones seek justice, witnesses spread the word. */
+	public static void onKilled(VillagerEntity villager, VillagerProfile lost, DamageSource source, WorldData data) {
+		Entity attacker = source.getAttacker();
+		if (attacker == null || !VillagersConfig.get().seekJustice) {
+			return;
+		}
+		CalendarInstant now = data.calendar.now();
+		String target;
+		String targetName;
+		UUID playerId = null;
+		if (attacker instanceof PlayerEntity player) {
+			playerId = player.getUuid();
+			target = "player:" + playerId;
+			targetName = player.getName().getString();
+		} else if (attacker instanceof Monster) {
+			target = "mob:" + Registries.ENTITY_TYPE.getId(attacker.getType());
+			targetName = attacker.getType().getName().getString().toLowerCase() + "s";
+		} else {
+			return;
+		}
+		for (VillagerProfile other : data.profiles()) {
+			if (other == lost || !other.isAlive() || !other.hasMind()
+					|| other.lifeStage(now).stage().ordinal() < akru.villagers.core.calendar.LifeStage.TEENAGER.ordinal()) {
+				continue;
+			}
+			Relationship r = other.relationships.get(lost.profileId);
+			if (r == null) {
+				continue;
+			}
+			boolean close = r.isFamily() || (r.isFriend() && r.affinity >= 60 && !other.traits.contains(akru.villagers.villager.personality.Trait.FORGIVING));
+			if (!close || !other.goals.seekJustice(new Goals.Justice(target, targetName, lost.displayName(), 0))) {
+				continue;
+			}
+			if (playerId != null) {
+				Relationship rp = other.relationships.getOrCreate(playerId, targetName);
+				rp.tags.add(RelationTag.PLAYER);
+				rp.tags.add(RelationTag.WRONGED_BY);
+				rp.addAffinity(-40f);
+				rp.addTrust(-30f);
+				other.memories.add(Memories.of(MemoryType.WRONGED_BY, playerId, targetName, now, targetName + " killed " + lost.displayName()));
+			}
+			HistoryRecorder.post(data, VillagersEventType.VILLAGER_SEEKS_JUSTICE, List.of(other.profileId), other.villageId,
+					other.displayName() + " swore to seek justice for " + lost.displayName() + " against " + (playerId != null ? "" : "the ") + targetName + ".");
+		}
+		if (playerId != null && villager.getWorld() instanceof ServerWorld world) {
+			Fact news = Rumours.aboutPlayer("killed:" + lost.profileId, targetName + " killed " + lost.displayName(), playerId, targetName, -1f, now);
+			for (VillagerEntity witness : world.getEntitiesByClass(VillagerEntity.class, villager.getBoundingBox().expand(24), e -> e != villager && e.isAlive())) {
+				VillagerProfile w = profile(witness);
+				if (w != null && w.knowledge.learn(news)) {
+					Relationship rp = w.relationships.getOrCreate(playerId, targetName);
+					rp.tags.add(RelationTag.PLAYER);
+					Gossip.hearAboutPlayer(rp, news, w.traits);
+				}
+			}
+		}
+		data.markDirty();
+	}
+
+	/** A monster died: villagers seeking justice against its kind count it. */
+	public static void onMobDeath(LivingEntity entity) {
+		if (!(entity instanceof Monster) || entity.getServer() == null || !(entity.getWorld() instanceof ServerWorld world)) {
+			return;
+		}
+		String type = Registries.ENTITY_TYPE.getId(entity.getType()).toString();
+		WorldData data = WorldData.get(entity.getServer());
+		for (VillagerEntity v : world.getEntitiesByClass(VillagerEntity.class, entity.getBoundingBox().expand(48), Entity::isAlive)) {
+			VillagerProfile p = profile(v);
+			if (p == null) {
+				continue;
+			}
+			Goals.Justice j = p.goals.justice;
+			if (j != null && type.equals(j.mobType()) && p.goals.active().contains(LifeGoal.SEEK_JUSTICE)) {
+				p.goals.justice = j.withKill();
+				data.markDirty();
+			}
+		}
 	}
 }

@@ -31,8 +31,11 @@ CI (`.github/workflows/villagers.yml`) runs the same on every push and pull requ
 8. **Check Yarn names against the bytecode when a mixin targets vanilla.** Names can mislead: in
    1.20.1 `VillagerEntity.canBreed()` means "has too little food"; the real breeding check is
    `isReadyToBreed()`. An in-game test caught this in Phase 1.
-9. In-game tests start on a fresh server whose clock is near tick 0, so don't fake elapsed time
-   with something like `world.getTime() - N`. Use values the code accepts (see `neighboursGetToKnowEachOther`).
+9. In-game tests start on a fresh server whose clock is near tick 0, so `world.getTime() - N` can be
+   negative. Code must accept that: `lastSimTick == -1` alone means "never simulated".
+10. Random outcomes in the simulation are seeded by world tick, so retrying in the same tick gives the
+    same result. For chance-based behaviour, retry across ticks with `ctx.addFinalTask` (Yarn's name
+    for "succeed when").
 
 ## Current coverage
 
@@ -59,6 +62,23 @@ In-game (+9, 15 total): every villager gets a mind and explains its decisions; C
 small until they're Teenagers; Elders die of old age; only Young adults and Adults who aren't
 miserable can breed; hungry villagers eat from their inventory; neighbours get to know each
 other; family members grieve; attacks by players are remembered; mood changes trade prices.
+
+### Phase 1, part 2 (goals in action)
+
+Unit (+33, 136 total): goal focus (unfinished goals first, grievances before anything else unless
+forgiving), goal actions, bonus progress, justice against players and monsters, requests for every
+goal (apologies only from the wrongdoer), delivering and expiry, goals/knowledge/request save round
+trips, knowledge limits, telling only what the listener doesn't know, techniques, rumours changing
+minds (grudge-holders more, the forgiving less), working together, hardship, quarrels, courtship and
+partners, gifts, specialisations (parsing, trait bias, every vanilla profession covered),
+stage-progress work rules, the "work toward a goal" decision.
+
+In-game (+8, 23 total): villagers act on their goals and walk to their target; players fulfil requests
+(item taken, emeralds paid, gratitude, good news spreads); gifts (less for repeats, refused items,
+normal trading without sneaking); killing a villager makes family seek justice, witnesses spread it,
+and an apology is accepted only from the killer; monsters slain nearby count toward justice;
+sweethearts become partners; rumours spread second-hand and sour opinions; journeymen specialise and
+learn techniques.
 
 Not yet covered: the Serene Seasons bridge (needs Serene Seasons in the test environment) and the
 client screens (manual check: press **I** in game).

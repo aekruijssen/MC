@@ -32,6 +32,7 @@ public final class VillagersMain implements ModInitializer {
 		SeasonService.init();
 		CultureRegistry.init();
 		ProfessionSkills.init();
+		akru.villagers.villager.skills.Specialisations.init();
 		HistoryRecorder.init();
 		VillagersNetworking.init();
 
@@ -44,8 +45,13 @@ public final class VillagersMain implements ModInitializer {
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
 			if (entity instanceof VillagerEntity villager && entity.getServer() != null) {
 				VillagerTracker.onDeath(villager, source, entity.getServer());
+			} else {
+				akru.villagers.villager.VillagerHooks.onMobDeath(entity);
 			}
 		});
+		net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player, world, hand, entity, hit) ->
+				entity instanceof VillagerEntity villager ? akru.villagers.villager.VillagerHooks.onInteract(player, villager, hand)
+						: net.minecraft.util.ActionResult.PASS);
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
 			if (entity instanceof VillagerEntity villager) {
 				VillagerHooks.onDamaged(villager, source, amount);
