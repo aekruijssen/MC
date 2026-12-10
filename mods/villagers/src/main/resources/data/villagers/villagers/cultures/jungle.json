@@ -1,15 +1,81 @@
 {
   "display_name": "Verdance",
-  "villager_types": ["minecraft:jungle"],
+  "villager_types": [
+    "minecraft:jungle"
+  ],
   "names": {
-    "given": ["Achi", "Balam", "Citla", "Ixel", "Kanu", "Luan", "Maia", "Nayeli", "Oxa", "Pacal", "Quilla", "Tikal", "Uxa", "Yaretzi", "Zyan", "Itzel", "Koa", "Mayu", "Tonal", "Xochi"],
-    "family": ["Vinewright", "Canopy", "Greenmantle", "Cocoaleaf", "Parrotfeather", "Mossstone", "Rainwalker", "Fernshade", "Orchidson", "Tallroot"]
+    "given": [
+      "Achi",
+      "Balam",
+      "Citla",
+      "Ixel",
+      "Kanu",
+      "Luan",
+      "Maia",
+      "Nayeli",
+      "Oxa",
+      "Pacal",
+      "Quilla",
+      "Tikal",
+      "Uxa",
+      "Yaretzi",
+      "Zyan",
+      "Itzel",
+      "Koa",
+      "Mayu",
+      "Tonal",
+      "Xochi"
+    ],
+    "family": [
+      "Vinewright",
+      "Canopy",
+      "Greenmantle",
+      "Cocoaleaf",
+      "Parrotfeather",
+      "Mossstone",
+      "Rainwalker",
+      "Fernshade",
+      "Orchidson",
+      "Tallroot"
+    ]
   },
   "settlement": {
-    "roots": ["Ixa", "Tula", "Kana", "Maya", "Oxi", "Paca", "Yax", "Cocoa", "Vine", "Teo"],
-    "suffixes": ["tlan", "pan", "lum", "co", "chen"],
-    "water_suffixes": ["atl", " Falls", " Pools"],
-    "hill_suffixes": ["tepec", " Steps"],
-    "forest_suffixes": [" Canopy", "kaab"]
+    "roots": [
+      "Ixa",
+      "Tula",
+      "Kana",
+      "Maya",
+      "Oxi",
+      "Paca",
+      "Yax",
+      "Cocoa",
+      "Vine",
+      "Teo"
+    ],
+    "suffixes": [
+      "tlan",
+      "pan",
+      "lum",
+      "co",
+      "chen"
+    ],
+    "water_suffixes": [
+      "atl",
+      " Falls",
+      " Pools"
+    ],
+    "hill_suffixes": [
+      "tepec",
+      " Steps"
+    ],
+    "forest_suffixes": [
+      " Canopy",
+      "kaab"
+    ]
+  },
+  "trait_bias": {
+    "green_thumb": 1.6,
+    "wanderer": 1.3,
+    "night_owl": 1.3
   }
 }

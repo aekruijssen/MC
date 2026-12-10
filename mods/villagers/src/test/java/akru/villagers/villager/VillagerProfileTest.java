@@ -6,6 +6,7 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -58,6 +59,64 @@ class VillagerProfileTest {
 		assertEquals("minecraft:farmer", q.profession);
 		assertEquals(p.lastKnownPos, q.lastKnownPos);
 		assertEquals(p.history, q.history);
+	}
+
+	@Test
+	void mindRoundTripsThroughNbt() {
+		VillagerProfile p = sample();
+		java.util.Random r = new java.util.Random(3);
+		p.personality = akru.villagers.villager.personality.Personality.random(r);
+		p.traits.add(akru.villagers.villager.personality.Trait.BRAVE);
+		p.traits.add(akru.villagers.villager.personality.Trait.GREEN_THUMB);
+		p.needs.set(akru.villagers.villager.needs.Need.HUNGER, 12);
+		p.skills.set(akru.villagers.villager.skills.Skill.FARMING, 44);
+		UUID friend = UUID.randomUUID();
+		p.relationships.getOrCreate(friend, "Vera").affinity = 50;
+		p.memories.add(akru.villagers.villager.social.Memories.of(akru.villagers.villager.social.MemoryType.NEW_FRIEND, friend, "Vera", p.birth, "Became friends with Vera"));
+		p.goals.active().add(akru.villagers.villager.goals.LifeGoal.EXPLORE);
+		p.ateFood("minecraft:bread");
+		p.playerTrades = 7;
+		p.visited(123L);
+		p.lastSimTick = 5000;
+		p.lastSlowUpdate = new CalendarInstant(2, 3, 30);
+		p.homeQuality = 64;
+
+		VillagerProfile q = VillagerProfile.fromNbt(p.toNbt());
+		assertTrue(q.hasMind());
+		assertEquals(p.traits, q.traits);
+		assertEquals(12, q.needs.get(akru.villagers.villager.needs.Need.HUNGER), 1e-6);
+		assertEquals(44, q.skills.get(akru.villagers.villager.skills.Skill.FARMING), 1e-6);
+		assertEquals(50, q.relationships.get(friend).affinity, 1e-6);
+		assertEquals(1, q.memories.all().size());
+		assertEquals(p.goals.active(), q.goals.active());
+		assertEquals(List.of("minecraft:bread"), q.recentFoods);
+		assertEquals(7, q.playerTrades);
+		assertTrue(q.placesVisited.contains(123L));
+		assertEquals(5000, q.lastSimTick);
+		assertEquals(p.lastSlowUpdate, q.lastSlowUpdate);
+		assertEquals(64, q.homeQuality, 1e-6);
+	}
+
+	@Test
+	void phase0ProfilesLoadWithoutAMind() {
+		VillagerProfile q = VillagerProfile.fromNbt(sample().toNbt());
+		assertFalse(q.hasMind(), "gets a mind generated in game");
+		assertEquals(-1, q.lastSimTick);
+	}
+
+	@Test
+	void dietVariety() {
+		VillagerProfile p = sample();
+		assertEquals(0, p.dietVariety());
+		for (int i = 0; i < 10; i++) {
+			p.ateFood("minecraft:bread");
+		}
+		assertEquals(VillagerProfile.MAX_RECENT_FOODS, p.recentFoods.size());
+		assertEquals(0.25f, p.dietVariety(), 1e-6);
+		p.ateFood("minecraft:carrot");
+		p.ateFood("minecraft:potato");
+		p.ateFood("minecraft:beetroot");
+		assertEquals(1f, p.dietVariety(), 1e-6);
 	}
 
 	@Test

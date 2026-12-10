@@ -87,6 +87,6 @@ public final class CultureRegistry {
 		}
 		// no data loaded at all (broken datapack setup): never crash, use a minimal culture
 		return new Culture(FALLBACK, "Villagers", List.of(), List.of("Ash", "Bryn", "Cole", "Dara"), List.of("Smith", "Wood"),
-				List.of("New"), List.of("ton"), List.of(), List.of(), List.of());
+				List.of("New"), List.of("ton"), List.of(), List.of(), List.of(), Map.of());
 	}
 }

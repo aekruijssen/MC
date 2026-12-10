@@ -5,12 +5,16 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.minecraft.util.Identifier;
 
+import akru.villagers.villager.personality.Trait;
+
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * A culture template, loaded from {@code data/<namespace>/villagers/cultures/<name>.json}.
- * Phase 0 covers identity and naming; values, customs, governance preferences etc. are added in Phase 2.
+ * Covers identity, naming and trait tendencies; values, customs, governance preferences etc. come in Phase 2.
  */
 public record Culture(
 		Identifier id,
@@ -22,7 +26,8 @@ public record Culture(
 		List<String> settlementSuffixes,
 		List<String> waterSuffixes,
 		List<String> hillSuffixes,
-		List<String> forestSuffixes) {
+		List<String> forestSuffixes,
+		Map<Trait, Double> traitBias) {
 
 	public static Culture fromJson(Identifier id, JsonObject json) {
 		JsonObject names = json.has("names") ? json.getAsJsonObject("names") : new JsonObject();
@@ -44,7 +49,22 @@ public record Culture(
 				strings(settlement, "suffixes"),
 				strings(settlement, "water_suffixes"),
 				strings(settlement, "hill_suffixes"),
-				strings(settlement, "forest_suffixes"));
+				strings(settlement, "forest_suffixes"),
+				traitBias(json));
+	}
+
+	/** Optional "trait_bias": {"brave": 1.5, ...}: multiplies how often a trait appears. Unknown traits are ignored. */
+	private static Map<Trait, Double> traitBias(JsonObject json) {
+		Map<Trait, Double> bias = new EnumMap<>(Trait.class);
+		if (json.has("trait_bias") && json.get("trait_bias").isJsonObject()) {
+			for (Map.Entry<String, JsonElement> e : json.getAsJsonObject("trait_bias").entrySet()) {
+				Trait t = Trait.byId(e.getKey());
+				if (t != null) {
+					bias.put(t, Math.max(0.0, e.getValue().getAsDouble()));
+				}
+			}
+		}
+		return Map.copyOf(bias);
 	}
 
 	private static List<String> strings(JsonObject obj, String key) {

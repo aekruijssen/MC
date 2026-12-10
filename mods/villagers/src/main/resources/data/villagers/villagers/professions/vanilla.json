@@ -1,0 +1,15 @@
+{
+  "minecraft:farmer": "farming",
+  "minecraft:fisherman": "fishing",
+  "minecraft:shepherd": "husbandry",
+  "minecraft:butcher": "husbandry",
+  "minecraft:leatherworker": "crafting",
+  "minecraft:fletcher": "crafting",
+  "minecraft:armorer": "smithing",
+  "minecraft:toolsmith": "smithing",
+  "minecraft:weaponsmith": "smithing",
+  "minecraft:mason": "building",
+  "minecraft:librarian": "scholarship",
+  "minecraft:cartographer": "scholarship",
+  "minecraft:cleric": "healing"
+}
