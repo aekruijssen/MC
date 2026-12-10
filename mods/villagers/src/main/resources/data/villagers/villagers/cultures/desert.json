@@ -1,0 +1,15 @@
+{
+  "display_name": "Sandreach",
+  "villager_types": ["minecraft:desert"],
+  "names": {
+    "given": ["Amaru", "Basir", "Daleh", "Esra", "Farun", "Ilsa", "Jahen", "Kamra", "Lesh", "Marun", "Nadir", "Oma", "Qadra", "Ramesh", "Saffa", "Tahir", "Udara", "Vashi", "Yalim", "Zera", "Hesk", "Ishra", "Kesh", "Nuri", "Sahra"],
+    "family": ["al-Qarim", "Dunewalker", "Sunhand", "Saltwell", "Ambersand", "Kesri", "Tamar", "Oasis-born", "Redstone", "Khaleth", "Mirage", "Duskward"]
+  },
+  "settlement": {
+    "roots": ["Qar", "Sahr", "Dun", "Amber", "Kesh", "Tal", "Zar", "Mir", "Ras", "Hal"],
+    "suffixes": ["esh", "abad", "um", "ira", "un", " Sands"],
+    "water_suffixes": [" Oasis", "wadi", " Wells", "spring"],
+    "hill_suffixes": [" Mesa", "ridge", " Butte"],
+    "forest_suffixes": [" Palms"]
+  }
+}

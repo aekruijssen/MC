@@ -1,0 +1,15 @@
+{
+  "display_name": "Hearthland",
+  "villager_types": ["minecraft:plains"],
+  "names": {
+    "given": ["Alden", "Bram", "Cora", "Della", "Edric", "Fenna", "Garrick", "Hollis", "Ivy", "Jory", "Kestra", "Linnet", "Marlow", "Nell", "Osric", "Perrin", "Quill", "Rowan", "Sable", "Tamsin", "Ulric", "Vera", "Wren", "Yarrow", "Bess", "Corwin", "Elsie", "Hob", "Maddock", "Tilde"],
+    "family": ["Ashby", "Barley", "Brookes", "Cobble", "Dunmore", "Fairweather", "Fieldman", "Greaves", "Hayward", "Kettle", "Linden", "Millward", "Oakes", "Pennyroyal", "Thatcher", "Underhill", "Wheatley", "Woodruff"]
+  },
+  "settlement": {
+    "roots": ["Ash", "Barley", "Elm", "Hollow", "Kestrel", "Merry", "Oak", "Wheat", "Willow", "Thistle", "Bramble", "Hazel"],
+    "suffixes": ["field", "ton", "stead", "wick", "ham", "dale", "bury"],
+    "water_suffixes": ["ford", "brook", "mere", " Ford", "well"],
+    "hill_suffixes": ["hill", " Rise", "down", "crest"],
+    "forest_suffixes": ["wood", "grove", "glade", "holt"]
+  }
+}

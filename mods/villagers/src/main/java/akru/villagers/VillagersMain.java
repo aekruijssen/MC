@@ -1,0 +1,76 @@
+package akru.villagers;
+
+import akru.villagers.command.VillagersCommand;
+import akru.villagers.content.CultureRegistry;
+import akru.villagers.core.VillagersConfig;
+import akru.villagers.core.WorldData;
+import akru.villagers.core.calendar.CalendarState;
+import akru.villagers.core.event.HistoryRecorder;
+import akru.villagers.core.event.VillagersEventType;
+import akru.villagers.core.season.SeasonService;
+import akru.villagers.net.Views;
+import akru.villagers.net.VillagersNetworking;
+import akru.villagers.villager.VillagerTracker;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.entity.passive.VillagerEntity;
+import net.minecraft.server.MinecraftServer;
+
+import java.util.List;
+
+public final class VillagersMain implements ModInitializer {
+
+	@Override
+	public void onInitialize() {
+		VillagersConfig.load();
+		SeasonService.init();
+		CultureRegistry.init();
+		HistoryRecorder.init();
+		VillagersNetworking.init();
+
+		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> VillagersCommand.register(dispatcher));
+
+		ServerLifecycleEvents.SERVER_STARTED.register(HistoryRecorder::setServer);
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> HistoryRecorder.setServer(null));
+
+		ServerEntityEvents.ENTITY_LOAD.register(VillagerTracker::onEntityLoad);
+		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+			if (entity instanceof VillagerEntity villager && entity.getServer() != null) {
+				VillagerTracker.onDeath(villager, source, entity.getServer());
+			}
+		});
+		ServerLivingEntityEvents.MOB_CONVERSION.register((previous, converted, keepEquipment) -> {
+			if (previous.getServer() != null) {
+				VillagerTracker.onConversion(previous, converted, previous.getServer());
+			}
+		});
+
+		ServerTickEvents.END_SERVER_TICK.register(VillagersMain::tick);
+		Villagers.LOGGER.info("Villagers loaded");
+	}
+
+	private static void tick(MinecraftServer server) {
+		WorldData data = WorldData.get(server);
+		SeasonService.tick(server.getOverworld(), data.calendar, calendarListener(data));
+		VillagerTracker.tick(server);
+	}
+
+	/** Posts season/year change events as the calendar moves. */
+	public static CalendarState.DayListener calendarListener(WorldData data) {
+		return (before, after) -> {
+			data.markDirty();
+			if (after.seasonIndex() != before.seasonIndex()) {
+				int startingYear = VillagersConfig.get().startingYear;
+				if (after.year(startingYear) != before.year(startingYear)) {
+					HistoryRecorder.post(data, VillagersEventType.YEAR_CHANGED, List.of(), -1, "Year " + after.year(startingYear) + " began.");
+				}
+				HistoryRecorder.post(data, VillagersEventType.SEASON_CHANGED, List.of(), -1,
+						after.season().displayName() + " began (" + Views.date(after) + ").");
+			}
+		};
+	}
+}
