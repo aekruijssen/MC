@@ -540,6 +540,8 @@ Each phase ends with something playable and testable. Later phases build on earl
 
 **Exit:** villagers visibly behave differently by personality and need; the inspector explains why.
 
+**Status: done.** 103 unit tests and 15 in-game tests pass. The pure logic (needs, mood, decisions, skills, social, goals, prices) is separate from the Minecraft code that applies it. Vanilla hooks: `isReadyToBreed` (life stage and mood), `prepareOffersFor` (prices), `afterUsing` (trades). Not in this phase: villagers acting on goals beyond tracking progress, and conversations shown to the player.
+
 ### Phase 2 — The Village
 - Environment/resource profile per village
 - Stockpile, production chains, demand, dynamic trade prices

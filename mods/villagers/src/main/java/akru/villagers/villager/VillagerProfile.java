@@ -11,8 +11,22 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import org.jetbrains.annotations.Nullable;
 
+import akru.villagers.villager.ai.DecisionMaker;
+import akru.villagers.villager.ai.Intent;
+import akru.villagers.villager.goals.Goals;
+import akru.villagers.villager.needs.Mood;
+import akru.villagers.villager.needs.Needs;
+import akru.villagers.villager.personality.Personality;
+import akru.villagers.villager.personality.Trait;
+import akru.villagers.villager.skills.Skills;
+import akru.villagers.villager.social.Memories;
+import akru.villagers.villager.social.Relationships;
+
 import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -57,8 +71,68 @@ public final class VillagerProfile {
 	public String dimension = "minecraft:overworld";
 	public BlockPos lastKnownPos = BlockPos.ORIGIN;
 
-	/** Life history, as short dated lines (newest last). Memories (Phase 1) are separate. */
+	/** Life history, as short dated lines (newest last). Memories are separate. */
 	public final List<String> history = new ArrayList<>();
+
+	// --- Phase 1: the person ---
+	/** Null until the villager's mind has been initialised (also null for profiles saved by Phase 0). */
+	@Nullable
+	public Personality personality;
+	public final EnumSet<Trait> traits = EnumSet.noneOf(Trait.class);
+	public Needs needs = new Needs();
+	public Skills skills = new Skills();
+	public Relationships relationships = new Relationships();
+	public Memories memories = new Memories();
+	public Goals goals = new Goals();
+	/** Recently eaten food item ids (newest last), for diet variety. */
+	public final List<String> recentFoods = new ArrayList<>();
+	public int playerTrades;
+	/** Chunks visited (packed ChunkPos), for the Explore goal. */
+	public final Set<Long> placesVisited = new LinkedHashSet<>();
+	/** World time (ticks) of the last simulation update; -1 = never. */
+	public long lastSimTick = -1;
+	/** Calendar time of the last slow update (fading memories, skills, feelings). */
+	@Nullable
+	public CalendarInstant lastSlowUpdate;
+	public float homeQuality = 30f;
+	public long homeQualityCheckedDay = -1;
+
+	// transient (recomputed, not saved)
+	public transient Mood mood = Mood.CONTENT;
+	public transient List<String> moodReasons = List.of();
+	public transient Intent intent = Intent.FOLLOW_ROUTINE;
+	public transient List<DecisionMaker.Option> lastOptions = List.of();
+	@Nullable
+	public transient UUID mentor;
+	public transient long mentorCheckedDay = -1;
+
+	public static final int MAX_RECENT_FOODS = 8;
+	public static final int MAX_PLACES = 64;
+
+	public boolean hasMind() {
+		return personality != null;
+	}
+
+	public void ateFood(String itemId) {
+		recentFoods.add(itemId);
+		while (recentFoods.size() > MAX_RECENT_FOODS) {
+			recentFoods.remove(0);
+		}
+	}
+
+	/** 0..1: distinct foods among the last few meals. */
+	public float dietVariety() {
+		if (recentFoods.isEmpty()) {
+			return 0f;
+		}
+		return Math.min(1f, new java.util.HashSet<>(recentFoods).size() / 4f);
+	}
+
+	public void visited(long chunk) {
+		if (placesVisited.size() < MAX_PLACES) {
+			placesVisited.add(chunk);
+		}
+	}
 
 	public VillagerProfile(UUID profileId, UUID entityUuid) {
 		this.profileId = profileId;
@@ -133,6 +207,30 @@ public final class VillagerProfile {
 			h.add(NbtString.of(line));
 		}
 		t.put("history", h);
+		if (personality != null) {
+			NbtCompound mind = new NbtCompound();
+			mind.put("personality", personality.toNbt());
+			mind.putString("traits", String.join(",", traits.stream().map(Trait::id).toList()));
+			mind.put("needs", needs.toNbt());
+			mind.put("skills", skills.toNbt());
+			mind.put("relationships", relationships.toNbt());
+			mind.put("memories", memories.toNbt());
+			mind.put("goals", goals.toNbt());
+			NbtList foods = new NbtList();
+			for (String f : recentFoods) {
+				foods.add(NbtString.of(f));
+			}
+			mind.put("foods", foods);
+			mind.putInt("playerTrades", playerTrades);
+			mind.putLongArray("places", placesVisited.stream().mapToLong(Long::longValue).toArray());
+			mind.putLong("lastSimTick", lastSimTick);
+			if (lastSlowUpdate != null) {
+				mind.put("lastSlow", instantToNbt(lastSlowUpdate));
+			}
+			mind.putFloat("homeQuality", homeQuality);
+			mind.putLong("homeQualityDay", homeQualityCheckedDay);
+			t.put("mind", mind);
+		}
 		return t;
 	}
 
@@ -164,6 +262,32 @@ public final class VillagerProfile {
 		p.lastKnownPos = BlockPos.fromLong(t.getLong("pos"));
 		for (NbtElement e : t.getList("history", NbtElement.STRING_TYPE)) {
 			p.history.add(e.asString());
+		}
+		if (t.contains("mind")) {
+			NbtCompound mind = t.getCompound("mind");
+			p.personality = Personality.fromNbt(mind.getCompound("personality"));
+			for (String id : mind.getString("traits").split(",")) {
+				Trait trait = Trait.byId(id);
+				if (trait != null) {
+					p.traits.add(trait);
+				}
+			}
+			p.needs = Needs.fromNbt(mind.getCompound("needs"));
+			p.skills = Skills.fromNbt(mind.getCompound("skills"));
+			p.relationships = Relationships.fromNbt(mind.getCompound("relationships"));
+			p.memories = Memories.fromNbt(mind.getCompound("memories"));
+			p.goals = Goals.fromNbt(mind.getCompound("goals"));
+			for (NbtElement e : mind.getList("foods", NbtElement.STRING_TYPE)) {
+				p.recentFoods.add(e.asString());
+			}
+			p.playerTrades = mind.getInt("playerTrades");
+			for (long l : mind.getLongArray("places")) {
+				p.placesVisited.add(l);
+			}
+			p.lastSimTick = mind.contains("lastSimTick") ? mind.getLong("lastSimTick") : -1;
+			p.lastSlowUpdate = mind.contains("lastSlow") ? instantFromNbt(mind.getCompound("lastSlow")) : null;
+			p.homeQuality = mind.getFloat("homeQuality");
+			p.homeQualityCheckedDay = mind.getLong("homeQualityDay");
 		}
 		return p;
 	}

@@ -1,15 +1,82 @@
 {
   "display_name": "Frosthold",
-  "villager_types": ["minecraft:snow"],
+  "villager_types": [
+    "minecraft:snow"
+  ],
   "names": {
-    "given": ["Aniq", "Ilka", "Kaja", "Mirek", "Nanuq", "Oskar", "Pavla", "Siku", "Taavi", "Ulla", "Veli", "Yuka", "Aput", "Ester", "Hallo", "Inga", "Kimi", "Liv", "Nilo", "Sesse"],
-    "family": ["Frostborn", "Whitepeak", "Icemantle", "Snowhide", "Rimeward", "Glacierson", "Winterhold", "Coldhearth", "Paleshore", "Northwind"]
+    "given": [
+      "Aniq",
+      "Ilka",
+      "Kaja",
+      "Mirek",
+      "Nanuq",
+      "Oskar",
+      "Pavla",
+      "Siku",
+      "Taavi",
+      "Ulla",
+      "Veli",
+      "Yuka",
+      "Aput",
+      "Ester",
+      "Hallo",
+      "Inga",
+      "Kimi",
+      "Liv",
+      "Nilo",
+      "Sesse"
+    ],
+    "family": [
+      "Frostborn",
+      "Whitepeak",
+      "Icemantle",
+      "Snowhide",
+      "Rimeward",
+      "Glacierson",
+      "Winterhold",
+      "Coldhearth",
+      "Paleshore",
+      "Northwind"
+    ]
   },
   "settlement": {
-    "roots": ["Rime", "Frost", "Isk", "Kald", "Hvit", "Nor", "Sno", "Glim", "Vint", "Aurl"],
-    "suffixes": ["hold", "vik", "heim", "stead", " Hearth"],
-    "water_suffixes": [" Floe", "shore", " Ice Harbour"],
-    "hill_suffixes": ["peak", "tind", " Cairn"],
-    "forest_suffixes": [" Pines", "skog"]
+    "roots": [
+      "Rime",
+      "Frost",
+      "Isk",
+      "Kald",
+      "Hvit",
+      "Nor",
+      "Sno",
+      "Glim",
+      "Vint",
+      "Aurl"
+    ],
+    "suffixes": [
+      "hold",
+      "vik",
+      "heim",
+      "stead",
+      " Hearth"
+    ],
+    "water_suffixes": [
+      " Floe",
+      "shore",
+      " Ice Harbour"
+    ],
+    "hill_suffixes": [
+      "peak",
+      "tind",
+      " Cairn"
+    ],
+    "forest_suffixes": [
+      " Pines",
+      "skog"
+    ]
+  },
+  "trait_bias": {
+    "brave": 1.5,
+    "forgiving": 1.3,
+    "homebody": 1.3
   }
 }

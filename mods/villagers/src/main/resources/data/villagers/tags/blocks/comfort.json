@@ -1,0 +1,24 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:wool_carpets",
+    "#minecraft:flower_pots",
+    "#minecraft:candles",
+    "#minecraft:banners",
+    "minecraft:bookshelf",
+    "minecraft:chiseled_bookshelf",
+    "minecraft:lantern",
+    "minecraft:soul_lantern",
+    "minecraft:campfire",
+    "minecraft:barrel",
+    "minecraft:chest",
+    "minecraft:jukebox",
+    "minecraft:note_block",
+    "minecraft:glass_pane",
+    "minecraft:glass",
+    "minecraft:smoker",
+    "minecraft:furnace",
+    "minecraft:loom",
+    "minecraft:decorated_pot"
+  ]
+}

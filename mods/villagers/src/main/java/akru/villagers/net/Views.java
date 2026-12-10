@@ -13,6 +13,19 @@ import akru.villagers.villager.VillagerProfile;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Identifier;
 
+import akru.villagers.villager.GrowthLogic;
+import akru.villagers.villager.ai.DecisionMaker;
+import akru.villagers.villager.goals.LifeGoal;
+import akru.villagers.villager.needs.Mood;
+import akru.villagers.villager.needs.Need;
+import akru.villagers.villager.personality.Axis;
+import akru.villagers.villager.personality.Trait;
+import akru.villagers.villager.skills.JobRank;
+import akru.villagers.villager.skills.ProfessionSkills;
+import akru.villagers.villager.skills.Skill;
+import akru.villagers.villager.social.Memory;
+import akru.villagers.villager.social.Relationship;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -40,7 +53,8 @@ public final class Views {
 	public static ViewModel villager(MinecraftServer server, VillagerProfile p) {
 		WorldData data = WorldData.get(server);
 		CalendarInstant now = data.calendar.now();
-		String subtitle = "Born " + date(p.birth) + " · " + p.lifeStage(now).stage().displayName() + (p.isAlive() ? "" : " · " + statusText(p.status));
+		String subtitle = "Born " + date(p.birth) + " · " + p.lifeStage(now).stage().displayName()
+				+ (p.isAlive() ? (p.hasMind() ? " · " + p.mood.displayName() : "") : " · " + statusText(p.status));
 		ViewModel vm = new ViewModel(p.displayName(), subtitle);
 
 		vm.tab("Overview");
@@ -88,13 +102,30 @@ public final class Views {
 			}
 		}
 
-		vm.tab("Needs").todo("Needs (hunger, rest, warmth, security, belonging, respect, fulfilment, comfort): Phase 1");
-		vm.tab("Personality").todo("Personality axes and traits: Phase 1");
-		vm.tab("Skills").todo("Skills, job rank, apprenticeship and knowledge: Phase 1");
-		vm.tab("Relationships").todo("Friends, rivals, family ties and player standing: Phase 1");
-		vm.tab("Allegiances").todo("Family, guild, faction, village, culture and kingdom loyalties: Phase 1-3");
-		vm.tab("Goals").todo("Short-term and life goals: Phase 1");
-		vm.tab("Memories").todo("Remembered events with emotional weight: Phase 1");
+		vm.header("Right now");
+		if (p.hasMind() && p.isAlive()) {
+			vm.kv("Mood", p.mood.displayName());
+			for (String reason : p.moodReasons) {
+				vm.kv("", reason);
+			}
+			vm.kv("Doing", p.intent.displayName());
+		} else if (!p.hasMind()) {
+			vm.text("Not yet observed closely.");
+		}
+
+		if (!p.hasMind()) {
+			for (String t : List.of("Needs", "Personality", "Skills", "Relationships", "Allegiances", "Goals", "Memories")) {
+				vm.tab(t).text("Not yet observed closely: this villager hasn't been loaded since Phase 1.");
+			}
+		} else {
+			needsTab(vm, p);
+			personalityTab(vm, p);
+			skillsTab(vm, p, now);
+			relationshipsTab(vm, p, data);
+			allegiancesTab(vm, p, data);
+			goalsTab(vm, p);
+			memoriesTab(vm, p);
+		}
 
 		vm.tab("Life History");
 		if (p.history.isEmpty()) {
@@ -105,7 +136,17 @@ public final class Views {
 		}
 
 		vm.tab("Decisions");
-		vm.todo("Current action and why (utility scores): Phase 1");
+		if (p.lastOptions.isEmpty()) {
+			vm.text(p.isAlive() ? "No decision made yet (they'll decide on their next update)." : "No longer making decisions.");
+		} else {
+			vm.kv("Chosen", p.intent.displayName());
+			vm.text("Every option is scored from their needs, traits, personality, goals and surroundings:");
+			for (DecisionMaker.Option o : p.lastOptions) {
+				vm.kv(String.format("%.2f", o.score()), o.intent().displayName() + (o.intent() == p.intent ? "  ◀" : ""));
+				vm.kv("", "because: " + String.join(", ", o.reasons()));
+			}
+		}
+		vm.header("Ids");
 		vm.kv("Profile id", p.profileId.toString());
 		vm.kv("Entity id", p.entityUuid.toString());
 		return vm;
@@ -146,6 +187,18 @@ public final class Views {
 		for (LifeStage s : LifeStage.values()) {
 			vm.kv(s.displayName(), String.valueOf(byStage.getOrDefault(s, 0)));
 		}
+		vm.header("Moods");
+		Map<Mood, Integer> byMood = new EnumMap<>(Mood.class);
+		for (VillagerProfile p : members) {
+			if (p.hasMind()) {
+				byMood.merge(p.mood, 1, Integer::sum);
+			}
+		}
+		for (Mood m : Mood.values()) {
+			if (byMood.containsKey(m)) {
+				vm.kv(m.displayName(), String.valueOf(byMood.get(m)));
+			}
+		}
 		vm.todo("Village stats (prosperity, happiness, comfort, safety, cohesion…): Phase 2");
 
 		vm.tab("Population");
@@ -153,7 +206,8 @@ public final class Views {
 			vm.text("No living residents recorded.");
 		}
 		for (VillagerProfile p : members) {
-			vm.link(p.displayName() + "  ·  " + p.lifeStage(now).stage().displayName() + "  ·  " + prettyId(p.profession),
+			vm.link(p.displayName() + "  ·  " + p.lifeStage(now).stage().displayName() + "  ·  " + prettyId(p.profession)
+					+ (p.hasMind() ? "  ·  " + p.mood.displayName() : ""),
 					ViewKind.VILLAGER_PROFILE, p.profileId.toString());
 		}
 		List<VillagerProfile> former = data.profiles().stream()
@@ -185,6 +239,145 @@ public final class Views {
 			vm.text(v.chronicle.get(i));
 		}
 		return vm;
+	}
+
+
+	// ---------------------------------------------------------------- villager tabs
+
+	static String bar(float value) {
+		int filled = Math.round(value / 10f);
+		return "█".repeat(Math.max(0, filled)) + "░".repeat(Math.max(0, 10 - filled)) + "  " + Math.round(value);
+	}
+
+	private static void needsTab(ViewModel vm, VillagerProfile p) {
+		vm.tab("Needs");
+		vm.header("Needs (0 = desperate, 100 = satisfied)");
+		for (Need n : Need.values()) {
+			vm.kv(n.displayName(), bar(p.needs.get(n)));
+		}
+		vm.header("Comfort");
+		vm.kv("Home quality", Math.round(p.homeQuality) + " / 100");
+		vm.kv("Diet variety", Math.round(p.dietVariety() * 100) + "%  (" + String.join(", ", p.recentFoods.stream().map(Views::prettyId).distinct().toList()) + ")");
+	}
+
+	private static void personalityTab(ViewModel vm, VillagerProfile p) {
+		vm.tab("Personality");
+		vm.header("Traits");
+		for (Trait t : p.traits) {
+			vm.kv(t.displayName(), t.description());
+		}
+		vm.header("Personality");
+		List<String> d = p.personality.describe();
+		vm.text(d.isEmpty() ? "Even-tempered and middle-of-the-road." : String.join(", ", d));
+		for (Axis a : Axis.values()) {
+			float v = p.personality.get(a);
+			vm.kv(a.positive() + " / " + a.negative(), String.format("%+.2f", v));
+		}
+	}
+
+	private static void skillsTab(ViewModel vm, VillagerProfile p, CalendarInstant now) {
+		vm.tab("Skills");
+		Skill primary = ProfessionSkills.forProfession(p.profession);
+		JobRank rank = JobRank.of(primary != null, primary == null ? 0 : p.skills.get(primary));
+		vm.header("Work");
+		vm.kv("Profession", prettyId(p.profession));
+		vm.kv("Rank", rank.displayName() + (primary != null ? " (" + primary.displayName().toLowerCase() + ")" : ""));
+		if (p.mentor != null) {
+			vm.text("Learning from a master (faster progress)");
+		}
+		if (!GrowthLogic.canWork(p.lifeStage(now).stage())) {
+			vm.text("Too young to work.");
+		}
+		vm.header("Skills");
+		for (Skill s : Skill.values()) {
+			float v = p.skills.get(s);
+			if (v >= 1 || s == primary) {
+				vm.kv(s.displayName() + (s == primary ? " ★" : ""), bar(v));
+			}
+		}
+		vm.kv("Trades with players", String.valueOf(p.playerTrades));
+		vm.todo("Knowledge (places, people, techniques, rumours): Phase 3");
+	}
+
+	private static void relationshipsTab(ViewModel vm, VillagerProfile p, WorldData data) {
+		vm.tab("Relationships");
+		var entries = new ArrayList<>(p.relationships.all().entrySet());
+		entries.sort((a, b) -> Float.compare(Math.abs(b.getValue().affinity) + (b.getValue().isFamily() ? 200 : 0),
+				Math.abs(a.getValue().affinity) + (a.getValue().isFamily() ? 200 : 0)));
+		if (entries.isEmpty()) {
+			vm.text("Doesn't know anyone well yet.");
+		}
+		boolean players = false;
+		vm.header("Villagers");
+		for (var e : entries) {
+			Relationship r = e.getValue();
+			if (r.isPlayer()) {
+				players = true;
+				continue;
+			}
+			VillagerProfile other = data.profile(e.getKey());
+			String name = other != null ? other.displayName() + (other.isAlive() ? "" : " †") : r.name;
+			String text = name + "  ·  " + r.label() + "  ·  " + feeling(r);
+			if (other != null) {
+				vm.link(text, ViewKind.VILLAGER_PROFILE, other.profileId.toString());
+			} else {
+				vm.text(text);
+			}
+		}
+		if (players) {
+			vm.header("Players");
+			for (var e : entries) {
+				Relationship r = e.getValue();
+				if (r.isPlayer()) {
+					vm.text(r.name + "  ·  " + r.label() + "  ·  " + feeling(r));
+				}
+			}
+		}
+	}
+
+	static String feeling(Relationship r) {
+		return String.format("affinity %+d, trust %d, knows them %d%%", Math.round(r.affinity), Math.round(r.trust), Math.round(r.familiarity));
+	}
+
+	private static void allegiancesTab(ViewModel vm, VillagerProfile p, WorldData data) {
+		vm.tab("Allegiances");
+		long family = p.relationships.all().values().stream().filter(Relationship::isFamily).count();
+		vm.kv("Family", family + " close relative" + (family == 1 ? "" : "s"));
+		Village v = data.village(p.villageId);
+		vm.kv("Village", v != null ? v.name : "none");
+		vm.kv("Culture", CultureRegistry.get(p.cultureId).displayName());
+		vm.todo("Guild and faction loyalties: Phase 2");
+		vm.todo("Kingdom and belief loyalties: Phase 3");
+	}
+
+	private static void goalsTab(ViewModel vm, VillagerProfile p) {
+		vm.tab("Goals");
+		vm.header("Current focus");
+		vm.text(p.intent.displayName());
+		vm.header("Life goals");
+		if (p.goals.isEmpty()) {
+			vm.text("Too young for life goals yet (chosen as a Teenager).");
+		}
+		for (LifeGoal g : p.goals.active()) {
+			vm.text("○ " + g.displayName());
+		}
+		for (LifeGoal g : p.goals.achieved()) {
+			vm.text("● " + g.displayName() + " (achieved)");
+		}
+	}
+
+	private static void memoriesTab(ViewModel vm, VillagerProfile p) {
+		vm.tab("Memories");
+		if (p.memories.all().isEmpty()) {
+			vm.text("Nothing memorable yet.");
+		}
+		vm.kv("Effect on mood", String.format("%+d", Math.round(p.memories.moodEffect())));
+		List<Memory> list = new ArrayList<>(p.memories.all());
+		list.sort((a, b) -> Double.compare(b.when.asSeasons(), a.when.asSeasons()));
+		for (Memory m : list) {
+			String feeling = m.weight >= 0.4f ? "fond" : m.weight > 0.05f ? "pleasant" : m.weight <= -0.4f ? "painful" : m.weight < -0.05f ? "unpleasant" : "faded";
+			vm.kv(date(m.when), m.text + (m.count > 1 ? " (×" + m.count + ")" : "") + "  ·  " + feeling);
+		}
 	}
 
 	private static String originText(Village v) {

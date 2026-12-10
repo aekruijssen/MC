@@ -1,15 +1,87 @@
 {
   "display_name": "Sunveld",
-  "villager_types": ["minecraft:savanna"],
+  "villager_types": [
+    "minecraft:savanna"
+  ],
   "names": {
-    "given": ["Abeni", "Bako", "Chidi", "Dayo", "Ekon", "Fola", "Gyasi", "Imani", "Jabari", "Kito", "Lumo", "Makena", "Nuru", "Oba", "Pili", "Rafiki", "Sefu", "Tumo", "Uzo", "Zuri", "Ayo", "Kesi", "Nia", "Tano"],
-    "family": ["Acaciason", "Goldgrass", "Longstride", "Sunmane", "Redearth", "Baobab", "Thornfield", "Windrunner", "Dusthorn", "Highgrass"]
+    "given": [
+      "Abeni",
+      "Bako",
+      "Chidi",
+      "Dayo",
+      "Ekon",
+      "Fola",
+      "Gyasi",
+      "Imani",
+      "Jabari",
+      "Kito",
+      "Lumo",
+      "Makena",
+      "Nuru",
+      "Oba",
+      "Pili",
+      "Rafiki",
+      "Sefu",
+      "Tumo",
+      "Uzo",
+      "Zuri",
+      "Ayo",
+      "Kesi",
+      "Nia",
+      "Tano"
+    ],
+    "family": [
+      "Acaciason",
+      "Goldgrass",
+      "Longstride",
+      "Sunmane",
+      "Redearth",
+      "Baobab",
+      "Thornfield",
+      "Windrunner",
+      "Dusthorn",
+      "Highgrass"
+    ]
   },
   "settlement": {
-    "roots": ["Kora", "Tamba", "Simbe", "Ndaro", "Luma", "Bara", "Ziwa", "Moro", "Kiso", "Wala"],
-    "suffixes": ["ni", "la", "ra", "go", " Kraal", "bo"],
-    "water_suffixes": [" Waters", "ziwa", " Crossing"],
-    "hill_suffixes": [" Kopje", "tepe", " Heights"],
-    "forest_suffixes": [" Acacias", "miti"]
+    "roots": [
+      "Kora",
+      "Tamba",
+      "Simbe",
+      "Ndaro",
+      "Luma",
+      "Bara",
+      "Ziwa",
+      "Moro",
+      "Kiso",
+      "Wala"
+    ],
+    "suffixes": [
+      "ni",
+      "la",
+      "ra",
+      "go",
+      " Kraal",
+      "bo"
+    ],
+    "water_suffixes": [
+      " Waters",
+      "ziwa",
+      " Crossing"
+    ],
+    "hill_suffixes": [
+      " Kopje",
+      "tepe",
+      " Heights"
+    ],
+    "forest_suffixes": [
+      " Acacias",
+      "miti"
+    ]
+  },
+  "trait_bias": {
+    "wanderer": 1.6,
+    "gossip": 1.3,
+    "brave": 1.2
   }
 }

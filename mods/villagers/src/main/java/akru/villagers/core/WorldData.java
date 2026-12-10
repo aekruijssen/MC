@@ -27,7 +27,7 @@ import java.util.UUID;
  */
 public final class WorldData extends PersistentState {
 	public static final String KEY = "villagers";
-	public static final int DATA_VERSION = 1;
+	public static final int DATA_VERSION = 2;
 
 	public CalendarState calendar = new CalendarState(VillagersConfig.get().seasonLengthDays);
 
@@ -176,6 +176,8 @@ public final class WorldData extends PersistentState {
 
 	/** Upgrade older save formats in place. Version 0 = no data yet. */
 	private static void migrate(NbtCompound nbt, int fromVersion) {
-		// no migrations yet (version 1 is the first format)
+		// 1 -> 2 (Phase 1): profiles gain a "mind" (personality, traits, needs, skills, relationships,
+		// memories, goals). Nothing to convert: profiles without one get a mind generated the next
+		// time their villager is processed (VillagerMind.initialize), when the world seed is available.
 	}
 }

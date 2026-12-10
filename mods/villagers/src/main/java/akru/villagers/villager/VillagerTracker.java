@@ -12,6 +12,9 @@ import akru.villagers.core.event.HistoryRecorder;
 import akru.villagers.core.event.VillagersEventType;
 import akru.villagers.village.Village;
 import akru.villagers.village.VillageDetector;
+import akru.villagers.villager.social.Memories;
+import akru.villagers.villager.social.MemoryType;
+import akru.villagers.villager.social.Relationship;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.damage.DamageSource;
@@ -117,8 +120,20 @@ public final class VillagerTracker {
 		profile.villagerType = type.toString();
 		profile.dimension = world.getRegistryKey().getValue().toString();
 		profile.lastKnownPos = villager.getBlockPos();
+		if (!profile.hasMind()) {
+			// recorded before Phase 1 (or just created): give them a personality, traits, skills and goals
+			List<VillagerProfile> parents = profile.parents.stream().map(data::profile).filter(x -> x != null).toList();
+			VillagerMind.initialize(profile, CultureRegistry.get(profile.cultureId), parents,
+					SeededRandom.of(world.getSeed(), profile.entityUuid, "mind"), villager.getVillagerData().getLevel(), data.calendar.now());
+			if (profile.bornObserved) {
+				VillagerMind.linkFamily(profile, parents, data, data.calendar.now());
+			}
+		}
 		syncNameplate(villager, profile, data);
 		data.markDirty();
+		if (profile.isAlive() && VillagersConfig.get().simulateVillagers) {
+			VillagerSimulation.update(world, villager, profile, data);
+		}
 		return profile;
 	}
 
@@ -130,6 +145,7 @@ public final class VillagerTracker {
 
 		VillagerProfile p = new VillagerProfile(UUID.randomUUID(), entityId);
 		p.cultureId = culture.id();
+		p.profession = Registries.VILLAGER_PROFESSION.getId(villager.getVillagerData().getProfession()).toString();
 		p.givenName = NameGenerator.pick(culture.givenNames(), random, "Villager");
 
 		List<UUID> parentEntities = PENDING_BIRTHS.remove(entityId);
@@ -228,16 +244,40 @@ public final class VillagerTracker {
 		if (p == null || !p.isAlive()) {
 			return;
 		}
+		recordDeath(data, p, source.getDeathMessage(villager).getString(), villager.getBlockPos());
+	}
+
+	/** Mark a villager dead, remove them from their village, record it, and let their loved ones grieve. */
+	public static void recordDeath(WorldData data, VillagerProfile p, String cause, net.minecraft.util.math.BlockPos pos) {
 		p.status = ProfileStatus.DEAD;
 		p.death = data.calendar.now();
-		p.deathCause = source.getDeathMessage(villager).getString();
-		p.lastKnownPos = villager.getBlockPos();
+		p.deathCause = cause;
+		p.lastKnownPos = pos;
 		Village v = data.village(p.villageId);
 		if (v != null) {
 			v.members.remove(p.profileId);
 		}
 		data.markDirty();
-		HistoryRecorder.post(data, VillagersEventType.VILLAGER_DIED, List.of(p.profileId), p.villageId, p.deathCause + ".");
+		HistoryRecorder.post(data, VillagersEventType.VILLAGER_DIED, List.of(p.profileId), p.villageId, cause + ".");
+		grieve(data, p, p.displayName() + " died");
+	}
+
+	/** Relatives and friends of {@code lost} remember the loss. */
+	static void grieve(WorldData data, VillagerProfile lost, String text) {
+		for (VillagerProfile other : data.profiles()) {
+			if (other == lost || !other.isAlive() || !other.hasMind()) {
+				continue;
+			}
+			Relationship r = other.relationships.get(lost.profileId);
+			if (r == null) {
+				continue;
+			}
+			if (r.isFamily()) {
+				other.memories.add(Memories.of(MemoryType.RELATIVE_DIED, lost.profileId, lost.displayName(), data.calendar.now(), text));
+			} else if (r.isFriend()) {
+				other.memories.add(Memories.of(MemoryType.FRIEND_DIED, lost.profileId, lost.displayName(), data.calendar.now(), text));
+			}
+		}
 	}
 
 	public static void onConversion(MobEntity previous, MobEntity converted, MinecraftServer server) {
@@ -255,6 +295,10 @@ public final class VillagerTracker {
 				v.members.remove(p.profileId);
 			}
 			String what = zombie ? "was turned into a zombie villager" : "was transformed into a " + converted.getType().getName().getString().toLowerCase();
+			if (p.hasMind()) {
+				p.memories.add(Memories.of(MemoryType.ZOMBIFIED, null, "", data.calendar.now(), "Was turned into a zombie"));
+			}
+			grieve(data, p, p.displayName() + " " + what);
 			HistoryRecorder.post(data, zombie ? VillagersEventType.VILLAGER_ZOMBIFIED : VillagersEventType.VILLAGER_DIED,
 					List.of(p.profileId), p.villageId, p.displayName() + " " + what + ".");
 		} else if (previous instanceof ZombieVillagerEntity && converted instanceof VillagerEntity) {
@@ -264,6 +308,9 @@ public final class VillagerTracker {
 			}
 			p.status = ProfileStatus.ALIVE;
 			data.rekeyProfile(p, converted.getUuid());
+			if (p.hasMind()) {
+				p.memories.add(Memories.of(MemoryType.CURED, null, "", data.calendar.now(), "Was cured of zombification"));
+			}
 			HistoryRecorder.post(data, VillagersEventType.VILLAGER_CURED, List.of(p.profileId), p.villageId, p.displayName() + " was cured of zombification.");
 		}
 	}

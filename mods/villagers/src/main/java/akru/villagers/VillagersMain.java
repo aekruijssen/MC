@@ -10,7 +10,9 @@ import akru.villagers.core.event.VillagersEventType;
 import akru.villagers.core.season.SeasonService;
 import akru.villagers.net.Views;
 import akru.villagers.net.VillagersNetworking;
+import akru.villagers.villager.VillagerHooks;
 import akru.villagers.villager.VillagerTracker;
+import akru.villagers.villager.skills.ProfessionSkills;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -29,6 +31,7 @@ public final class VillagersMain implements ModInitializer {
 		VillagersConfig.load();
 		SeasonService.init();
 		CultureRegistry.init();
+		ProfessionSkills.init();
 		HistoryRecorder.init();
 		VillagersNetworking.init();
 
@@ -42,6 +45,12 @@ public final class VillagersMain implements ModInitializer {
 			if (entity instanceof VillagerEntity villager && entity.getServer() != null) {
 				VillagerTracker.onDeath(villager, source, entity.getServer());
 			}
+		});
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
+			if (entity instanceof VillagerEntity villager) {
+				VillagerHooks.onDamaged(villager, source, amount);
+			}
+			return true; // never blocks damage; we only remember it
 		});
 		ServerLivingEntityEvents.MOB_CONVERSION.register((previous, converted, keepEquipment) -> {
 			if (previous.getServer() != null) {
