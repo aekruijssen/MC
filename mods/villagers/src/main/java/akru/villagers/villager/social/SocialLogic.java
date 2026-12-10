@@ -52,4 +52,48 @@ public final class SocialLogic {
 		float target = 30f + r.affinity * 0.6f;
 		r.addTrust((target - r.trust) * Math.min(1f, 0.05f * hours));
 	}
+
+	/** Working side by side at the same craft: a little closer each hour. */
+	public static void workTogether(Relationship r, float compatibility, float hours) {
+		r.addFamiliarity(1f * hours);
+		r.addAffinity((0.6f + 0.8f * compatibility) * hours);
+	}
+
+	/** Facing danger together builds trust. */
+	public static void sharedHardship(Relationship r, float hours) {
+		r.addTrust(2f * hours);
+		r.addAffinity(0.8f * hours);
+	}
+
+	/** Chance (0..1) that an hour of company ends in a quarrel: hot tempers and bad chemistry. */
+	public static float quarrelChance(Personality owner, float compatibility, boolean rivals, float hours) {
+		float temper = -owner.get(Axis.TEMPER); // positive = volatile
+		float c = 0.01f + 0.06f * Math.max(0f, temper) + 0.05f * Math.max(0f, -compatibility) + (rivals ? 0.05f : 0f);
+		if (compatibility > 0.3f && !rivals) {
+			c *= 0.2f;
+		}
+		return Math.max(0f, Math.min(0.9f, c * hours));
+	}
+
+	/** A quarrel: both think less of each other. */
+	public static void quarrel(Relationship r, Set<Trait> ownerTraits) {
+		r.addAffinity(ownerTraits.contains(Trait.FORGIVING) ? -4f : -8f);
+		r.addTrust(-4f);
+	}
+
+	/** Courting: extra warmth when they get on (both ways checked by the caller). */
+	public static void court(Relationship r, float compatibility, float hours) {
+		if (compatibility > -0.2f) {
+			r.addAffinity((1.5f + 2f * compatibility) * hours);
+			r.addFamiliarity(1f * hours);
+		}
+	}
+
+	/** Both care enough about each other to become partners. */
+	public static final float PARTNER_AFFINITY = 60f;
+
+	public static boolean readyToPartner(Relationship aToB, Relationship bToA) {
+		return aToB.affinity >= PARTNER_AFFINITY && bToA.affinity >= PARTNER_AFFINITY
+				&& aToB.trust >= 40f && bToA.trust >= 40f && !aToB.isFamily() && !bToA.isFamily();
+	}
 }

@@ -59,6 +59,12 @@ public final class VillagersConfig {
 	/** Show mood particles (happy/angry villager) now and then. */
 	public boolean moodParticles = true;
 	public int maxRelationships = 30;
+	/** Villagers ask players for items that help their life goals (sneak + right-click to talk, give and gift). */
+	public boolean villagerRequests = true;
+	/** Villagers pass on rumours, places and techniques in conversation. */
+	public boolean villagerGossip = true;
+	/** Villagers whose loved ones are killed seek justice against the killer. */
+	public boolean seekJustice = true;
 
 	// --- Events / history ---
 	/** Max entries kept in the world event log (older ones are dropped; village chronicles are kept separately). */

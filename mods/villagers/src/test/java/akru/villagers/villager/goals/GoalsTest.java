@@ -27,7 +27,7 @@ class GoalsTest {
 
 	@Test
 	void progressAndAchievement() {
-		GoalProgressInputs in = new GoalProgressInputs(70, 1, true, 1, 10, 30, 60, 50, 50);
+		GoalProgressInputs in = new GoalProgressInputs(70, 1, true, 1, 10, 30, 60, 50, 50, 0);
 		assertEquals(1f, LifeGoal.MASTER_CRAFT.progress(in));
 		assertEquals(1f, LifeGoal.START_FAMILY.progress(in));
 		assertEquals(0.5f, LifeGoal.GET_RICH.progress(in), 1e-6);

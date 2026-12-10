@@ -44,16 +44,25 @@ or distributed; you need your own copy of the game.
 - **Skills and ranks.** Nine skills improve with practice, with diminishing returns. Ranks are Apprentice, Journeyman and Master. Apprentices learn faster with a master mentor in the village.
 - **Relationships.** Villagers get to know their neighbours and form friendships and rivalries. Family ties are recorded. Feelings toward each player lean toward vanilla gossip and are kept per player.
 - **Memories.** Life events (births, deaths, being attacked, promotions, new friends) are remembered and fade over time. Grudge-holders forget slowly. Family members grieve.
-- **Life goals.** Each villager has 1–2 goals (e.g. become a master, raise a family) and tracks their progress.
+- **Life goals they act on.** Each villager has 1–2 goals: master their craft, start a family, make friends, explore, grow rich, earn respect or live peacefully. They work on the goal they care most about when their needs allow. Examples: practising at the job site, courting someone, seeking out strangers, exploring land they've never seen, looking for customers, comforting unhappy neighbours, or tending their home.
+- **Requests.** Villagers ask players for items that help their goal (e.g. "10 iron ingots to finish my forge"). They pay in emeralds, feel grateful, and the goal moves closer.
+- **Talking and gifts.** Sneak + right-click a villager to talk: they greet you according to how they feel, say what they need, and share a rumour. Sneak + right-click while holding what they asked for to hand it over, or anything else to give a gift (food, flowers, valuables). Gifts suit the receiver (romantics love flowers, the greedy love emeralds); a second gift on the same day counts for less. Normal right-click still trades.
+- **Justice.** When a villager is killed, their family and close friends swear to seek justice. If a player did it, they shun that player and spread the word; the player can make amends by bringing the apology they ask for. If monsters did it, the goal is fulfilled when enough of that kind die near them.
+- **Partners.** Romantic villagers, and those who want a family, court the person they get on with best. When the feeling is mutual they become partners.
+- **Everyday relationships.** Working the same craft side by side, and facing danger together, bring villagers closer. Hot-tempered villagers sometimes quarrel.
+- **Knowledge.** Villagers know places (home, other villages, lands they've explored), rumours (deaths, partners, quarrels, what players have done) and techniques of their craft. They pass these on in conversation; gossips share the most. Good and bad news about a player changes what people think of them, even people who never met them. Techniques learned from masters speed up learning.
+- **Specialisations.** On reaching Journeyman, a villager takes up a specialisation suited to their traits (e.g. Farmer → Vintner, Herbalist or Orchardist; Armorer → Shieldwright). Specialists learn faster.
+- **Growing older.** Early Teenagers still play; the apprenticeship starts halfway through the stage. New Elders work part-time, then retire halfway through the stage and stay home; elder masters teach better.
 - **Growing up and dying.** Babies and Children stay small until they become Teenagers. Only Young adults and Adults who aren't miserable have children. Villagers die of old age at the end of the Elder stage.
 - **Prices.** Mood, feelings toward the player, traits and rank move trade prices by up to ±30%.
-- **New screen tabs:** Needs, Personality, Skills, Relationships, Allegiances, Goals, Memories and Decisions. The village overview shows a mood distribution.
+- **New screen tabs:** Needs, Personality, Skills, Relationships, Allegiances, Goals (focus, progress bars, justice, open request), Memories, Knowledge and Decisions. The village overview shows a mood distribution.
 
 ## Controls & commands
 
 | Input | What it does |
 |---|---|
 | **I** key (rebindable) | Looking at a villager: open their screen. Otherwise: open the screen of the village you're in. |
+| **Sneak + right-click** a villager | Talk (empty hand), hand over what they asked for, or give a gift. |
 | `/villagers inspect [villager]` | Open a villager's screen (the one you're looking at, or a target selector). |
 | `/villagers village [id]` | Open a village's screen (the one you're in, or by id). |
 | `/villagers list` | List recorded villages. |
@@ -84,12 +93,17 @@ On a screen, click blue links to jump to villagers or villages. Use **Back** to 
 | `moodAffectsPrices` | true | Mood, feelings and traits change trade prices |
 | `moodParticles` | true | Show particles for very happy or unhappy villagers |
 | `maxRelationships` | 30 | Relationships kept per villager. Family and other permanent ties are always kept. |
+| `villagerRequests` | true | Villagers ask players for items; sneak + right-click to talk, give and gift. If off, sneak + right-click trades as in vanilla. |
+| `villagerGossip` | true | Villagers pass on rumours, places and techniques in conversation |
+| `seekJustice` | true | Villagers whose loved ones are killed seek justice |
 
 ## Data packs
 
 Cultures live in `data/<namespace>/villagers/cultures/*.json`. A data pack can add new cultures or override the built-in ones (`villagers:plains`, `desert`, `savanna`, `taiga`, `snow`, `jungle`, `swamp`). Each culture lists the villager types it applies to, given and family names, and settlement name parts. Modded villager types with no matching culture use `villagers:plains`. A culture can make traits more or less common with `"trait_bias": { "green_thumb": 1.5 }`.
 
 Professions map to skills in `data/<namespace>/villagers/professions/*.json` (`{ "minecraft:farmer": "farming" }`). Modded professions without a mapping use `crafting`. The block tag `villagers:comfort` lists the blocks that make a home comfortable.
+
+Specialisations live in `data/<namespace>/villagers/specialisations/*.json`, e.g. `{ "minecraft:farmer": ["Orchardist", { "name": "Herbalist", "traits": ["green_thumb"] }] }`. Listed traits make that specialisation likelier.
 
 ## Code layout
 
@@ -105,7 +119,8 @@ src/main/java/akru/villagers
 │   ├── needs/       needs, mood
 │   ├── skills/      skills, ranks, apprenticeship, profession data
 │   ├── social/      relationships, memories
-│   ├── goals/       life goals
+│   ├── goals/       life goals, goal actions, requests, justice
+│   ├── knowledge/   places, rumours, techniques, gossip
 │   └── ai/          decisions, price logic
 ├── village/        villages, detection, naming
 ├── net/            screen data (built on the server) and networking
