@@ -21,8 +21,44 @@ public final class GrowthLogic {
 		return (stage == LifeStage.YOUNG_ADULT || stage == LifeStage.ADULT) && mood != Mood.MISERABLE;
 	}
 
-	/** Can take a job (vanilla job sites). Teenagers start as apprentices. */
+	/** Old enough to work at all (from Teenager). Use {@link #canWork(LifeStage.Info)} for the finer rule. */
 	public static boolean canWork(LifeStage stage) {
 		return stage.ordinal() >= LifeStage.TEENAGER.ordinal();
+	}
+
+	/** Point in the Teenager stage where play gives way to an apprenticeship. */
+	public static final double APPRENTICESHIP_STARTS = 0.5;
+	/** Point in the Elder stage where part-time work ends and they retire. */
+	public static final double RETIREMENT = 0.5;
+
+	/**
+	 * Works (and learns on the job): late Teenagers as apprentices, Young adults and Adults, and
+	 * Elders part-time until they retire halfway through the stage.
+	 */
+	public static boolean canWork(LifeStage.Info info) {
+		return switch (info.stage()) {
+			case BABY, CHILD -> false;
+			case TEENAGER -> info.progress() >= APPRENTICESHIP_STARTS;
+			case YOUNG_ADULT, ADULT -> true;
+			case ELDER -> info.progress() < RETIREMENT;
+		};
+	}
+
+	/** Early Teenagers still play with the children. */
+	public static boolean isPlayful(LifeStage.Info info) {
+		return info.stage() == LifeStage.CHILD || (info.stage() == LifeStage.TEENAGER && info.progress() < APPRENTICESHIP_STARTS);
+	}
+
+	/** Late Elders stay home and pass on what they know. */
+	public static boolean isRetired(LifeStage.Info info) {
+		return info.stage() == LifeStage.ELDER && info.progress() >= RETIREMENT;
+	}
+
+	/** Elders teach with the weight of a lifetime: a mentor's bonus is multiplied by this. */
+	public static final float ELDER_TEACHING = 1.25f;
+
+	/** Who can take a partner: Young adults and Adults. */
+	public static boolean canPartner(LifeStage stage) {
+		return stage == LifeStage.YOUNG_ADULT || stage == LifeStage.ADULT;
 	}
 }

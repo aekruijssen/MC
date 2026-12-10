@@ -11,7 +11,13 @@ public enum MemoryType {
 	ZOMBIFIED(-0.7f, true),
 	GOAL_ACHIEVED(0.6f, true),
 	PROMOTED(0.4f, false),
-	NEW_FRIEND(0.25f, false);
+	NEW_FRIEND(0.25f, false),
+	FOUND_PARTNER(0.8f, true),
+	QUARREL(-0.3f, false),
+	GIFT_RECEIVED(0.2f, false),
+	HELPED_BY(0.5f, false),
+	WRONGED_BY(-0.9f, true),
+	JUSTICE_DONE(0.5f, true);
 
 	private final float weight;
 	private final boolean lifeEvent;

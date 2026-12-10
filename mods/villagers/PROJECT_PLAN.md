@@ -540,7 +540,15 @@ Each phase ends with something playable and testable. Later phases build on earl
 
 **Exit:** villagers visibly behave differently by personality and need; the inspector explains why.
 
-**Status: done.** 103 unit tests and 15 in-game tests pass. The pure logic (needs, mood, decisions, skills, social, goals, prices) is separate from the Minecraft code that applies it. Vanilla hooks: `isReadyToBreed` (life stage and mood), `prepareOffersFor` (prices), `afterUsing` (trades). Not in this phase: villagers acting on goals beyond tracking progress, and conversations shown to the player.
+**Status: done.** 136 unit tests and 23 in-game tests pass. The pure logic (needs, mood, decisions, skills, social, goals, requests, knowledge, prices) is separate from the Minecraft code that applies it. Vanilla hooks: `isReadyToBreed` (life stage and mood), `prepareOffersFor` (prices), `afterUsing` (trades), sneak + right-click (talk, requests, gifts).
+
+Everything in §2 that is about the individual is in, including several items first listed in later phases:
+- Goals drive behaviour (a "work toward a life goal" option in the decision layer, with an action per goal) and generate player requests (§2.4). Requests driven by village needs remain Phase 4.
+- Seek justice ("avenge my brother", §2.4), partners/courtship, gifts, working together, shared hardship, quarrels (§2.6).
+- Knowledge held by individuals and shared in conversation, including player reputation spreading as rumours (§2.5, §5.3). Knowledge travelling *between* villages remains Phase 3.
+- Specialisations (§2.5), stage-progress behaviour (play, apprenticeship, part-time Elders, retirement, Elder teaching) (§2.1.1).
+
+Deliberately left for later, because they depend on later systems: goals that need villages or construction (become leader, join a guild, build a house, found a village: Phase 2), guild/faction/kingdom allegiances (Phases 2–3), migration history (Phase 2), cosmetic appearance hints (Phase 5).
 
 ### Phase 2 — The Village
 - Environment/resource profile per village

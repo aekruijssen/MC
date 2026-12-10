@@ -13,7 +13,10 @@ import org.jetbrains.annotations.Nullable;
 
 import akru.villagers.villager.ai.DecisionMaker;
 import akru.villagers.villager.ai.Intent;
+import akru.villagers.villager.goals.GoalAction;
 import akru.villagers.villager.goals.Goals;
+import akru.villagers.villager.goals.LifeGoal;
+import akru.villagers.villager.knowledge.Knowledge;
 import akru.villagers.villager.needs.Mood;
 import akru.villagers.villager.needs.Needs;
 import akru.villagers.villager.personality.Personality;
@@ -84,6 +87,10 @@ public final class VillagerProfile {
 	public Relationships relationships = new Relationships();
 	public Memories memories = new Memories();
 	public Goals goals = new Goals();
+	public Knowledge knowledge = new Knowledge();
+	/** Chosen on reaching Journeyman, e.g. "Vintner". Null until then (or if the profession has none). */
+	@Nullable
+	public String specialisation;
 	/** Recently eaten food item ids (newest last), for diet variety. */
 	public final List<String> recentFoods = new ArrayList<>();
 	public int playerTrades;
@@ -105,6 +112,19 @@ public final class VillagerProfile {
 	@Nullable
 	public transient UUID mentor;
 	public transient long mentorCheckedDay = -1;
+	/** The life goal they're focusing on, and what they're doing for it. */
+	@Nullable
+	public transient LifeGoal focusGoal;
+	@Nullable
+	public transient GoalAction goalAction;
+	/** Who/where their goal action is aimed at, for display ("Courting Mira"). */
+	@Nullable
+	public transient String goalTargetName;
+	@Nullable
+	public transient UUID goalTargetId;
+	/** Where their goal is taking them, if anywhere. */
+	@Nullable
+	public transient BlockPos goalTarget;
 
 	public static final int MAX_RECENT_FOODS = 8;
 	public static final int MAX_PLACES = 64;
@@ -128,10 +148,16 @@ public final class VillagerProfile {
 		return Math.min(1f, new java.util.HashSet<>(recentFoods).size() / 4f);
 	}
 
-	public void visited(long chunk) {
-		if (placesVisited.size() < MAX_PLACES) {
-			placesVisited.add(chunk);
+	/** Records a visited chunk. Returns true the first time (a new place). */
+	public boolean visited(long chunk) {
+		if (placesVisited.contains(chunk)) {
+			return false;
 		}
+		if (placesVisited.size() >= MAX_PLACES) {
+			placesVisited.remove(placesVisited.iterator().next());
+		}
+		placesVisited.add(chunk);
+		return true;
 	}
 
 	public VillagerProfile(UUID profileId, UUID entityUuid) {
@@ -216,6 +242,10 @@ public final class VillagerProfile {
 			mind.put("relationships", relationships.toNbt());
 			mind.put("memories", memories.toNbt());
 			mind.put("goals", goals.toNbt());
+			mind.put("knowledge", knowledge.toNbt());
+			if (specialisation != null) {
+				mind.putString("specialisation", specialisation);
+			}
 			NbtList foods = new NbtList();
 			for (String f : recentFoods) {
 				foods.add(NbtString.of(f));
@@ -277,6 +307,8 @@ public final class VillagerProfile {
 			p.relationships = Relationships.fromNbt(mind.getCompound("relationships"));
 			p.memories = Memories.fromNbt(mind.getCompound("memories"));
 			p.goals = Goals.fromNbt(mind.getCompound("goals"));
+			p.knowledge = Knowledge.fromNbt(mind.getList("knowledge", NbtElement.COMPOUND_TYPE));
+			p.specialisation = mind.contains("specialisation") ? mind.getString("specialisation") : null;
 			for (NbtElement e : mind.getList("foods", NbtElement.STRING_TYPE)) {
 				p.recentFoods.add(e.asString());
 			}

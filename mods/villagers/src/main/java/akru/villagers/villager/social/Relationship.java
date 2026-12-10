@@ -17,6 +17,8 @@ public final class Relationship {
 	public float familiarity;
 	public String name = "";
 	public final EnumSet<RelationTag> tags = EnumSet.noneOf(RelationTag.class);
+	/** Day (world day number) of the last gift from them, -1 = never. Repeated gifts the same day count less. */
+	public long lastGiftDay = -1;
 
 	public boolean isFriend() {
 		return affinity >= FRIEND;
@@ -36,7 +38,7 @@ public final class Relationship {
 
 	/** Whether to keep this one when trimming the list. */
 	public boolean isPermanent() {
-		return isFamily() || tags.contains(RelationTag.MENTOR) || tags.contains(RelationTag.APPRENTICE);
+		return isFamily() || tags.contains(RelationTag.MENTOR) || tags.contains(RelationTag.APPRENTICE) || tags.contains(RelationTag.WRONGED_BY);
 	}
 
 	public String label() {
@@ -76,6 +78,9 @@ public final class Relationship {
 			bits |= 1 << tag.ordinal();
 		}
 		t.putInt("tags", bits);
+		if (lastGiftDay >= 0) {
+			t.putLong("gift", lastGiftDay);
+		}
 		return t;
 	}
 
@@ -85,6 +90,7 @@ public final class Relationship {
 		r.trust = t.getFloat("t");
 		r.familiarity = t.getFloat("f");
 		r.name = t.getString("n");
+		r.lastGiftDay = t.contains("gift") ? t.getLong("gift") : -1;
 		int bits = t.getInt("tags");
 		for (RelationTag tag : RelationTag.values()) {
 			if ((bits & (1 << tag.ordinal())) != 0) {

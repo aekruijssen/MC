@@ -8,7 +8,9 @@ public enum RelationTag {
 	PARTNER("Partner"),
 	MENTOR("Mentor"),
 	APPRENTICE("Apprentice"),
-	PLAYER("Player");
+	PLAYER("Player"),
+	/** They killed someone this villager loved, and haven't made amends. */
+	WRONGED_BY("Wronged them");
 
 	private final String displayName;
 

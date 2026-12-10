@@ -15,6 +15,13 @@ import akru.villagers.villager.ai.DecisionContext;
 import akru.villagers.villager.ai.DecisionMaker;
 import akru.villagers.villager.ai.Intent;
 import akru.villagers.villager.goals.GoalProgressInputs;
+import akru.villagers.villager.goals.GoalAction;
+import akru.villagers.villager.knowledge.Fact;
+import akru.villagers.villager.knowledge.Gossip;
+import akru.villagers.villager.knowledge.Knowledge;
+import akru.villagers.villager.knowledge.Rumours;
+import akru.villagers.villager.skills.Specialisations;
+import akru.villagers.village.VillageDetector;
 import akru.villagers.villager.goals.Goals;
 import akru.villagers.villager.goals.LifeGoal;
 import akru.villagers.villager.needs.MoodCalculator;
@@ -102,7 +109,7 @@ public final class VillagerSimulation {
 		// --- surroundings ---
 		Surroundings s = Surroundings.read(world, villager, p, data);
 		Skill primary = ProfessionSkills.forProfession(p.profession);
-		boolean employed = primary != null && GrowthLogic.canWork(stage);
+		boolean employed = primary != null && GrowthLogic.canWork(stageInfo);
 		JobRank rankBefore = JobRank.of(employed, primary == null ? 0 : p.skills.get(primary));
 
 		// --- needs ---
@@ -114,33 +121,60 @@ public final class VillagerSimulation {
 				s.playerStanding, p.homeQuality, p.dietVariety(), p.goals.averageProgress(goalIn));
 		NeedsUpdate.apply(p.needs, in, p.traits, hours);
 
-		// --- relationships with those nearby ---
-		meetNearby(world, villager, p, data, s, (float) hours);
+		// --- relationships with those nearby, and what working on their goal did ---
+		meetNearby(world, villager, p, data, s, (float) hours, primary, employed);
+		GoalPursuit.applyEffects(p, s, data, (float) hours);
 
 		// --- skills ---
 		if (employed && s.atWork && !s.night && hours > 0) {
-			boolean mentored = findMentor(world, p, data, primary) != null;
-			p.skills.practice(primary, hours, Skills.learningMultiplier(primary, stage, p.traits, p.personality, mentored));
+			java.util.UUID mentorId = findMentor(world, p, data, primary);
+			float mult = Skills.learningMultiplier(primary, stage, p.traits, p.personality, mentorId != null);
+			VillagerProfile mentor = mentorId == null ? null : data.profile(mentorId);
+			if (mentor != null && mentor.lifeStage(now).stage() == LifeStage.ELDER) {
+				mult *= GrowthLogic.ELDER_TEACHING;
+			}
+			if (p.specialisation != null) {
+				mult *= Specialisations.LEARNING_BONUS;
+			}
+			mult *= 1f + Knowledge.TECHNIQUE_BONUS * p.knowledge.techniques(primary.id());
+			mult *= GoalPursuit.focusPracticeBonus(p);
+			p.skills.practice(primary, hours, mult);
 		}
 		JobRank rankAfter = JobRank.of(employed, primary == null ? 0 : p.skills.get(primary));
 		if (rankAfter.ordinal() > rankBefore.ordinal() && rankBefore != JobRank.NONE) {
 			p.memories.add(Memories.of(MemoryType.PROMOTED, null, "", now, "Became a " + rankAfter.displayName().toLowerCase()));
 			HistoryRecorder.post(data, VillagersEventType.VILLAGER_PROMOTED, List.of(p.profileId), p.villageId,
 					p.displayName() + " became a " + rankAfter.displayName().toLowerCase() + " " + Views_prettyProfession(p.profession) + ".");
+			if (rankAfter == JobRank.MASTER) {
+				p.knowledge.learn(Rumours.rumour("master:" + p.profileId, p.displayName() + " became a master " + Views_prettyProfession(p.profession), now));
+			}
+		}
+		if (primary != null && rankAfter.ordinal() >= JobRank.JOURNEYMAN.ordinal()) {
+			learnTechniques(p, primary, rankAfter, now);
+			if (p.specialisation == null) {
+				chooseSpecialisation(world, p, data);
+			}
 		}
 
 		// --- slow changes: fading memories, feelings and unused skills ---
 		slowUpdate(p, now, primary);
 
 		// --- goals ---
-		p.visited(new ChunkPos(villager.getBlockPos()).toLong());
+		if (p.visited(new ChunkPos(villager.getBlockPos()).toLong())) {
+			discover(world, villager, p, data, now);
+		}
+		GoalProgressInputs progressIn = goalInputs(p, data, primary);
 		for (LifeGoal g : new ArrayList<>(p.goals.active())) {
-			if (g.progress(goalInputs(p, data, primary)) >= 1f && p.goals.achieve(g)) {
-				p.memories.add(Memories.of(MemoryType.GOAL_ACHIEVED, null, "", now, "Achieved: " + g.displayName().toLowerCase()));
-				HistoryRecorder.post(data, VillagersEventType.VILLAGER_GOAL_ACHIEVED, List.of(p.profileId), p.villageId,
-						p.displayName() + " achieved a life goal: " + g.displayName().toLowerCase() + ".");
+			if (p.goals.progress(g, progressIn) >= 1f) {
+				String described = p.goals.describe(g);
+				if (p.goals.achieve(g)) {
+					achieved(p, g, described, data, now);
+				}
 			}
 		}
+		GoalPursuit.Plan plan = stage.ordinal() >= LifeStage.TEENAGER.ordinal()
+				? GoalPursuit.plan(world, villager, p, data, s, progressIn, employed) : GoalPursuit.Plan.NONE;
+		GoalPursuit.updateRequest(p, data, plan.goal(), primary, random(world, p, "request"));
 
 		// --- mood ---
 		float[] weights = NeedWeights.of(stage, p.traits, p.personality);
@@ -155,12 +189,20 @@ public final class VillagerSimulation {
 		// --- decide and act ---
 		DecisionContext ctx = new DecisionContext(p.needs, weights, p.traits, p.personality, stage, p.goals.active(),
 				hasFood(villager), s.night, s.raining, s.coldness > 0.5f, s.sheltered, s.hostiles, s.home != null, s.atHome,
-				employed, s.companyTarget != null);
+				employed, s.companyTarget != null)
+				.withFocus(plan.goal(), plan.progress(), plan.action() == null ? "" : plan.action().displayName()
+						+ (plan.targetName() != null ? " (" + plan.targetName() + ")" : ""), plan.possible())
+				.withLifeStage(GrowthLogic.isPlayful(stageInfo), GrowthLogic.isRetired(stageInfo));
 		List<DecisionMaker.Option> options = DecisionMaker.evaluate(ctx);
 		DecisionMaker.Option choice = DecisionMaker.choose(options, p.intent);
 		p.lastOptions = options;
 		p.intent = choice.intent();
-		act(world, villager, p, s, choice.intent(), config);
+		p.focusGoal = plan.goal();
+		p.goalAction = plan.action();
+		p.goalTargetName = plan.targetName();
+		p.goalTargetId = plan.targetProfile();
+		p.goalTarget = plan.target();
+		act(world, villager, p, s, choice.intent(), config, plan);
 
 		// --- visible mood ---
 		if (config.moodParticles && world.random.nextFloat() < 0.15f) {
@@ -328,21 +370,67 @@ public final class VillagerSimulation {
 
 	// ------------------------------------------------------------------ social
 
-	private static void meetNearby(ServerWorld world, VillagerEntity v, VillagerProfile p, WorldData data, Surroundings s, float hours) {
+	private static void meetNearby(ServerWorld world, VillagerEntity v, VillagerProfile p, WorldData data, Surroundings s, float hours,
+			@Nullable Skill primary, boolean employed) {
 		if (hours <= 0) {
 			return;
 		}
+		VillagersConfig config = VillagersConfig.get();
 		Random random = random(world, p, "social");
 		CalendarInstant now = data.calendar.now();
+		boolean pursuing = p.intent == Intent.PURSUE_GOAL && p.goalAction != null;
 		for (VillagerEntity other : s.nearbyVillagers) {
 			VillagerProfile op = data.profileByEntity(other.getUuid());
 			if (op == null || !op.hasMind() || !op.isAlive()) {
 				continue;
 			}
 			Relationship r = p.relationships.getOrCreate(op.profileId, op.displayName());
+			Relationship back = op.relationships.getOrCreate(p.profileId, p.displayName());
 			boolean wasFriend = r.isFriend();
 			float compat = SocialLogic.compatibility(p.personality, p.traits, op.personality, op.traits);
-			SocialLogic.meet(r, compat, p.traits, random, hours);
+			boolean meeting = pursuing && p.goalAction == GoalAction.MEET_PEOPLE;
+			SocialLogic.meet(r, compat, p.traits, random, meeting ? hours * 1.5f : hours);
+
+			// working side by side, facing danger together
+			Skill theirs = ProfessionSkills.forProfession(op.profession);
+			if (employed && s.atWork && primary != null && primary == theirs) {
+				SocialLogic.workTogether(r, compat, hours);
+			}
+			if (s.hostiles > 0) {
+				SocialLogic.sharedHardship(r, hours);
+			}
+
+			// goal actions aimed at this person
+			boolean target = pursuing && op.profileId.equals(p.goalTargetId);
+			if (target && p.goalAction == GoalAction.COURT) {
+				SocialLogic.court(r, compat, hours);
+				SocialLogic.court(back, compat, hours);
+			}
+			if (target && p.goalAction == GoalAction.HELP_NEIGHBOURS) {
+				op.needs.add(Need.BELONGING, 4f * hours);
+				op.needs.add(Need.COMFORT, 2f * hours);
+				p.needs.add(Need.RESPECT, 3f * hours);
+				r.addAffinity(1f * hours);
+				back.addAffinity(2f * hours);
+				back.addTrust(1f * hours);
+			}
+			tryPartner(world, v, other, p, op, r, back, data, now);
+
+			// tempers flare
+			if (random.nextFloat() < SocialLogic.quarrelChance(p.personality, compat, r.isRival(), hours)) {
+				quarrel(world, v, other, p, op, r, back, data, now);
+			}
+
+			// passing on what they know
+			if (config.villagerGossip && random.nextFloat() < Gossip.shareChance(r, p.traits, hours)) {
+				Fact f = p.knowledge.somethingToTell(op.knowledge, random);
+				if (f != null && op.knowledge.learn(f.retold(p.displayName(), now)) && f.subject() != null) {
+					Relationship aboutPlayer = op.relationships.getOrCreate(f.subject(), f.subjectName());
+					aboutPlayer.tags.add(RelationTag.PLAYER);
+					Gossip.hearAboutPlayer(aboutPlayer, f, op.traits);
+				}
+			}
+
 			if (!wasFriend && r.isFriend() && !r.isFamily()) {
 				p.memories.add(Memories.of(MemoryType.NEW_FRIEND, op.profileId, op.displayName(), now, "Became friends with " + op.displayName()));
 				HistoryRecorder.post(data, VillagersEventType.VILLAGER_NEW_FRIEND, List.of(p.profileId), p.villageId,
@@ -357,7 +445,128 @@ public final class VillagerSimulation {
 			float vanilla = Math.max(-100f, Math.min(100f, v.getReputation(player) / 2f));
 			r.affinity += (vanilla - r.affinity) * Math.min(1f, 0.05f * hours);
 		}
-		p.relationships.trim(VillagersConfig.get().maxRelationships);
+		p.relationships.trim(config.maxRelationships);
+	}
+
+	/** Two villagers who care for each other, and want love or family, become partners. */
+	private static void tryPartner(ServerWorld world, VillagerEntity v, VillagerEntity other, VillagerProfile p, VillagerProfile op,
+			Relationship r, Relationship back, WorldData data, CalendarInstant now) {
+		if (r.tags.contains(RelationTag.PARTNER)
+				|| !GrowthLogic.canPartner(p.lifeStage(now).stage()) || !GrowthLogic.canPartner(op.lifeStage(now).stage())
+				|| GoalPursuit.partnerOf(p) != null || GoalPursuit.partnerOf(op) != null) {
+			return;
+		}
+		boolean wants = p.goals.active().contains(LifeGoal.START_FAMILY) || op.goals.active().contains(LifeGoal.START_FAMILY)
+				|| p.traits.contains(akru.villagers.villager.personality.Trait.ROMANTIC)
+				|| op.traits.contains(akru.villagers.villager.personality.Trait.ROMANTIC);
+		if (!wants || !SocialLogic.readyToPartner(r, back)) {
+			return;
+		}
+		r.tags.add(RelationTag.PARTNER);
+		back.tags.add(RelationTag.PARTNER);
+		p.memories.add(Memories.of(MemoryType.FOUND_PARTNER, op.profileId, op.displayName(), now, "Became partners with " + op.displayName()));
+		op.memories.add(Memories.of(MemoryType.FOUND_PARTNER, p.profileId, p.displayName(), now, "Became partners with " + p.displayName()));
+		Fact news = Rumours.rumour("partners:" + p.profileId + ":" + op.profileId, p.displayName() + " and " + op.displayName() + " are partners now", now);
+		p.knowledge.learn(news);
+		op.knowledge.learn(news);
+		HistoryRecorder.post(data, VillagersEventType.VILLAGER_PARTNERED, List.of(p.profileId, op.profileId), p.villageId,
+				p.displayName() + " and " + op.displayName() + " became partners.");
+		particles(world, v, ParticleTypes.HEART);
+		particles(world, other, ParticleTypes.HEART);
+	}
+
+	private static void quarrel(ServerWorld world, VillagerEntity v, VillagerEntity other, VillagerProfile p, VillagerProfile op,
+			Relationship r, Relationship back, WorldData data, CalendarInstant now) {
+		SocialLogic.quarrel(r, p.traits);
+		SocialLogic.quarrel(back, op.traits);
+		p.memories.add(Memories.of(MemoryType.QUARREL, op.profileId, op.displayName(), now, "Quarrelled with " + op.displayName()));
+		op.memories.add(Memories.of(MemoryType.QUARREL, p.profileId, p.displayName(), now, "Quarrelled with " + p.displayName()));
+		p.knowledge.learn(Rumours.rumour("quarrel:" + p.profileId + ":" + op.profileId + ":" + now.seasonIndex(),
+				p.displayName() + " and " + op.displayName() + " had a quarrel", now));
+		HistoryRecorder.post(data, VillagersEventType.VILLAGER_QUARREL, List.of(p.profileId, op.profileId), p.villageId,
+				p.displayName() + " and " + op.displayName() + " quarrelled.");
+		particles(world, v, ParticleTypes.ANGRY_VILLAGER);
+		particles(world, other, ParticleTypes.ANGRY_VILLAGER);
+	}
+
+	// ------------------------------------------------------------------ knowledge, goals, specialisation
+
+	/** A new place: learn about home, other villages and new kinds of land. */
+	private static void discover(ServerWorld world, VillagerEntity v, VillagerProfile p, WorldData data, CalendarInstant now) {
+		BlockPos pos = v.getBlockPos();
+		Village home = data.village(p.villageId);
+		if (home != null) {
+			p.knowledge.learn(Rumours.place("place:village:" + home.id, "Home: " + home.name, now));
+		}
+		int radius = VillagersConfig.get().villageRadius;
+		Village here = VillageDetector.nearest(data, p.dimension, pos, radius);
+		if (here != null && home != null && here.id != home.id) {
+			p.knowledge.learn(Rumours.place("place:village:" + here.id, here.name + " lies "
+					+ Rumours.direction(home.center.getX(), home.center.getZ(), here.center.getX(), here.center.getZ()) + " of " + home.name, now));
+		}
+		if (home != null && home.center.isWithinDistance(pos, radius)) {
+			return; // home ground, nothing new
+		}
+		String biome = world.getBiome(pos).getKey().map(k -> k.getValue().toString()).orElse(null);
+		if (biome != null && !p.knowledge.knows("place:biome:" + biome)) {
+			String name = akru.villagers.net.Views.prettyId(biome).toLowerCase();
+			String where = home != null
+					? Rumours.direction(home.center.getX(), home.center.getZ(), pos.getX(), pos.getZ()) + " of " + home.name
+					: "near " + pos.toShortString();
+			p.knowledge.learn(Rumours.place("place:biome:" + biome, "There is " + article(name) + " " + name + " " + where, now));
+		}
+	}
+
+	private static String article(String word) {
+		return !word.isEmpty() && "aeiou".indexOf(word.charAt(0)) >= 0 ? "an" : "a";
+	}
+
+	private static void achieved(VillagerProfile p, LifeGoal g, String described, WorldData data, CalendarInstant now) {
+		if (g == LifeGoal.SEEK_JUSTICE) {
+			Goals.Justice j = p.goals.justice;
+			String text = j != null && j.againstPlayer() ? "Made peace with " + j.targetName() + " over " + j.forName()
+					: "Saw " + (j != null ? j.forName() : "a loved one") + " avenged";
+			if (j != null && j.playerId() != null) {
+				Relationship r = p.relationships.get(j.playerId());
+				if (r != null) {
+					r.tags.remove(RelationTag.WRONGED_BY);
+				}
+			}
+			p.memories.add(Memories.of(MemoryType.JUSTICE_DONE, null, "", now, text));
+			HistoryRecorder.post(data, VillagersEventType.VILLAGER_JUSTICE_DONE, List.of(p.profileId), p.villageId,
+					p.displayName() + ": " + text.toLowerCase() + ".");
+			p.goals.justice = null;
+			return;
+		}
+		p.memories.add(Memories.of(MemoryType.GOAL_ACHIEVED, null, "", now, "Achieved: " + described.toLowerCase()));
+		p.knowledge.learn(Rumours.rumour("achieved:" + p.profileId + ":" + g.name(),
+				p.displayName() + " achieved a life goal: " + described.toLowerCase(), now));
+		HistoryRecorder.post(data, VillagersEventType.VILLAGER_GOAL_ACHIEVED, List.of(p.profileId), p.villageId,
+				p.displayName() + " achieved a life goal: " + described.toLowerCase() + ".");
+	}
+
+	/** Each rank brings its techniques, which can then be passed on to apprentices. */
+	static void learnTechniques(VillagerProfile p, Skill primary, JobRank rank, CalendarInstant now) {
+		for (JobRank r : JobRank.values()) {
+			if (r.ordinal() >= JobRank.JOURNEYMAN.ordinal() && r.ordinal() <= rank.ordinal()) {
+				String key = "technique:" + primary.id() + ":" + r.name().toLowerCase();
+				if (!p.knowledge.knows(key)) {
+					p.knowledge.learn(Rumours.technique(primary.id(), r.name().toLowerCase(),
+							r.displayName() + " techniques of " + primary.displayName().toLowerCase(), now));
+				}
+			}
+		}
+	}
+
+	private static void chooseSpecialisation(ServerWorld world, VillagerProfile p, WorldData data) {
+		var options = Specialisations.forProfession(p.profession);
+		String chosen = Specialisations.choose(options, p.traits, random(world, p, "specialisation"));
+		if (chosen == null) {
+			return;
+		}
+		p.specialisation = chosen;
+		HistoryRecorder.post(data, VillagersEventType.VILLAGER_SPECIALISED, List.of(p.profileId), p.villageId,
+				p.displayName() + " specialised as " + article(chosen.toLowerCase()) + " " + chosen.toLowerCase() + ".");
 	}
 
 	@Nullable
@@ -412,7 +621,7 @@ public final class VillagerSimulation {
 		p.skills.decay(seasons, practised);
 	}
 
-	private static GoalProgressInputs goalInputs(VillagerProfile p, WorldData data, @Nullable Skill primary) {
+	public static GoalProgressInputs goalInputs(VillagerProfile p, WorldData data, @Nullable Skill primary) {
 		int children = 0;
 		boolean partner = false;
 		for (Relationship r : p.relationships.all().values()) {
@@ -423,9 +632,16 @@ public final class VillagerSimulation {
 				partner = true;
 			}
 		}
+		float justice = 0f;
+		Goals.Justice j = p.goals.justice;
+		if (j != null) {
+			java.util.UUID player = j.playerId();
+			Relationship r = player == null ? null : p.relationships.get(player);
+			justice = j.progress(r == null ? 0f : r.affinity, p.traits.contains(akru.villagers.villager.personality.Trait.GRUDGE_HOLDER));
+		}
 		return new GoalProgressInputs(primary == null ? 0 : p.skills.get(primary), children, partner,
 				p.relationships.friendCount(), p.placesVisited.size(), p.playerTrades,
-				p.needs.get(Need.RESPECT), p.needs.get(Need.COMFORT), p.needs.get(Need.SECURITY));
+				p.needs.get(Need.RESPECT), p.needs.get(Need.COMFORT), p.needs.get(Need.SECURITY), justice);
 	}
 
 	// ------------------------------------------------------------------ acting
@@ -458,7 +674,8 @@ public final class VillagerSimulation {
 		return 0f;
 	}
 
-	private static void act(ServerWorld world, VillagerEntity v, VillagerProfile p, Surroundings s, Intent intent, VillagersConfig config) {
+	private static void act(ServerWorld world, VillagerEntity v, VillagerProfile p, Surroundings s, Intent intent, VillagersConfig config,
+			GoalPursuit.Plan plan) {
 		if (intent == Intent.EAT) {
 			eat(world, v, p);
 			return;
@@ -472,10 +689,11 @@ public final class VillagerSimulation {
 			case SEEK_SAFETY -> s.safeSpot;
 			case SOCIALIZE -> s.companyTarget;
 			case WANDER -> wanderTarget(world, v);
+			case PURSUE_GOAL -> plan.target();
 			default -> null;
 		};
 		if (target != null) {
-			float speed = intent == Intent.SEEK_SAFETY ? 0.7f : 0.5f;
+			float speed = intent == Intent.SEEK_SAFETY || plan.action() == GoalAction.AVOID_WRONGDOER && intent == Intent.PURSUE_GOAL ? 0.7f : 0.5f;
 			v.getBrain().remember(MemoryModuleType.WALK_TARGET, new WalkTarget(target, speed, 2));
 		}
 	}

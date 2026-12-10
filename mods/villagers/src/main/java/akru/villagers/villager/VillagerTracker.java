@@ -245,6 +245,7 @@ public final class VillagerTracker {
 			return;
 		}
 		recordDeath(data, p, source.getDeathMessage(villager).getString(), villager.getBlockPos());
+		VillagerHooks.onKilled(villager, p, source, data);
 	}
 
 	/** Mark a villager dead, remove them from their village, record it, and let their loved ones grieve. */
@@ -260,6 +261,13 @@ public final class VillagerTracker {
 		data.markDirty();
 		HistoryRecorder.post(data, VillagersEventType.VILLAGER_DIED, List.of(p.profileId), p.villageId, cause + ".");
 		grieve(data, p, p.displayName() + " died");
+		// the village hears the news
+		akru.villagers.villager.knowledge.Fact news = akru.villagers.villager.knowledge.Rumours.rumour("death:" + p.profileId, cause, data.calendar.now());
+		if (v != null) {
+			for (UUID id : v.members) {
+				akru.villagers.villager.knowledge.Rumours.tell(data.profile(id), news);
+			}
+		}
 	}
 
 	/** Relatives and friends of {@code lost} remember the loss. */

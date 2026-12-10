@@ -14,6 +14,14 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Identifier;
 
 import akru.villagers.villager.GrowthLogic;
+import akru.villagers.villager.VillagerHooks;
+import akru.villagers.villager.VillagerSimulation;
+import akru.villagers.villager.ai.Intent;
+import akru.villagers.villager.goals.GoalProgressInputs;
+import akru.villagers.villager.goals.Goals;
+import akru.villagers.villager.goals.Request;
+import akru.villagers.villager.knowledge.Fact;
+import akru.villagers.villager.knowledge.Knowledge;
 import akru.villagers.villager.ai.DecisionMaker;
 import akru.villagers.villager.goals.LifeGoal;
 import akru.villagers.villager.needs.Mood;
@@ -108,13 +116,19 @@ public final class Views {
 			for (String reason : p.moodReasons) {
 				vm.kv("", reason);
 			}
-			vm.kv("Doing", p.intent.displayName());
+			vm.kv("Doing", doing(p));
+			Request req = p.goals.request;
+			if (req != null) {
+				vm.kv("Asking for", req.delivered + "/" + req.count + " " + VillagerHooks.itemName(req.itemId) + " " + req.reason
+						+ (req.rewardEmeralds > 0 ? " (reward: " + req.rewardEmeralds + " emeralds)" : ""));
+				vm.text("Sneak + right-click them to talk, hand it over, or give a gift.");
+			}
 		} else if (!p.hasMind()) {
 			vm.text("Not yet observed closely.");
 		}
 
 		if (!p.hasMind()) {
-			for (String t : List.of("Needs", "Personality", "Skills", "Relationships", "Allegiances", "Goals", "Memories")) {
+			for (String t : List.of("Needs", "Personality", "Skills", "Relationships", "Allegiances", "Goals", "Memories", "Knowledge")) {
 				vm.tab(t).text("Not yet observed closely: this villager hasn't been loaded since Phase 1.");
 			}
 		} else {
@@ -123,8 +137,9 @@ public final class Views {
 			skillsTab(vm, p, now);
 			relationshipsTab(vm, p, data);
 			allegiancesTab(vm, p, data);
-			goalsTab(vm, p);
+			goalsTab(vm, p, data);
 			memoriesTab(vm, p);
+			knowledgeTab(vm, p);
 		}
 
 		vm.tab("Life History");
@@ -282,11 +297,19 @@ public final class Views {
 		vm.header("Work");
 		vm.kv("Profession", prettyId(p.profession));
 		vm.kv("Rank", rank.displayName() + (primary != null ? " (" + primary.displayName().toLowerCase() + ")" : ""));
+		if (p.specialisation != null) {
+			vm.kv("Specialisation", p.specialisation);
+		}
 		if (p.mentor != null) {
 			vm.text("Learning from a master (faster progress)");
 		}
-		if (!GrowthLogic.canWork(p.lifeStage(now).stage())) {
-			vm.text("Too young to work.");
+		LifeStage.Info info = p.lifeStage(now);
+		if (GrowthLogic.isRetired(info)) {
+			vm.text("Retired: no longer works, but can still teach.");
+		} else if (info.stage() == LifeStage.ELDER) {
+			vm.text("Works part-time (retires halfway through the Elder stage).");
+		} else if (!GrowthLogic.canWork(info)) {
+			vm.text(info.stage() == LifeStage.TEENAGER ? "Still playing: apprenticeship starts halfway through the Teenager stage." : "Too young to work.");
 		}
 		vm.header("Skills");
 		for (Skill s : Skill.values()) {
@@ -296,7 +319,10 @@ public final class Views {
 			}
 		}
 		vm.kv("Trades with players", String.valueOf(p.playerTrades));
-		vm.todo("Knowledge (places, people, techniques, rumours): Phase 3");
+		if (primary != null && p.knowledge.techniques(primary.id()) > 0) {
+			vm.kv("Techniques known", p.knowledge.techniques(primary.id()) + " (each speeds up learning by "
+					+ Math.round(Knowledge.TECHNIQUE_BONUS * 100) + "%)");
+		}
 	}
 
 	private static void relationshipsTab(ViewModel vm, VillagerProfile p, WorldData data) {
@@ -350,20 +376,70 @@ public final class Views {
 		vm.todo("Kingdom and belief loyalties: Phase 3");
 	}
 
-	private static void goalsTab(ViewModel vm, VillagerProfile p) {
+	private static String doing(VillagerProfile p) {
+		if (p.intent == Intent.PURSUE_GOAL && p.goalAction != null) {
+			return p.goalAction.displayName() + (p.goalTargetName != null ? " (" + p.goalTargetName + ")" : "")
+					+ ", to " + p.goals.describe(p.focusGoal).toLowerCase();
+		}
+		return p.intent.displayName();
+	}
+
+	private static void goalsTab(ViewModel vm, VillagerProfile p, WorldData data) {
 		vm.tab("Goals");
-		vm.header("Current focus");
-		vm.text(p.intent.displayName());
+		vm.header("Right now");
+		vm.text(doing(p));
+		if (p.focusGoal != null && p.goalAction != null) {
+			vm.kv("Focus", p.goals.describe(p.focusGoal) + " · " + p.goalAction.displayName().toLowerCase()
+					+ (p.intent == Intent.PURSUE_GOAL ? "" : " (when their needs allow)"));
+		}
 		vm.header("Life goals");
 		if (p.goals.isEmpty()) {
 			vm.text("Too young for life goals yet (chosen as a Teenager).");
 		}
+		GoalProgressInputs in = VillagerSimulation.goalInputs(p, data, ProfessionSkills.forProfession(p.profession));
 		for (LifeGoal g : p.goals.active()) {
-			vm.text("○ " + g.displayName());
+			vm.kv(p.goals.describe(g), bar(p.goals.progress(g, in) * 100f) + "%");
 		}
 		for (LifeGoal g : p.goals.achieved()) {
 			vm.text("● " + g.displayName() + " (achieved)");
 		}
+		Goals.Justice j = p.goals.justice;
+		if (j != null && p.goals.active().contains(LifeGoal.SEEK_JUSTICE)) {
+			vm.header("Justice");
+			vm.text(j.againstPlayer()
+					? j.targetName() + " killed " + j.forName() + ". They will make peace once " + j.targetName() + " makes amends (help and gifts)."
+					: "The " + j.targetName() + " that killed " + j.forName() + " must pay: " + j.kills() + "/" + Goals.Justice.KILLS_NEEDED + " slain near them.");
+		}
+		vm.header("Request to players");
+		Request req = p.goals.request;
+		if (req == null) {
+			vm.text("Not asking for anything right now.");
+		} else {
+			vm.kv("Wants", req.count + " " + VillagerHooks.itemName(req.itemId) + " " + req.reason);
+			vm.kv("Delivered", req.delivered + " / " + req.count);
+			vm.kv("For", "their goal: " + p.goals.describe(req.goal).toLowerCase());
+			vm.kv("Reward", req.rewardEmeralds > 0 ? req.rewardEmeralds + " emeralds" : (req.onlyFrom != null ? "forgiveness" : "gratitude"));
+			vm.kv("Asked on", date(req.created));
+			vm.text("Sneak + right-click them while holding it to hand it over.");
+		}
+	}
+
+	private static void knowledgeTab(ViewModel vm, VillagerProfile p) {
+		vm.tab("Knowledge");
+		vm.kv("People they know", String.valueOf(p.relationships.all().values().stream().filter(r -> r.familiarity >= 15).count())
+				+ " (see Relationships)");
+		var groups = p.knowledge.byKind();
+		for (var e : groups.entrySet()) {
+			vm.header(e.getKey().displayName());
+			if (e.getValue().isEmpty()) {
+				vm.text("None yet.");
+			}
+			for (Fact f : e.getValue()) {
+				vm.kv(date(f.learned()), f.text() + (f.firsthand() ? "" : "  ·  heard from " + f.heardFrom()));
+			}
+		}
+		vm.text("Knowledge passes between villagers when they talk. Gossips share the most.");
+		vm.todo("News travelling between villages with traders and travellers: Phase 3");
 	}
 
 	private static void memoriesTab(ViewModel vm, VillagerProfile p) {
