@@ -1,0 +1,158 @@
+package akru.villagers.command;
+
+import akru.villagers.core.VillagersConfig;
+import akru.villagers.core.WorldData;
+import akru.villagers.core.calendar.CalendarInstant;
+import akru.villagers.core.event.VillagersEvent;
+import akru.villagers.core.season.SeasonService;
+import akru.villagers.net.ViewKind;
+import akru.villagers.net.VillagersNetworking;
+import akru.villagers.net.Views;
+import akru.villagers.village.Village;
+import akru.villagers.villager.VillagerTracker;
+import akru.villagers.VillagersMain;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import net.minecraft.command.argument.EntityArgumentType;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.passive.VillagerEntity;
+import net.minecraft.entity.projectile.ProjectileUtil;
+import net.minecraft.server.command.CommandManager;
+import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
+import net.minecraft.util.hit.EntityHitResult;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * /villagers inspect [villager]   open the villager screen (target or the one you're looking at)
+ * /villagers village [id]         open the village screen (by id, or the one you're in)
+ * /villagers list                 list recorded villages
+ * /villagers date                 today's date and season
+ * /villagers debug ...            (ops) scan, advance calendar, show recent events
+ */
+public final class VillagersCommand {
+	private VillagersCommand() {
+	}
+
+	public static void register(CommandDispatcher<ServerCommandSource> dispatcher) {
+		dispatcher.register(CommandManager.literal("villagers")
+				.then(CommandManager.literal("inspect")
+						.executes(ctx -> inspectLooking(ctx.getSource().getPlayerOrThrow()))
+						.then(CommandManager.argument("villager", EntityArgumentType.entity())
+								.executes(ctx -> inspect(ctx.getSource().getPlayerOrThrow(), EntityArgumentType.getEntity(ctx, "villager")))))
+				.then(CommandManager.literal("village")
+						.executes(ctx -> {
+							VillagersNetworking.openView(ctx.getSource().getPlayerOrThrow(), ViewKind.VILLAGE_HERE, "");
+							return 1;
+						})
+						.then(CommandManager.argument("id", IntegerArgumentType.integer(1))
+								.executes(ctx -> {
+									VillagersNetworking.openView(ctx.getSource().getPlayerOrThrow(), ViewKind.VILLAGE,
+											String.valueOf(IntegerArgumentType.getInteger(ctx, "id")));
+									return 1;
+								})))
+				.then(CommandManager.literal("list").executes(VillagersCommand::list))
+				.then(CommandManager.literal("date").executes(VillagersCommand::date))
+				.then(CommandManager.literal("debug")
+						.requires(src -> src.hasPermissionLevel(2))
+						.then(CommandManager.literal("scan").executes(ctx -> {
+							VillagerTracker.queueAll(ctx.getSource().getServer());
+							ctx.getSource().sendFeedback(() -> Text.literal("Queued all loaded villagers for an update."), false);
+							return 1;
+						}))
+						.then(CommandManager.literal("advance")
+								.then(CommandManager.argument("days", IntegerArgumentType.integer(1, 3650))
+										.executes(VillagersCommand::advance)))
+						.then(CommandManager.literal("events")
+								.executes(ctx -> events(ctx, 10))
+								.then(CommandManager.argument("count", IntegerArgumentType.integer(1, 100))
+										.executes(ctx -> events(ctx, IntegerArgumentType.getInteger(ctx, "count")))))));
+	}
+
+	private static int inspectLooking(ServerPlayerEntity player) {
+		Vec3d eye = player.getEyePos();
+		Vec3d end = eye.add(player.getRotationVec(1.0f).multiply(8.0));
+		Box box = player.getBoundingBox().stretch(player.getRotationVec(1.0f).multiply(8.0)).expand(1.0);
+		EntityHitResult hit = ProjectileUtil.raycast(player, eye, end, box, e -> e instanceof VillagerEntity, 64.0);
+		if (hit == null) {
+			player.sendMessage(Text.literal("Look at a villager, or use /villagers inspect <villager>.").formatted(Formatting.GRAY), false);
+			return 0;
+		}
+		return inspect(player, hit.getEntity());
+	}
+
+	private static int inspect(ServerPlayerEntity player, Entity entity) {
+		if (!(entity instanceof VillagerEntity)) {
+			player.sendMessage(Text.literal("That isn't a villager.").formatted(Formatting.GRAY), false);
+			return 0;
+		}
+		VillagersNetworking.openView(player, ViewKind.VILLAGER_ENTITY, String.valueOf(entity.getId()));
+		return 1;
+	}
+
+	private static int list(CommandContext<ServerCommandSource> ctx) {
+		WorldData data = WorldData.get(ctx.getSource().getServer());
+		if (data.villages().isEmpty()) {
+			ctx.getSource().sendFeedback(() -> Text.literal("No villages recorded yet."), false);
+			return 0;
+		}
+		List<Text> lines = new ArrayList<>();
+		for (Village v : data.villages()) {
+			long living = v.members.stream().map(data::profile).filter(p -> p != null && p.isAlive()).count();
+			lines.add(Text.literal("#" + v.id + " " + v.name).formatted(Formatting.GOLD)
+					.append(Text.literal("  pop " + living + "  ·  " + v.center.toShortString() + "  ·  " + Views.prettyId(v.dimension)).formatted(Formatting.GRAY)));
+		}
+		for (Text line : lines) {
+			ctx.getSource().sendFeedback(() -> line, false);
+		}
+		return lines.size();
+	}
+
+	private static int date(CommandContext<ServerCommandSource> ctx) {
+		var server = ctx.getSource().getServer();
+		WorldData data = WorldData.get(server);
+		CalendarInstant now = data.calendar.now();
+		boolean serene = SeasonService.isSereneSeasonsActive(server.getOverworld());
+		int len = SeasonService.seasonLength(server.getOverworld());
+		ctx.getSource().sendFeedback(() -> Text.literal(Views.date(now) + "  ").formatted(Formatting.GOLD)
+				.append(Text.literal(Views.dateLong(now) + " · day " + now.day() + " of " + len
+						+ (serene ? " (seasons by Serene Seasons)" : "")).formatted(Formatting.GRAY)), false);
+		return 1;
+	}
+
+	private static int advance(CommandContext<ServerCommandSource> ctx) {
+		var server = ctx.getSource().getServer();
+		if (SeasonService.isSereneSeasonsActive(server.getOverworld())) {
+			ctx.getSource().sendError(Text.literal("Serene Seasons controls the date. Change the season with Serene Seasons' own commands."));
+			return 0;
+		}
+		int days = IntegerArgumentType.getInteger(ctx, "days");
+		WorldData data = WorldData.get(server);
+		data.calendar.advanceDays(days, VillagersConfig.get().seasonLengthDays, VillagersMain.calendarListener(data));
+		data.markDirty();
+		ctx.getSource().sendFeedback(() -> Text.literal("Calendar advanced " + days + " days to " + Views.date(data.calendar.now()) + "."), true);
+		return 1;
+	}
+
+	private static int events(CommandContext<ServerCommandSource> ctx, int count) {
+		WorldData data = WorldData.get(ctx.getSource().getServer());
+		List<VillagersEvent> all = new ArrayList<>(data.events());
+		int from = Math.max(0, all.size() - count);
+		for (VillagersEvent e : all.subList(from, all.size())) {
+			ctx.getSource().sendFeedback(() -> Text.literal(Views.date(e.when()) + " ").formatted(Formatting.GOLD)
+					.append(Text.literal(e.text()).formatted(Formatting.WHITE)), false);
+		}
+		if (all.isEmpty()) {
+			ctx.getSource().sendFeedback(() -> Text.literal("No events recorded yet."), false);
+		}
+		return all.size() - from;
+	}
+
+}

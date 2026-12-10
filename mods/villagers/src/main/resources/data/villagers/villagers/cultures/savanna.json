@@ -1,0 +1,15 @@
+{
+  "display_name": "Sunveld",
+  "villager_types": ["minecraft:savanna"],
+  "names": {
+    "given": ["Abeni", "Bako", "Chidi", "Dayo", "Ekon", "Fola", "Gyasi", "Imani", "Jabari", "Kito", "Lumo", "Makena", "Nuru", "Oba", "Pili", "Rafiki", "Sefu", "Tumo", "Uzo", "Zuri", "Ayo", "Kesi", "Nia", "Tano"],
+    "family": ["Acaciason", "Goldgrass", "Longstride", "Sunmane", "Redearth", "Baobab", "Thornfield", "Windrunner", "Dusthorn", "Highgrass"]
+  },
+  "settlement": {
+    "roots": ["Kora", "Tamba", "Simbe", "Ndaro", "Luma", "Bara", "Ziwa", "Moro", "Kiso", "Wala"],
+    "suffixes": ["ni", "la", "ra", "go", " Kraal", "bo"],
+    "water_suffixes": [" Waters", "ziwa", " Crossing"],
+    "hill_suffixes": [" Kopje", "tepe", " Heights"],
+    "forest_suffixes": [" Acacias", "miti"]
+  }
+}

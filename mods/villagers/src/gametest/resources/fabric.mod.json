@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "villagers-gametest",
+  "version": "1.0.0",
+  "name": "Villagers Game Tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": ["akru.villagers.gametest.VillagersGameTests"]
+  },
+  "depends": {
+    "villagers": "*",
+    "fabric-gametest-api-v1": "*"
+  }
+}
