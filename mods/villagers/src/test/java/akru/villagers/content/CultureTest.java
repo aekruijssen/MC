@@ -56,6 +56,16 @@ class CultureTest {
 	}
 
 	@Test
+	void culturesHaveTraitTendencies() throws Exception {
+		for (String name : BUILT_IN) {
+			assertFalse(load(name).traitBias().isEmpty(), name + " has trait_bias");
+		}
+		JsonObject json = JsonParser.parseString("{\"trait_bias\": {\"brave\": 2, \"not_a_trait\": 5}}").getAsJsonObject();
+		Culture c = Culture.fromJson(new Identifier("test", "x"), json);
+		assertEquals(Map.of(akru.villagers.villager.personality.Trait.BRAVE, 2.0), c.traitBias());
+	}
+
+	@Test
 	void missingFieldsGiveEmptyLists() {
 		Culture c = Culture.fromJson(new Identifier("test", "bare"), new JsonObject());
 		assertEquals("bare", c.displayName());

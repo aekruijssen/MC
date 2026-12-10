@@ -45,6 +45,21 @@ public final class VillagersConfig {
 	/** Show nameplates at all times, not only when looking at the villager. */
 	public boolean nameplatesAlwaysVisible = false;
 
+	// --- Phase 1: people ---
+	/** Run the villager simulation (needs, mood, decisions, relationships, skills). */
+	public boolean simulateVillagers = true;
+	/** Let the decision layer steer where villagers walk (home, friends, away from danger, wandering). */
+	public boolean decisionsSteerMovement = true;
+	/** Elders pass away at the end of the Elder stage. */
+	public boolean naturalDeath = true;
+	/** Villagers can starve if hunger stays at zero (off until the village economy arrives in Phase 2). */
+	public boolean lethalNeeds = false;
+	/** Mood and relationships change trade prices. */
+	public boolean moodAffectsPrices = true;
+	/** Show mood particles (happy/angry villager) now and then. */
+	public boolean moodParticles = true;
+	public int maxRelationships = 30;
+
 	// --- Events / history ---
 	/** Max entries kept in the world event log (older ones are dropped; village chronicles are kept separately). */
 	public int maxWorldEvents = 5000;
@@ -78,6 +93,7 @@ public final class VillagersConfig {
 		villagersPerTick = Math.max(1, villagersPerTick);
 		villageRadius = Math.max(16, villageRadius);
 		maxWorldEvents = Math.max(100, maxWorldEvents);
+		maxRelationships = Math.max(5, maxRelationships);
 		if (extraVillageStructures == null) {
 			extraVillageStructures = new ArrayList<>();
 		}

@@ -13,6 +13,10 @@ public enum VillagersEventType {
 	VILLAGER_CURED(true),
 	VILLAGER_JOINED_VILLAGE(false),
 	VILLAGER_RENAMED(false),
+	VILLAGER_GREW_UP(false),
+	VILLAGER_GOAL_ACHIEVED(false),
+	VILLAGER_PROMOTED(false),
+	VILLAGER_NEW_FRIEND(false),
 	// villages
 	VILLAGE_RECORDED(true);
 
