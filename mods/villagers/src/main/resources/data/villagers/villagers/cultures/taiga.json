@@ -1,0 +1,15 @@
+{
+  "display_name": "Pinemark",
+  "villager_types": ["minecraft:taiga"],
+  "names": {
+    "given": ["Aske", "Bjarn", "Dagny", "Eira", "Frode", "Gunna", "Halvar", "Ingrid", "Jorunn", "Kari", "Leif", "Maren", "Njal", "Oda", "Ragna", "Sindre", "Tove", "Ulf", "Vidar", "Ylva", "Brynja", "Eskil", "Hedda", "Torvi"],
+    "family": ["Pinecrest", "Tarbark", "Elkhorn", "Mossvane", "Stormfell", "Fernholt", "Bearward", "Spruceson", "Greyfir", "Timberlund", "Coldbrook", "Ravenmoor"]
+  },
+  "settlement": {
+    "roots": ["Fir", "Spruce", "Elk", "Raven", "Moss", "Bjorn", "Tarn", "Vind", "Grey", "Holm"],
+    "suffixes": ["vik", "heim", "stad", "by", "gard", "lund"],
+    "water_suffixes": ["fjord", "vatn", "os", "strand"],
+    "hill_suffixes": ["fell", "berg", "haug"],
+    "forest_suffixes": ["skog", "lund", "holt"]
+  }
+}

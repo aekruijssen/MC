@@ -1,0 +1,85 @@
+package akru.villagers.core;
+
+import akru.villagers.Villagers;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Server config, stored at config/villagers.json. Missing fields fall back to the defaults below,
+ * and the file is rewritten so new options appear for the player.
+ */
+public final class VillagersConfig {
+	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+	private static VillagersConfig instance = new VillagersConfig();
+
+	// --- Calendar ---
+	/** Days per season for our own calendar. Ignored while Serene Seasons is installed (its setting wins). */
+	public int seasonLengthDays = 30;
+	/** Year number of the first Spring after the mod starts tracking a world. Villagers that already exist get birth years before this. */
+	public int startingYear = 10;
+
+	// --- Simulation ---
+	/** Ticks between scans of loaded villagers (registration, village assignment, nameplates). */
+	public int scanIntervalTicks = 100;
+	/** Max villagers processed per tick during a scan, to spread the work. */
+	public int villagersPerTick = 40;
+
+	// --- Villages ---
+	/** Blocks from a village centre within which a villager counts as belonging to it. */
+	public int villageRadius = 64;
+	/** Extra structure ids (e.g. "somemod:big_village") to treat as villages, for mods that don't use the #minecraft:village tag. */
+	public List<String> extraVillageStructures = new ArrayList<>();
+
+	// --- Display ---
+	/** Put the villager's name on their nameplate. Names set with a name tag are respected and become a nickname. */
+	public boolean showNameplates = true;
+	/** Show nameplates at all times, not only when looking at the villager. */
+	public boolean nameplatesAlwaysVisible = false;
+
+	// --- Events / history ---
+	/** Max entries kept in the world event log (older ones are dropped; village chronicles are kept separately). */
+	public int maxWorldEvents = 5000;
+
+	public static VillagersConfig get() {
+		return instance;
+	}
+
+	public static void load() {
+		Path path = FabricLoader.getInstance().getConfigDir().resolve("villagers.json");
+		VillagersConfig loaded = null;
+		if (Files.exists(path)) {
+			try (Reader reader = Files.newBufferedReader(path)) {
+				loaded = GSON.fromJson(reader, VillagersConfig.class);
+			} catch (Exception e) {
+				Villagers.LOGGER.error("Could not read {}, using defaults", path, e);
+			}
+		}
+		instance = loaded != null ? loaded : new VillagersConfig();
+		instance.sanitize();
+		try (Writer writer = Files.newBufferedWriter(path)) {
+			GSON.toJson(instance, writer);
+		} catch (IOException e) {
+			Villagers.LOGGER.warn("Could not write {}", path, e);
+		}
+	}
+
+	private void sanitize() {
+		seasonLengthDays = Math.max(1, seasonLengthDays);
+		scanIntervalTicks = Math.max(20, scanIntervalTicks);
+		villagersPerTick = Math.max(1, villagersPerTick);
+		villageRadius = Math.max(16, villageRadius);
+		maxWorldEvents = Math.max(100, maxWorldEvents);
+		if (extraVillageStructures == null) {
+			extraVillageStructures = new ArrayList<>();
+		}
+	}
+}

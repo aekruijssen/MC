@@ -1,0 +1,15 @@
+{
+  "display_name": "Mirefolk",
+  "villager_types": ["minecraft:swamp"],
+  "names": {
+    "given": ["Agnes", "Bartle", "Clem", "Dorrit", "Ebb", "Fen", "Gilly", "Hesper", "Isolde", "Jethro", "Lottie", "Mungo", "Nettle", "Otter", "Pip", "Reed", "Silas", "Tansy", "Wendel", "Yeva"],
+    "family": ["Bogsworth", "Fenwick", "Marsh", "Mudlark", "Reedcutter", "Sedge", "Toadflax", "Willowmere", "Mirelight", "Peatman"]
+  },
+  "settlement": {
+    "roots": ["Bog", "Fen", "Reed", "Sedge", "Mud", "Toad", "Peat", "Mire", "Lily", "Heron"],
+    "suffixes": ["wick", "moor", "end", "bottom", "sty"],
+    "water_suffixes": ["water", "pool", "mere", " Landing"],
+    "hill_suffixes": [" Knoll", "hump"],
+    "forest_suffixes": [" Willows", "carr"]
+  }
+}

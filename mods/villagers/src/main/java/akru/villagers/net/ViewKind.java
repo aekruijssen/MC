@@ -1,0 +1,13 @@
+package akru.villagers.net;
+
+/** What a screen shows / what a link points to. Shared by server and client. */
+public enum ViewKind {
+	/** A villager, by entity network id (looked at in the world). */
+	VILLAGER_ENTITY,
+	/** A villager, by profile id (works for unloaded and dead villagers). */
+	VILLAGER_PROFILE,
+	/** A village, by id. */
+	VILLAGE,
+	/** The village the player is standing in. */
+	VILLAGE_HERE
+}

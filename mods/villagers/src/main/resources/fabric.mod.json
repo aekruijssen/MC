@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "villagers",
+  "version": "${version}",
+  "name": "Villagers",
+  "description": "Villagers become people, villages become communities, and the world becomes a web of villages with history.",
+  "authors": ["aekruijssen"],
+  "contact": {
+    "sources": "https://github.com/aekruijssen/MC"
+  },
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["akru.villagers.VillagersMain"],
+    "client": ["akru.villagers.client.VillagersClient"]
+  },
+  "mixins": ["villagers.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.18.4",
+    "minecraft": "~1.20.1",
+    "java": ">=17",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "sereneseasons": "*"
+  }
+}
