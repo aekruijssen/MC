@@ -56,6 +56,19 @@ public final class Relation {
 
 	public static final int MAX_MEMORIES = 30;
 
+	/** A war between the two: who started it, how it's going, and how tired each side is of it. */
+	public static final class War {
+		public int attacker;
+		public String cause = "";
+		public String started;
+		public long startDay;
+		/** -100..100: positive means the attacker is winning. */
+		public float score;
+		public float attackerExhaustion;
+		public float defenderExhaustion;
+		public int battles;
+	}
+
 	public int a;
 	public int b;
 	/** -100..100 */
@@ -71,6 +84,28 @@ public final class Relation {
 	public double tradedThisSeason;
 	@Nullable
 	public String since;
+	/** Set while they're at war. */
+	@Nullable
+	public War war;
+	/** No new fighting before this day (after a war or a spell of raiding). */
+	public long truceUntil = -1;
+	/** If one is the other's vassal: the overlord's id. */
+	@Nullable
+	public Integer overlord;
+	/** Raids either side has made on the other. */
+	public int raids;
+	/** Day a caravan was last seen on the way (in the game). */
+	public long lastCaravan = -1000;
+
+	/** The vassal, if one is the other's overlord. */
+	@Nullable
+	public Integer vassal() {
+		return overlord == null ? null : other(overlord);
+	}
+
+	public boolean fighting() {
+		return status == Status.SKIRMISHES || status == Status.WAR;
+	}
 
 	public boolean joins(int x, int y) {
 		return (a == x && b == y) || (a == y && b == x);

@@ -86,7 +86,7 @@ class WorldHarnessTest {
 	@BeforeAll
 	static void run() {
 		long t0 = System.currentTimeMillis();
-		Random r = new Random(1912);
+		Random r = new Random(Long.getLong("villagers.harnessSeed", 1912));
 		w = new WorldState();
 		villages = new LinkedHashMap<>();
 		sites = new LinkedHashMap<>();
@@ -151,7 +151,7 @@ class WorldHarnessTest {
 			System.out.printf("  %s-%s %s %.0f trust %.0f %s traded %.0f%n", sites.get(rel.a).name, sites.get(rel.b).name, rel.status, rel.opinion,
 					rel.trust, rel.treaties, rel.traded);
 		}
-		w.chronicle.stream().limit(40).forEach(l -> System.out.println("  " + l));
+		w.chronicle.stream().filter(l -> !l.contains("agreed to trade")).limit(60).forEach(l -> System.out.println("  " + l));
 	}
 
 	static double distance(Map<CultureValue, Float> x, Map<CultureValue, Float> y) {
@@ -212,22 +212,31 @@ class WorldHarnessTest {
 		assertEquals("by sea", w.edge(HARBOUR, ISLEBY).route);
 	}
 
+	/** The region's average culture. */
+	static Map<CultureValue, Float> centre(int[] ids, Map<Integer, Map<CultureValue, Float>> values) {
+		Map<CultureValue, Float> m = new HashMap<>();
+		for (CultureValue v : CultureValue.values()) {
+			float sum = 0;
+			for (int id : ids) {
+				sum += values.get(id).get(v);
+			}
+			m.put(v, sum / ids.length);
+		}
+		return m;
+	}
+
 	@Test
 	void cutOffCulturesDriftApart() {
-		double valley = meanDistance(VALLEY, VALLEY);
-		double desert = meanDistance(DESERT, DESERT);
-		double across = meanDistance(VALLEY, DESERT);
-		assertTrue(across > valley && across > desert, "within valley " + valley + ", within desert " + desert + ", across the mountains " + across);
-		double startAcross = 0;
-		int n = 0;
-		for (int x : VALLEY) {
-			for (int y : DESERT) {
-				startAcross += distance(start.get(x), start.get(y));
-				n++;
-			}
+		Map<Integer, Map<CultureValue, Float>> today = new HashMap<>();
+		for (int id : sites.keySet()) {
+			today.put(id, now(id));
 		}
-		startAcross /= n;
-		assertTrue(across > startAcross * 1.5, "the valley and the desert grew apart: " + startAcross + " -> " + across);
+		double before = distance(centre(VALLEY, start), centre(DESERT, start));
+		double after = distance(centre(VALLEY, today), centre(DESERT, today));
+		assertTrue(after > before * 2 && after > 0.04, "the valley and the desert, with one ancestor culture, grew apart: " + before + " -> " + after);
+		double valley = meanDistance(VALLEY, VALLEY);
+		double across = meanDistance(VALLEY, DESERT);
+		assertTrue(across > valley, "valley villages stay closer to each other (" + valley + ") than to the desert (" + across + ")");
 	}
 
 	@Test
@@ -238,6 +247,16 @@ class WorldHarnessTest {
 		assertNotNull(sea);
 		assertTrue(sea.opinion < WorldSim.baseline(sites.get(1), sites.get(2), w.relationOrNew(1, 2, "")), "the raiders are liked less than neighbours");
 		assertFalse(sea.has(Relation.Treaty.ALLIANCE));
+	}
+
+	@Test
+	void atLeastOneConflict() {
+		assertTrue(w.chronicle.stream().anyMatch(l -> l.contains("began raiding")), "raids in a hundred years");
+		assertTrue(w.chronicle.stream().anyMatch(l -> l.contains("made war on")), "a war in a hundred years");
+		assertTrue(w.chronicle.stream().anyMatch(l -> l.contains("made peace") || l.contains("won the war") || l.contains("held off")),
+				"and wars end");
+		assertTrue(w.relations.stream().filter(r -> in(VALLEY, r.a) && in(VALLEY, r.b)).noneMatch(Relation::fighting),
+				"the allied valley doesn't fight itself");
 	}
 
 	@Test

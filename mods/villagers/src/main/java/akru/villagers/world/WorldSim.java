@@ -36,6 +36,10 @@ public final class WorldSim {
 	}
 
 	public static void day(WorldState w, Map<Integer, Site> sites, String today, long day, Random r) {
+		day(w, sites, today, day, r, Conflict.Intensity.CONQUEST, WorldEvents.NONE);
+	}
+
+	public static void day(WorldState w, Map<Integer, Site> sites, String today, long day, Random r, Conflict.Intensity intensity, WorldEvents ev) {
 		if (w.lastDay == day) {
 			return;
 		}
@@ -43,14 +47,15 @@ public final class WorldSim {
 		if (w.regionsStale) {
 			Regions.update(w, sites, today);
 		}
-		trade(w, sites, today);
+		trade(w, sites, today, ev);
 		News.spread(w, sites, day, today);
 		if (day % WEEK == 0) {
 			discover(w, sites, today, r);
-			diplomacy(w, sites, today, r);
+			diplomacy(w, sites, today, day, r, intensity, ev);
 		}
 		if (day % SEASON == 0) {
 			culture(w, sites, r);
+			tribute(w, sites, today);
 			for (Relation rel : w.relations) {
 				rel.fade(0.85f);
 				rel.tradedThisSeason = 0;
@@ -80,6 +85,10 @@ public final class WorldSim {
 				e.known = true;
 				e.discovered = today;
 				e.how = "neighbours";
+			} else if (w.relation(e.a, e.b) != null) {
+				e.known = true; // they had dealings before (a loaded state file)
+				e.discovered = today;
+				e.how = "remembered";
 			}
 			w.edges.add(e);
 		}
@@ -207,10 +216,17 @@ public final class WorldSim {
 		if (rel.has(Relation.Treaty.MARRIAGE)) {
 			b += 8;
 		}
+		if (rel.overlord != null) {
+			b -= 10; // the vassal resents it, the overlord looks down on it
+		}
 		return Math.max(-100, Math.min(100, b));
 	}
 
 	static void diplomacy(WorldState w, Map<Integer, Site> sites, String today, Random r) {
+		diplomacy(w, sites, today, w.lastDay, r, Conflict.Intensity.CONQUEST, WorldEvents.NONE);
+	}
+
+	static void diplomacy(WorldState w, Map<Integer, Site> sites, String today, long day, Random r, Conflict.Intensity intensity, WorldEvents ev) {
 		for (Edge e : w.edges) {
 			if (!e.known) {
 				continue;
@@ -225,7 +241,9 @@ public final class WorldSim {
 			rel.opinion = clamp(rel.opinion + (base - rel.opinion) * 0.08f + (float) r.nextGaussian() * 2, -100, 100);
 			float trustTarget = (rel.opinion + 100) / 2;
 			rel.trust = clamp(rel.trust + (trustTarget - rel.trust) * 0.03f + (rel.has(Relation.Treaty.TRADE) ? 0.5f : 0), 0, 100);
-			act(w, rel, e, r.nextBoolean() ? x : y, r.nextBoolean() ? x : y, today, r);
+			if (!Conflict.week(w, sites, rel, e, x, y, today, day, r, intensity, ev)) {
+				act(w, rel, e, r.nextBoolean() ? x : y, r.nextBoolean() ? x : y, today, r);
+			}
 		}
 	}
 
@@ -321,7 +339,30 @@ public final class WorldSim {
 	// ------------------------------------------------------------------ trade
 
 	/** Goods flow along trade routes from where they're plentiful to where they're scarce, and money flows back. */
+	/** Each season vassals pay a tenth of their treasury to their overlords. */
+	static void tribute(WorldState w, Map<Integer, Site> sites, String today) {
+		for (Relation rel : w.relations) {
+			Integer v = rel.vassal();
+			if (v == null) {
+				continue;
+			}
+			Site vassal = sites.get(v);
+			Site lord = sites.get(rel.overlord);
+			if (vassal != null && lord != null && vassal.economy != null && vassal.economy.treasury > 1) {
+				double coins = vassal.economy.treasury * 0.1;
+				Conflict.pay(vassal, lord, 0.1);
+				vassal.chronicle.accept(today + "  We paid " + Math.round(coins) + " emeralds in tribute to " + lord.name + ".");
+				lord.chronicle.accept(today + "  " + vassal.name + " paid " + Math.round(coins) + " emeralds in tribute.");
+				rel.remember(today, vassal.name + " paid tribute", -0.03f);
+			}
+		}
+	}
+
 	static void trade(WorldState w, Map<Integer, Site> sites, String today) {
+		trade(w, sites, today, WorldEvents.NONE);
+	}
+
+	static void trade(WorldState w, Map<Integer, Site> sites, String today, WorldEvents ev) {
 		for (Relation rel : w.relations) {
 			if (!rel.has(Relation.Treaty.TRADE) || rel.status != Relation.Status.PEACE) {
 				continue;
@@ -333,7 +374,15 @@ public final class WorldSim {
 				continue;
 			}
 			double capacity = 24 / (1 + e.cost / 500);
-			double value = flow(x.economy, y.economy, capacity) + flow(y.economy, x.economy, capacity);
+			double there = flow(x.economy, y.economy, capacity);
+			double back = flow(y.economy, x.economy, capacity);
+			if (there > 0) {
+				ev.trade(x, y, there, rel);
+			}
+			if (back > 0) {
+				ev.trade(y, x, back, rel);
+			}
+			double value = there + back;
 			rel.traded += value;
 			rel.tradedThisSeason += value;
 		}
@@ -392,7 +441,8 @@ public final class WorldSim {
 			}
 			// what touches a culture is people coming and going: goods actually traded, allies, and a little plain neighbourliness
 			double contact = 0.15 + Math.min(1, rel.tradedThisSeason / FULL_CONTACT_TRADE) + (rel.has(Relation.Treaty.ALLIANCE) ? 0.3 : 0);
-			contact /= 1 + e.cost / 400;
+			double hardness = 1 + e.cost / 400;
+			contact /= hardness * hardness; // contact falls away fast over hard ways
 			for (CultureValue v : CultureValue.values()) {
 				float d = y.value(v) - x.value(v);
 				pull.computeIfAbsent(x.id, k -> new HashMap<>()).merge(v, (float) (d * 0.03 * contact), Float::sum);

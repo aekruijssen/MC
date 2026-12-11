@@ -82,6 +82,10 @@ java {
 
 test {
 	useJUnitPlatform()
+	// ./gradlew test -PharnessSeed=7 runs the world harness with another seed
+	if (project.hasProperty("harnessSeed")) {
+		systemProperty "villagers.harnessSeed", project.property("harnessSeed")
+	}
 }
 
 // ./gradlew check runs the unit tests and the in-game tests

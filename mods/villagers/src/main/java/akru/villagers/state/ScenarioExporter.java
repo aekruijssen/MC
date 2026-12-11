@@ -57,6 +57,10 @@ public final class ScenarioExporter {
 			}
 			s.villages.add(sv);
 		}
+		java.util.Set<Integer> included = new java.util.HashSet<>();
+		s.villages.forEach(sv -> included.add(sv.bindVillage));
+		s.world = akru.villagers.world.WorldSection.export(data.world, id -> included.contains(id) ? "village-" + id : null,
+				akru.villagers.village.VillageLife.dayIndex(data.calendar.now()), onlyVillage == null).toJson();
 		return s;
 	}
 

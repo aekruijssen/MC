@@ -78,6 +78,21 @@ public final class Regions {
 				r.history.add(today + "  " + r.name + " was first recorded.");
 				w.addChronicle(today + "  " + r.name + " was first recorded (" + members.size() + " village" + (members.size() == 1 ? "" : "s") + ").");
 			}
+			// a name given in a state file wins
+			for (int v : members) {
+				String given = w.regionNames.remove(v);
+				if (given != null && !given.equals(r.name)) {
+					String old = r.name;
+					r.name = given;
+					List<String> history = w.regionHistory.remove(given);
+					if (history != null) {
+						r.history = new ArrayList<>(history);
+					}
+					if (best != null) {
+						r.history.add(today + "  " + old + " came to be called " + given + ".");
+					}
+				}
+			}
 			r.villages = new ArrayList<>(members);
 			r.description = describe(w, members);
 			taken.add(r.id);

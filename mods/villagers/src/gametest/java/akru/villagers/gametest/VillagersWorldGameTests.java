@@ -9,19 +9,34 @@ import akru.villagers.village.VillageLife;
 import akru.villagers.village.VillageOrigin;
 import akru.villagers.village.society.HistoricalEvent;
 import akru.villagers.village.society.Society;
+import akru.villagers.state.ScenarioExporter;
+import akru.villagers.villager.VillagerMind;
+import akru.villagers.villager.VillagerProfile;
+import akru.villagers.villager.VillagerTracker;
+import akru.villagers.world.Conflict;
 import akru.villagers.world.Edge;
+import akru.villagers.world.Relation;
+import akru.villagers.world.WorldSection;
 import akru.villagers.world.News;
 import akru.villagers.world.TerrainProbe;
 import akru.villagers.world.TravelCost;
 import akru.villagers.world.WorldLife;
 import akru.villagers.world.WorldState;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.mob.PillagerEntity;
+import net.minecraft.entity.passive.TraderLlamaEntity;
+import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.test.GameTest;
 import net.minecraft.test.GameTestException;
 import net.minecraft.test.TestContext;
 import net.minecraft.util.math.BlockPos;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
 import java.util.UUID;
 
 /** In-game tests for the world layer: the map, the land between villages, news, travellers and the screens. */
@@ -134,6 +149,143 @@ public class VillagersWorldGameTests implements FabricGameTest {
 		check(back.world.nodes.containsKey(a.id), "the node comes back");
 		check(back.world.edges.size() == data.world.edges.size(), "and the ways");
 		check(back.world.chronicle.contains("test  Something worth remembering."), "and the world's history");
+		ctx.complete();
+	}
+
+	/** A village right on the test plot (for things that happen in loaded land). Forgotten again at the end of the test. */
+	private static Village villageHere(TestContext ctx, String name) {
+		Village v = village(ctx, name, 0, -AWAY);
+		return v;
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_world_raiders")
+	public void aRaidingPartyComesForTheVillage(TestContext ctx) {
+		var server = ctx.getWorld().getServer();
+		WorldData data = WorldData.get(server);
+		Village target = villageHere(ctx, "Raidham");
+		Village from = village(ctx, "Grimhold", 600, 0);
+		var raiders = WorldLife.spawnRaiders(ctx.getWorld(), target, from, 3, true);
+		try {
+			check(raiders.size() == 4, "three raiders and a beast: " + raiders.size());
+			check(raiders.stream().filter(m -> m instanceof PillagerEntity).count() == 3, "pillagers");
+			check(raiders.get(0).getCustomName().getString().equals("Raider from " + from.name), "named for where they come from");
+			check(raiders.stream().allMatch(m -> m.getCommandTags().contains(WorldLife.TAG)), "tagged as the mod's");
+			check(raiders.stream().allMatch(m -> m.squaredDistanceTo(target.center.getX(), m.getY(), target.center.getZ()) <= 40 * 40),
+					"they turn up at the edge of the village");
+		} finally {
+			raiders.forEach(Entity::discard);
+			data.removeVillage(target.id);
+		}
+		ctx.complete();
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_world_caravan")
+	public void aCaravanWalksIn(TestContext ctx) {
+		WorldData data = WorldData.get(ctx.getWorld().getServer());
+		Village to = villageHere(ctx, "Marketby");
+		Village from = village(ctx, "Farmarket", 0, 600);
+		var trader = WorldLife.spawnCaravan(ctx.getWorld(), to, from);
+		List<Entity> spawned = new ArrayList<>();
+		try {
+			check(trader != null, "a caravan comes");
+			spawned.add(trader);
+			check(trader.getCustomName().getString().equals("Caravan from " + from.name), "named for where it comes from");
+			var llamas = ctx.getWorld().getEntitiesByClass(TraderLlamaEntity.class, trader.getBoundingBox().expand(6), l -> l.getCommandTags().contains(WorldLife.TAG));
+			spawned.addAll(llamas);
+			check(llamas.size() == 2 && llamas.stream().allMatch(l -> l.getHoldingEntity() == trader), "with two pack llamas on leads");
+		} finally {
+			spawned.forEach(Entity::discard);
+			data.removeVillage(to.id);
+		}
+		ctx.complete();
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_world_casualties")
+	public void totalWarKillsOnlyThoseAway(TestContext ctx) {
+		var server = ctx.getWorld().getServer();
+		WorldData data = WorldData.get(server);
+		Village v = villageHere(ctx, "Grievesby");
+		List<VillagerProfile> people = new ArrayList<>();
+		for (int i = 0; i < 3; i++) {
+			VillagerEntity e = ctx.spawnEntity(EntityType.VILLAGER, new BlockPos(1 + i * 2, 2, 2));
+			VillagerProfile p = VillagerTracker.process(ctx.getWorld(), e, data);
+			Village old = data.village(p.villageId);
+			if (old != null) {
+				old.members.remove(p.profileId);
+			}
+			p.villageId = v.id;
+			p.birth = data.calendar.now().minusSeasons(40);
+			if (!p.hasMind()) {
+				VillagerMind.initialize(p, CultureRegistry.get(v.cultureId), List.of(), new Random(i), 1, data.calendar.now());
+			}
+			v.members.add(p.profileId);
+			people.add(p);
+			if (i > 0) {
+				e.discard(); // away from the village (not loaded)
+			}
+		}
+		int killed = WorldLife.casualties(server, data, v, 5, p -> p.displayName() + " fell in the war");
+		check(killed == 2, "only the two who were away: " + killed);
+		check(people.get(0).isAlive(), "the one here fights it out in the flesh");
+		check(!people.get(1).isAlive() && people.get(1).deathCause.endsWith("fell in the war"), "the dead are recorded");
+		check(!v.members.contains(people.get(1).profileId), "and leave the village");
+		data.removeVillage(v.id);
+		ctx.complete();
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_world_state")
+	public void stateFilesCarryTheWorld(TestContext ctx) {
+		var server = ctx.getWorld().getServer();
+		WorldData data = WorldData.get(server);
+		Village a = village(ctx, "Statewick", 0, 0);
+		Village b = village(ctx, "Stateholm", 300, 0);
+		WorldLife.addVillage(server, data, a);
+		WorldLife.addVillage(server, data, b);
+		Relation r = data.world.relationOrNew(a.id, b.id, "1Sp1");
+		r.overlord = a.id;
+		r.remember("1Sp2", "Statewick took Stateholm under its wing", -0.2f);
+		var s = ScenarioExporter.export(data, "world-test", null);
+		WorldSection section = WorldSection.fromJson(s.world);
+		var rel = section.relations.stream().filter(x -> x.a.equals("village-" + a.id) && x.b.equals("village-" + b.id)).findFirst().orElse(null);
+		check(rel != null, "the relation is exported");
+		check(("village-" + a.id).equals(rel.overlord), "with its overlord");
+		check(rel.memories.stream().anyMatch(m -> m.text.contains("under its wing")), "and memories");
+		ctx.complete();
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_world_past")
+	public void generatingHistoryInventsTheWorldsPast(TestContext ctx) {
+		var server = ctx.getWorld().getServer();
+		WorldData data = WorldData.get(server);
+		Village a = village(ctx, "Oldwick", 0, 0);
+		Village b = village(ctx, "Oldholm", 250, 0);
+		long lastDay = data.world.lastDay;
+		var lines = WorldLife.inventPast(server, data, List.of(a, b), 20, true, 42);
+		check(lines.get(0).startsWith("Invented 20 years"), lines.toString());
+		Relation r = data.world.relation(a.id, b.id);
+		check(r != null && r.since != null && !r.since.isEmpty(), "neighbours have dealings from the past");
+		check(data.world.lastDay == lastDay, "today's world day is untouched");
+		var again = WorldLife.inventPast(server, data, List.of(a, b), 20, false, 42);
+		check(again.get(0).contains("already have dealings"), "not twice without replace");
+		ctx.complete();
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_world_conflict_setting")
+	public void theConflictSettingIsRead(TestContext ctx) {
+		check(WorldLife.intensity() == Conflict.Intensity.parse(akru.villagers.core.VillagersConfig.get().conflict), "from the config");
+		ctx.complete();
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_world_reconcile")
+	public void theDeadDontWalkWhenTheirLandLoads(TestContext ctx) {
+		WorldData data = WorldData.get(ctx.getWorld().getServer());
+		VillagerEntity e = ctx.spawnEntity(EntityType.VILLAGER, new BlockPos(3, 2, 3));
+		VillagerProfile p = VillagerTracker.process(ctx.getWorld(), e, data);
+		// killed in a raid while (as far as the world knew) their land was unloaded
+		VillagerTracker.recordDeath(data, p, p.displayName() + " was killed in a raid", e.getBlockPos());
+		VillagerTracker.process(ctx.getWorld(), e, data);
+		check(e.isRemoved(), "the body catches up with the record");
+		check(!p.isAlive(), "and they stay dead");
 		ctx.complete();
 	}
 }

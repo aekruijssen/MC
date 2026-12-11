@@ -69,6 +69,7 @@ public final class ScenarioApplier {
 		Map<VillagerProfile, Scenario.Person> touched = new HashMap<>();
 		Map<VillagerProfile, Village> homeOf = new HashMap<>();
 		Map<Village, Scenario.ScenarioVillage> societies = new java.util.LinkedHashMap<>();
+		Map<String, Integer> villageByKey = new HashMap<>();
 
 		// pass 1: villages and who is who
 		for (Scenario.ScenarioVillage sv : s.villages) {
@@ -79,6 +80,9 @@ public final class ScenarioApplier {
 			}
 			usedVillages.add(v.id);
 			counts[0]++;
+			if (sv.key != null) {
+				villageByKey.put(sv.key, v.id);
+			}
 			villageFields(v, sv, data);
 			if (sv.economy != null) {
 				v.economy = akru.villagers.village.economy.Economy.fromJson(akru.villagers.village.economy.Economy.GSON.toJson(sv.economy));
@@ -130,6 +134,15 @@ public final class ScenarioApplier {
 		}
 		// pass 3: family ties from parent links
 		linkFamilies(touched, byKey, data);
+		// the world: how the villages stand with each other, regions, the world's history
+		if (s.world != null) {
+			try {
+				notes.addAll(akru.villagers.world.WorldSection.fromJson(s.world).apply(data.world, villageByKey::get,
+						akru.villagers.village.VillageLife.dayIndex(data.calendar.now())));
+			} catch (RuntimeException ex) {
+				notes.add("The world section couldn't be read: " + ex.getMessage());
+			}
+		}
 		VillagerTracker.queueAll(world.getServer());
 		data.markDirty();
 		return new Result(counts[0], counts[1], counts[2], counts[3], notes);

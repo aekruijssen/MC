@@ -95,7 +95,7 @@ A state file is plain JSON. A minimal example:
 }
 ```
 
-Add a `"society"` object to a village to give it customs, faiths, government, groups, places, holidays, events and politics. People in it are `{"id": "<person key>", "name": "..."}`. Kinds such as `"elected_mayor"`, `"guild"` or `"tavern"` can be written in any case. Leave any field out to keep what's there. `world` is reserved for regional state (kingdoms, wars, trade routes, culture) in Phase 3. See `src/main/resources/villagers/example_states/millbrook.json` for every field in use, including a full society.
+Add a `"society"` object to a village to give it customs, faiths, government, groups, places, holidays, events and politics. People in it are `{"id": "<person key>", "name": "..."}`. Kinds such as `"elected_mayor"`, `"guild"` or `"tavern"` can be written in any case. Leave any field out to keep what's there. The top-level `world` section holds how villages stand with each other: `relations` (`a`, `b` village keys, `status`, `opinion`, `trust`, `treaties`, `memories`, `overlord`, `war` with its `attacker`, `cause` and `score`, `truceDays`), `regions` (a `name` for the villages listed) and `chronicle`. See `src/main/resources/villagers/example_states/millbrook.json` for every field in use, including a full society.
 
 **Village societies.** Every generated or loaded village can have a society, shaped by its culture (each culture file has a `society` section a data pack can change):
 
@@ -149,7 +149,7 @@ A hungry villager with nothing in their pockets eats from the stores (up to thre
 
 **Factions** now also recruit through friendship: someone who leans their way and has a good friend inside may be won over.
 
-## What Phase 3 adds (part 1): the world beyond the village
+## What Phase 3 adds: the world beyond the village
 
 **The map.** Every village goes on a world map, with a way to every other village within 2000 blocks. The mod reads the land along each way straight from the world generator (heights and biomes), so it works for land nobody has visited and never loads chunks. Flat land is quick, forests and swamps slow, mountains and steep climbs hard. Travelling along a river is easy but crossing one isn't. The open sea cuts off land routes, though two villages on the coast can go by boat. Each way gets a route ("along the river", "over the mountains", "by sea") and a number of days' travel.
 
@@ -167,7 +167,11 @@ A hungry villager with nothing in their pockets eats from the stores (up to thre
 
 **Screens.** The village screen's **Relations** tab shows the village's region and every village it knows: the way there, how they stand, their agreements, trade and recent memories. `/villagers world` opens the **world screen**: regions, routes, relations between villages, news on the roads and the world's chronicle.
 
-Still to come in part 2: raids and wars, peace and vassalage, caravans you can see, and the `world` section of state files.
+**Raids and wars.** How far quarrels go depends on the `conflict` setting (below). Two villages that loathe each other may start raiding, if the bolder, more warlike of them thinks it can win. Raiders carry off food, goods and emeralds; the raided village counts it as an attack (it raises its defence and may form a militia). A pact of peace holds back an honourable village better than a faithless one. Raiding that drags on turns into **war**: allies send help and think the worse of the attacker. Wars are fought in battles and end in victory, defeat or exhaustion. The winner takes tribute, makes the loser a **vassal** (it then pays a tenth of its treasury every season, and may rebel when it grows strong), or in total war **sacks** it. A truce of two years follows. With `conflict` at `total`, people die in raids and battles; otherwise they're wounded.
+
+**Raiding parties and caravans you can see.** When a village near you is raided, a raiding party of pillagers comes for it from the direction of the raiders' village (and in total war with `conflictBlockDamage`, a ravager). Settlements you built yourself only get raiders in the flesh with `conflictInvolvesPlayerBuilds`. When a trade route brings goods to a village near you, a caravan (a trader with two pack llamas) walks in from the other village. Villagers killed in a raid while their land was unloaded are gone when you get there.
+
+**The world in state files.** `/villagers state export` now saves the world too: how every pair of villages stands (opinion, trust, agreements, memories, wars, vassals, truces), region names and the world's history, in the file's `world` section. `load` puts it back (villages bind by their keys). `generate` now also invents the world's past: the same years are played out between the villages, so they start with friendships, old grudges, alliances, vassals and wars that have a history.
 
 ## Controls & commands
 
@@ -217,6 +221,11 @@ On a screen, click blue links to jump to villagers or villages. Use **Back** to 
 | `villageEconomy` | true | Villages keep stores; work fills them, they feed and warm the village, prices follow supply |
 | `migration` | true | Newcomers move to thriving villages with free beds; long-unhappy villagers move away |
 | `placeCivicBuildings` | true | Generated villages get a notice board, storehouse and town hall (player-built settlements never do on their own) |
+| `conflict` | `conquest` | How far quarrels between villages go: `peaceful` (insults and embargoes only), `skirmishes` (raids, no wars), `conquest` (wars; the beaten may become vassals), `total` (raids and battles kill; the beaten may be sacked) |
+| `liveRaids` | true | When a village near you is raided, a raiding party comes for it in the flesh |
+| `conflictBlockDamage` | false | Live raids in total war bring a ravager, which tramples crops and leaves |
+| `conflictInvolvesPlayerBuilds` | false | Settlements you built can be raided in the flesh too (their stores are raided either way) |
+| `caravans` | true | Caravans you can see walk into villages near you when a trade route brings goods |
 | `villageSocieties` | true | Record a society for villages that have none, and run societies day by day (elections, holidays, guilds, militia, legitimacy) |
 
 ## Data packs

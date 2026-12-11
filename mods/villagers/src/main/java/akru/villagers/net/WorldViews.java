@@ -64,6 +64,7 @@ public final class WorldViews {
 				continue;
 			}
 			vm.kv("Standing", r.status.displayName() + " · " + opinion(r.opinion) + " (" + Math.round(r.opinion) + ")");
+			conflict(vm, data, r, v.id);
 			vm.kv("Trust", Views.bar(r.trust));
 			if (!r.treaties.isEmpty()) {
 				vm.kv("Agreements", String.join(", ", r.treaties.stream().map(Relation.Treaty::displayName).toList()));
@@ -76,6 +77,27 @@ public final class WorldViews {
 				Relation.Memory m = r.memories.get(i);
 				vm.kv(m.date, m.text);
 			}
+		}
+	}
+
+	/** Wars, truces and lordship between the village {@code me} and the other. */
+	static void conflict(ViewModel vm, WorldData data, Relation r, int me) {
+		if (r.war != null) {
+			boolean ours = r.war.attacker == me;
+			float score = ours ? r.war.score : -r.war.score;
+			String how = score > 30 ? "we are winning" : score < -30 ? "we are losing" : "neither side has the upper hand";
+			vm.kv("War", (ours ? "We made war on them" : "They made war on us") + " (" + r.war.cause + ") on " + r.war.started + "; "
+					+ r.war.battles + " battle" + (r.war.battles == 1 ? "" : "s") + ", " + how);
+		}
+		if (r.overlord != null) {
+			vm.kv("Lordship", r.overlord == me ? "They are our vassal and pay us tribute" : "We are their vassal and pay them tribute");
+		}
+		long today = akru.villagers.village.VillageLife.dayIndex(data.calendar.now());
+		if (r.truceUntil > today && !r.fighting()) {
+			vm.kv("Truce", "No fighting for another " + (r.truceUntil - today) + " days");
+		}
+		if (r.raids > 0) {
+			vm.kv("Raids", r.raids + " between us");
 		}
 	}
 
@@ -110,6 +132,24 @@ public final class WorldViews {
 		}
 
 		vm.tab("Relations");
+		vm.kv("Conflict", WorldLife.intensity().name().toLowerCase() + " (config)");
+		List<Relation> wars = w.relations.stream().filter(Relation::fighting).toList();
+		if (!wars.isEmpty()) {
+			vm.header("Fighting now");
+			for (Relation r : wars) {
+				String who = r.war != null ? name(data, r.war.attacker) + " against " + name(data, r.other(r.war.attacker)) + " (" + r.war.cause + ", since " + r.war.started + ")"
+						: name(data, r.a) + " and " + name(data, r.b);
+				vm.kv(r.status.displayName(), who);
+			}
+		}
+		List<Relation> lords = w.relations.stream().filter(r -> r.overlord != null).toList();
+		if (!lords.isEmpty()) {
+			vm.header("Vassals");
+			for (Relation r : lords) {
+				vm.kv(name(data, r.vassal()), "vassal of " + name(data, r.overlord));
+			}
+		}
+		vm.header("Every pair");
 		List<Relation> rels = new ArrayList<>(w.relations);
 		rels.sort(Comparator.comparingDouble((Relation r) -> -Math.abs(r.opinion)));
 		if (rels.isEmpty()) {

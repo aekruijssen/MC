@@ -170,9 +170,25 @@ Unit (`world` package):
 - `RegionsTest`: mountains and the sea divide regions; regions are named for their biggest village and their land ("the Brookhollow Valley", "the Kestrel Coast"); they keep their id and name as villages join; two regions never share a name.
 - `NewsTest`: news travels along known ways a day's journey at a time, is dated where it happened and where it was heard, never goes back to where it started, fades after three hops, and doesn't cross ways nobody knows.
 - `DiplomacyAndTradeTest`: alike villages think better of each other; memories colour opinion and fade (but are kept); friendly neighbours with goods to swap make a trade agreement; hostile neighbours with a hot-tempered leader grow tense; goods flow from plenty to need with money flowing back (none made or lost, and nothing without money); word spreads through neighbours and travellers (only once); trading partners' cultures grow alike and strangers' drift apart; the world saves and loads, unknown values fall back, and a lost village is forgotten.
-- `WorldHarnessTest` (**the Phase 3 exit check**, part 1): a hundred years of a made-up world (a river valley of farmers, a desert of smiths beyond a mountain ridge, an island of raiders across the sea) with each village's real daily economy. Three regions form along the mountains and the sea; trade runs along the river; villages find each other over time (explorers cross the mountains, a sailor reaches the island); the valley and the desert, which share an ancestor culture, drift apart; friends ally and the raiders feud; news gets around; and every number stays in range. Takes about a second. Conflict (the last part of the exit check) comes in part 2.
+- `WorldHarnessTest` (**the Phase 3 exit check**, part 1): a hundred years of a made-up world (a river valley of farmers, a desert of smiths beyond a mountain ridge, an island of raiders across the sea) with each village's real daily economy. Three regions form along the mountains and the sea; trade runs along the river; villages find each other over time (explorers cross the mountains, a sailor reaches the island); the valley and the desert, which share an ancestor culture, drift apart; friends ally and the raiders feud; news gets around; and every number stays in range. Takes about a second.
 
-In-game (`VillagersWorldGameTests`, +5, 47 total):
+### Phase 3, part 2: conflict, caravans, state files
+
+Unit:
+- `ConflictTest`: peaceful villages never fight (and a war stops when the setting changes); bitter neighbours raid but skirmishes never become war; at conquest, raiding turns to war and wars end, with nobody killed; no fighting during a truce; a pact of peace holds back an honourable village better than a faithless one; the stronger side usually wins and plunder only moves goods and emeralds; total war kills; allies strengthen a side and resent the attacker; vassals pay tribute and rebel when strong; the setting is read from config text; wars save and load.
+- `WorldSectionTest`: relations, wars, vassals, truces, memories, region names and the world chronicle go through a state file into a world where the villages have other ids; unknown villages and odd values are skipped safely.
+- `WorldHarnessTest` now also checks for at least one conflict (raids, a war, and the war ending), with the allied valley never fighting itself. `./gradlew test -PharnessSeed=N` runs it with another seed; seeds 1–8 all pass.
+
+In-game (`VillagersWorldGameTests`, +7, 54 total):
+- a raiding party (three pillagers and a beast) turns up at the edge of the village, named for where it comes from;
+- a caravan walks in with two pack llamas on leads;
+- total war kills only villagers who are away (those nearby fight in the flesh), and the dead leave the village;
+- the export carries the world section;
+- generating history invents the world's past, not twice without `replace`, and leaves today's world day alone;
+- a villager who died while their land was unloaded is removed when it loads;
+- the conflict setting is read.
+
+In-game (`VillagersWorldGameTests`, part 1, +5, 47 total):
 - villages go on the map with ways between them, near neighbours know each other at once, and the Relations tab and world screen show them;
 - the land is read from the world generator without loading chunks;
 - a village's fire is news (a dull law isn't), and its neighbour hears it;
