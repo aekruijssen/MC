@@ -64,6 +64,12 @@ public final class Scenario {
 		public akru.villagers.village.economy.Economy economy;
 		/** The village's arms (replaces them on load if present). */
 		public akru.villagers.village.Heraldry heraldry;
+		/**
+		 * What the village is building, and how far along (replaces its project on load if present).
+		 * With every material in ({@code needs} all 0, {@code emeralds} 0) and {@code work} near
+		 * {@code workNeeded}, it gets finished within a day or two.
+		 */
+		public akru.villagers.village.build.Project project;
 		public List<Person> people = new ArrayList<>();
 	}
 

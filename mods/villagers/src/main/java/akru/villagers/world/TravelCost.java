@@ -20,6 +20,8 @@ public final class TravelCost {
 	public static final double SEA_PORT = 200;
 	/** More open sea than this (as a share of the way) and there's no land route. */
 	public static final double MAX_WATER_SHARE = 0.12;
+	/** Each end of a sea route with a dock makes the voyage this much cheaper. */
+	public static final double HARBOUR = 0.8;
 
 	private TravelCost() {
 	}
@@ -31,6 +33,11 @@ public final class TravelCost {
 	 * @param bothCoastal both villages are on the coast (so they have boats)
 	 */
 	public static void apply(Edge e, List<Step> steps, double distance, boolean bothCoastal) {
+		apply(e, steps, distance, bothCoastal, 0);
+	}
+
+	/** As above, where {@code harbours} of the two ends (0..2) have a dock. */
+	public static void apply(Edge e, List<Step> steps, double distance, boolean bothCoastal, int harbours) {
 		e.distance = distance;
 		int n = steps.size();
 		if (n == 0) {
@@ -73,7 +80,7 @@ public final class TravelCost {
 		e.water = share(counts, Terrain.OCEAN, n);
 		e.river = share(counts, Terrain.RIVER, n);
 		boolean landRoute = ocean / (double) n <= MAX_WATER_SHARE && longestSea <= 2;
-		double sea = distance * SEA_PER_BLOCK + SEA_PORT;
+		double sea = sea(distance, harbours);
 		if (bothCoastal && (!landRoute || sea < cost)) {
 			e.cost = sea;
 			e.passable = true;
@@ -84,6 +91,11 @@ public final class TravelCost {
 			e.route = !landRoute ? "cut off by the sea" : describe(e);
 		}
 		e.cost = Math.round(e.cost);
+	}
+
+	/** What a voyage of this length costs, with this many docks at its ends. */
+	public static double sea(double distance, int harbours) {
+		return (distance * SEA_PER_BLOCK + SEA_PORT) * Math.pow(HARBOUR, harbours);
 	}
 
 	static String describe(Edge e) {

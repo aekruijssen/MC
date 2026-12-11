@@ -25,8 +25,15 @@ public final class WorldState {
 		public int x;
 		public int z;
 		public boolean coastal;
+		/** It has built a dock. */
+		public boolean harbour;
 		@Nullable
 		public Integer region;
+
+		/** It has boats: it's on the coast, or has a dock (on a river or lake, say). */
+		public boolean boats() {
+			return coastal || harbour;
+		}
 	}
 
 	/** News travelling from village to village. */

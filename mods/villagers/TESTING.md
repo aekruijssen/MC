@@ -176,8 +176,15 @@ Unit (`world` package):
 
 Unit:
 - `ConflictTest`: peaceful villages never fight (and a war stops when the setting changes); bitter neighbours raid but skirmishes never become war; at conquest, raiding turns to war and wars end, with nobody killed; no fighting during a truce; a pact of peace holds back an honourable village better than a faithless one; the stronger side usually wins and plunder only moves goods and emeralds; total war kills; allies strengthen a side and resent the attacker; vassals pay tribute and rebel when strong; the setting is read from config text; wars save and load.
+- `DockTest`: the dock's plan (a deck everywhere, piles only over the water, a light at the far end, barrels on the shore); finding shore for it on any side of the village, with its shore end facing the village; no dock without water, above a cliff or too far away; when coastal villages decide to build one, and what it costs.
+- `HarbourTest`: each dock makes a voyage cheaper; building one cheapens a village's sea routes once; it opens the sea to a village that had no boats; harbours are surveyed as such and saved.
+- `LongStringsTest`: long JSON (a big world map, an old society) survives saving through real NBT; short strings stay plain so older saves read as before. Minecraft quietly saves an empty string in place of one over 65535 bytes.
 - `WorldSectionTest`: relations, wars, vassals, truces, memories, region names and the world chronicle go through a state file into a world where the villages have other ids; unknown villages and odd values are skipped safely.
 - `WorldHarnessTest` now also checks for at least one conflict (raids, a war, and the war ending), with the allied valley never fighting itself. `./gradlew test -PharnessSeed=N` runs it with another seed; seeds 1–8 all pass.
+
+In-game, docks (+2, 58 total):
+- `VillagersVillageGameTests`: a dock goes out over a pond from the bank facing the village, level with the bank, with a pile at its far corner driven down through the water, water under its deck and land under its shore end; the village counts it as its jetty.
+- `VillagersWorldGameTests`: the `harbour` state, loaded beside a pond with its people, finishes Saltmere's dock on the bank with its far end over the water, the map marks the harbour, and Saltmere trades with Gullwick.
 
 In-game (`VillagersWorldGameTests`, +7, 54 total):
 - a raiding party (three pillagers and a beast) turns up at the edge of the village, named for where it comes from;
@@ -207,6 +214,7 @@ Manual checks with the test states (load each with `spawn` in open land, conflic
 - `raiders`: raids at the weekly check while you stand in Fernby.
 - `trade-league`: caravans walk in after a few days in any of the three.
 - `vassal`: tribute each season (Underby's chronicle); in time a rebellion.
+- `harbour`: load it beside water with `spawn`; Saltmere's dock is finished within a day or two (`/villagers debug advance 2`), a pier on piles out over the water, and its route to Gullwick (World screen, Routes) gets cheaper if it goes by sea. Without water nearby, the dock is given up after three tries.
 
 Not yet covered: the Serene Seasons bridge (needs Serene Seasons in the test environment), the
 client screens (manual check: press **I** in game, right-click a notice board, `/villagers world`), and building in a

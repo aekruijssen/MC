@@ -211,7 +211,7 @@ public final class VillageLife {
 		EconomyDay.Result r = EconomyDay.run(e, new EconomyDay.Inputs(people, environment(v), now.season(),
 				g.policy(Governance.Policy.TAXES), g.policy(Governance.Policy.TRADE), g.policy(Governance.Policy.DEFENCE), g.policy(Governance.Policy.FESTIVALS),
 				festival, open(s, Establishment.Kind.GRANARY), open(s, Establishment.Kind.SCHOOL) || open(s, Establishment.Kind.LIBRARY),
-				open(s, Establishment.Kind.MARKET)));
+				open(s, Establishment.Kind.MARKET), open(s, Establishment.Kind.DOCK)));
 		apply(v, members, r, e);
 		String today = SocietyLife.date(now);
 		boolean noted = e.lastShortageNoted != null && recent(e.lastShortageNoted, now, 10);
@@ -494,7 +494,7 @@ public final class VillageLife {
 	}
 
 	/** Decide on, supply, work on and finish construction projects. */
-	static void projects(ServerWorld world, WorldData data, Village v, List<VillagerProfile> members, CalendarInstant now) {
+	public static void projects(ServerWorld world, WorldData data, Village v, List<VillagerProfile> members, CalendarInstant now) {
 		if (v.economy == null) {
 			return;
 		}
@@ -512,8 +512,10 @@ public final class VillageLife {
 			}
 			int stalls = (int) v.buildings.stream().filter(b -> b.kind == BuildingKind.MARKET_STALL).count();
 			boolean tower = v.building(BuildingKind.WATCHTOWER) != null || open(s, Establishment.Kind.WATCHTOWER);
+			boolean dock = v.building(BuildingKind.DOCK) != null || open(s, Establishment.Kind.DOCK);
 			var choice = akru.villagers.village.build.Project.choose(members.size(), beds, v.economy.foodDays(), daysSinceRaid(s, now),
-					g.policy(Governance.Policy.DEFENCE), tower, g.policy(Governance.Policy.TRADE), stalls, g.policy(Governance.Policy.BUILDING));
+					g.policy(Governance.Policy.DEFENCE), tower, g.policy(Governance.Policy.TRADE), stalls, g.policy(Governance.Policy.BUILDING),
+					shore(data, v), seaRoutes(data, v), dock);
 			if (choice != null) {
 				v.project = akru.villagers.village.build.Project.of(choice.getKey(), choice.getValue(), today);
 				v.addChronicle(today + "  The village set out to build a " + choice.getKey().displayName().toLowerCase() + ", " + choice.getValue() + ".");
@@ -541,6 +543,26 @@ public final class VillageLife {
 			v.project = null;
 			v.addChronicle(today + "  The " + p.kind.displayName().toLowerCase() + " was given up: there was no free land for it.");
 		}
+	}
+
+	/** The village is on the coast or a river, so it could have a dock. */
+	static boolean shore(WorldData data, Village v) {
+		if (v.environment != null && v.environment.samples > 0) {
+			return v.environment.water == WaterAccess.COAST || v.environment.water == WaterAccess.RIVER;
+		}
+		akru.villagers.world.WorldState.Node n = data.world.nodes.get(v.id);
+		return n != null && n.coastal;
+	}
+
+	/** Known routes from the village that go by sea. */
+	static int seaRoutes(WorldData data, Village v) {
+		int n = 0;
+		for (akru.villagers.world.Edge e : data.world.edges) {
+			if ((e.a == v.id || e.b == v.id) && e.known && "by sea".equals(e.route)) {
+				n++;
+			}
+		}
+		return n;
 	}
 
 	/** Builds one civic building for the village now, if there's free land. */
@@ -574,6 +596,7 @@ public final class VillageLife {
 			case HOUSE -> "A new house was finished, with a bed for a newcomer.";
 			case WATCHTOWER -> "A watchtower was raised to watch for monsters.";
 			case MARKET_STALL -> "A market stall went up.";
+			case DOCK -> "A dock was built out over the water, for the boats and the catch.";
 		};
 		v.addChronicle(today + "  " + line);
 		if (s != null) {
@@ -583,6 +606,7 @@ public final class VillageLife {
 				case TOWN_HALL -> Establishment.Kind.TOWN_HALL;
 				case WATCHTOWER -> Establishment.Kind.WATCHTOWER;
 				case MARKET_STALL -> Establishment.Kind.MARKET;
+				case DOCK -> Establishment.Kind.DOCK;
 				default -> null;
 			};
 			if (ek != null && s.establishments.stream().noneMatch(x -> x.open() && x.kind == ek)) {
@@ -592,6 +616,7 @@ public final class VillageLife {
 					case STOREHOUSE -> "The Storehouse";
 					case WATCHTOWER -> "The Watchtower";
 					case MARKET_STALL -> v.name + " Market";
+					case DOCK -> v.name + " Dock";
 					default -> v.name + " Town Hall";
 				};
 				est.kind = ek;
@@ -599,11 +624,18 @@ public final class VillageLife {
 					case STOREHOUSE -> "Keeps the village stores dry and safe; food spoils more slowly here.";
 					case WATCHTOWER -> "A lookout over the village, raised to see monsters coming.";
 					case MARKET_STALL -> "Where goods change hands on market days; it opens the village to trade.";
+					case DOCK -> "Boats tie up here and the catch is landed; voyages set out from it.";
 					default -> "Where the village's leaders meet and its records are kept.";
 				};
 				est.founded = today;
 				est.founder = s.governance.leader;
 				s.establishments.add(est);
+			}
+		}
+		if (kind == BuildingKind.DOCK) {
+			int routes = akru.villagers.world.WorldSim.harbour(data.world, v.id);
+			if (routes > 0) {
+				v.addChronicle(today + "  With the dock, " + routes + (routes == 1 ? " voyage" : " voyages") + " to other villages got easier.");
 			}
 		}
 		data.markDirty();

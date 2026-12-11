@@ -315,6 +315,52 @@ public class VillagersWorldGameTests implements FabricGameTest {
 		ctx.complete();
 	}
 
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_world_harbour", tickLimit = 200)
+	public void theHarbourStateFinishesItsDock(TestContext ctx) throws Exception {
+		var server = ctx.getWorld().getServer();
+		var world = ctx.getWorld();
+		WorldData data = WorldData.get(server);
+		BlockPos anchor = ctx.getAbsolutePos(new BlockPos(4, 2, 4)).add(-3000, 0, AWAY);
+		// a grassy bank where Saltmere goes, and a pond from 9 blocks north of it
+		for (int x = -12; x <= 12; x++) {
+			for (int z = -24; z <= 12; z++) {
+				boolean land = z >= -8;
+				BlockPos c = anchor.add(x, 0, z);
+				world.setBlockState(c.down(4), net.minecraft.block.Blocks.DIRT.getDefaultState());
+				world.setBlockState(c.down(3), land ? net.minecraft.block.Blocks.DIRT.getDefaultState() : net.minecraft.block.Blocks.WATER.getDefaultState());
+				world.setBlockState(c.down(2), land ? net.minecraft.block.Blocks.DIRT.getDefaultState() : net.minecraft.block.Blocks.WATER.getDefaultState());
+				world.setBlockState(c.down(1), land ? net.minecraft.block.Blocks.GRASS_BLOCK.getDefaultState() : net.minecraft.block.Blocks.AIR.getDefaultState());
+				for (int y = 0; y < 16; y++) {
+					world.setBlockState(c.up(y), net.minecraft.block.Blocks.AIR.getDefaultState());
+				}
+			}
+		}
+		data.villages().stream().filter(v -> v.center.isWithinDistance(anchor, 700)).map(v -> v.id).toList().forEach(data::removeVillage);
+		var s = akru.villagers.state.ScenarioIO.read("harbour");
+		var result = akru.villagers.state.ScenarioApplier.apply(world, s, anchor, true); // with its people, who do the work
+		check(result.villages() == 2, "both villages: " + result.notes());
+		Village salt = data.villages().stream().filter(v -> v.name.equals("Saltmere") && v.center.isWithinDistance(anchor, 64)).findFirst().orElse(null);
+		check(salt != null && salt.project != null && salt.project.kind == akru.villagers.village.build.BuildingKind.DOCK, "Saltmere is building a dock");
+		try {
+			for (int day = 0; day < 6 && salt.project != null; day++) {
+				VillageLife.projects(world, data, salt, akru.villagers.village.SocietyLife.living(data, salt), data.calendar.now());
+			}
+			var dock = salt.building(akru.villagers.village.build.BuildingKind.DOCK);
+			check(dock != null, "the dock was finished: " + salt.chronicle + " work " + (salt.project == null ? "-" : salt.project.work + "/" + salt.project.needs + "/" + salt.project.emeralds)
+					+ " living " + akru.villagers.village.SocietyLife.living(data, salt).size());
+			check(dock.z + dock.depth - akru.villagers.village.build.BuildingKind.DOCK_LAND_ROWS == anchor.getZ() - 8, "its shore end on the bank: " + dock.z);
+			check(world.getBlockState(new BlockPos(dock.x + 1, dock.y - 1, dock.z)).isOf(net.minecraft.block.Blocks.WATER), "and its far end over the water");
+			WorldState.Node node = data.world.nodes.get(salt.id);
+			check(node == null || node.harbour, "the map knows Saltmere has a harbour");
+			check(data.world.relation(salt.id, data.villages().stream().filter(v -> v.name.equals("Gullwick")).findFirst().orElseThrow().id)
+					.has(Relation.Treaty.TRADE), "and trades with Gullwick");
+		} finally {
+			world.getEntitiesByClass(VillagerEntity.class, new net.minecraft.util.math.Box(anchor).expand(700, 64, 64), e -> true).forEach(Entity::discard);
+			data.villages().stream().filter(v -> v.center.isWithinDistance(anchor, 700)).map(v -> v.id).toList().forEach(data::removeVillage);
+		}
+		ctx.complete();
+	}
+
 	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_world_debug")
 	public void opsCanForceARaidAndACaravan(TestContext ctx) {
 		var server = ctx.getWorld().getServer();

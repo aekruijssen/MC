@@ -573,6 +573,7 @@ Deliberately left for later, because they depend on later systems: goals that ne
 - Abstract simulation tier + load/unload reconciliation — done (villages, societies and the world run daily whether loaded or not; the dead and departed are reconciled on load)
 - World graph with terrain-sampled travel costs, river bonus, discovery — done
 - Region detection & naming — done
+- **Docks and harbours (built 2026-12-11):** coastal and river villages build a dock (`BuildingKind.DOCK`: a pier on piles, sited by `SiteFinder.findShore`) when they have sea routes or need fish. A dock counts as the village's jetty, lands more fish (`EconomyDay.DOCK_CATCH`), makes sea voyages cheaper (`TravelCost.HARBOUR`), and gives boats to villages cut off by the sea (`WorldSim.harbour`). State files can carry a village's project. There is a `harbour` test state. Long JSON is now saved in pieces (`LongStrings`): a big world map used to be lost silently on save.
 - Fill the `world` section of state files (`/villagers state`): regional history, past wars, trade routes, transport, culture — done (relations, wars, vassals, region names, the world's history; `generate` invents the world's past). Trade routes and cultures follow from the land and the villages, so they aren't stored
 - Trade routes & caravans; price propagation — done (goods and money move between stores, so prices follow; caravans walk in near players)
 - Diplomacy states, treaties, memory — done

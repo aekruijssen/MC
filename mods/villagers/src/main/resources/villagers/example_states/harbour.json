@@ -1,0 +1,192 @@
+{
+ "version": 1,
+ "name": "harbour",
+ "description": "A test state: Saltmere, a fishing village that has almost finished its dock, and Gullwick, its trading partner 600 blocks east along the coast. Load it standing on a beach or a river bank, with water within 60 blocks: /villagers state load harbour spawn. The dock is finished on the next day or two (/villagers debug advance 2): look for a pier with piles running out over the water. If there's no shore near Saltmere it's given up after three tries, and the chronicle says so. With Gullwick on the coast too, their route is 'by sea' (World screen, Routes tab) and gets cheaper once the dock stands. /villagers village build dock builds one straight away in any village near water.",
+ "villages": [
+  {
+   "key": "saltmere",
+   "name": "Saltmere",
+   "culture": "villagers:plains",
+   "at": {
+    "x": 0,
+    "z": 0
+   },
+   "past": [
+    "7Su3  The Netleys landed the biggest catch anyone remembered.",
+    "9Sp14  Saltmere's elders agreed to build a dock for the boats."
+   ],
+   "people": [
+    {
+     "key": "saltmere-maren",
+     "given": "Maren",
+     "family": "Netley",
+     "status": "alive",
+     "born": "3Sp2",
+     "profession": "minecraft:fisherman"
+    },
+    {
+     "key": "saltmere-corin",
+     "given": "Corin",
+     "family": "Netley",
+     "status": "alive",
+     "born": "4Su9",
+     "profession": "minecraft:fisherman"
+    },
+    {
+     "key": "saltmere-odile",
+     "given": "Odile",
+     "family": "Brine",
+     "status": "alive",
+     "born": "4Fa3",
+     "profession": "minecraft:fisherman"
+    },
+    {
+     "key": "saltmere-piet",
+     "given": "Piet",
+     "family": "Brine",
+     "status": "alive",
+     "born": "5Sp20",
+     "profession": "minecraft:farmer"
+    },
+    {
+     "key": "saltmere-wren",
+     "given": "Wren",
+     "family": "Netley",
+     "status": "alive",
+     "born": "5Wi11",
+     "profession": "minecraft:cartographer"
+    },
+    {
+     "key": "saltmere-hale",
+     "given": "Hale",
+     "family": "Cobb",
+     "status": "alive",
+     "born": "3Su17",
+     "profession": "minecraft:mason"
+    },
+    {
+     "key": "saltmere-tamsin",
+     "given": "Tamsin",
+     "family": "Cobb",
+     "status": "alive",
+     "born": "6Sp5",
+     "profession": "minecraft:none"
+    }
+   ],
+   "economy": {
+    "stock": {
+     "FISH": 90,
+     "GRAIN": 60,
+     "PRODUCE": 30,
+     "WOOD": 40,
+     "STONE": 20,
+     "TOOLS": 2
+    },
+    "treasury": 30
+   },
+   "project": {
+    "kind": "DOCK",
+    "why": "for the boats that trade by sea",
+    "started": "9Sp14",
+    "needs": {
+     "WOOD": 0.0,
+     "STONE": 0.0
+    },
+    "emeralds": 0.0,
+    "work": 19.5,
+    "workNeeded": 20.0,
+    "failedSites": 0
+   }
+  },
+  {
+   "key": "gullwick",
+   "name": "Gullwick",
+   "culture": "villagers:plains",
+   "at": {
+    "x": 600,
+    "z": 0
+   },
+   "past": [
+    "8Fa2  The first Saltmere boat tied up at Gullwick with salt fish to sell."
+   ],
+   "people": [
+    {
+     "key": "gullwick-arno",
+     "given": "Arno",
+     "family": "Tarry",
+     "status": "alive",
+     "born": "3Sp8",
+     "profession": "minecraft:fisherman"
+    },
+    {
+     "key": "gullwick-bryony",
+     "given": "Bryony",
+     "family": "Tarry",
+     "status": "alive",
+     "born": "4Sp1",
+     "profession": "minecraft:weaponsmith"
+    },
+    {
+     "key": "gullwick-osric",
+     "given": "Osric",
+     "family": "Sallow",
+     "status": "alive",
+     "born": "4Su22",
+     "profession": "minecraft:toolsmith"
+    },
+    {
+     "key": "gullwick-nell",
+     "given": "Nell",
+     "family": "Sallow",
+     "status": "alive",
+     "born": "5Fa14",
+     "profession": "minecraft:shepherd"
+    },
+    {
+     "key": "gullwick-jory",
+     "given": "Jory",
+     "family": "Tarry",
+     "status": "alive",
+     "born": "5Sp30",
+     "profession": "minecraft:farmer"
+    }
+   ],
+   "economy": {
+    "stock": {
+     "GRAIN": 100,
+     "PRODUCE": 40,
+     "WOOL": 20,
+     "TOOLS": 6,
+     "WOOD": 30,
+     "STONE": 30
+    },
+    "treasury": 45
+   }
+  }
+ ],
+ "world": {
+  "relations": [
+   {
+    "a": "saltmere",
+    "b": "gullwick",
+    "status": "PEACE",
+    "opinion": 45,
+    "trust": 55,
+    "treaties": [
+     "TRADE"
+    ],
+    "traded": 400,
+    "memories": [
+     {
+      "date": "8Fa2",
+      "text": "Their boats brought salt fish to market",
+      "weight": 0.3
+     }
+    ]
+   }
+  ],
+  "chronicle": [
+   "8Fa2  Saltmere and Gullwick began trading along the coast."
+  ]
+ }
+}

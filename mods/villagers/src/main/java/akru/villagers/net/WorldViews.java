@@ -130,6 +130,11 @@ public final class WorldViews {
 			String trade = r != null && r.has(Relation.Treaty.TRADE) ? "  ·  trade route" : "";
 			vm.kv(name(data, e.a) + " – " + name(data, e.b), way(e) + trade);
 		}
+		List<String> harbours = w.nodes.values().stream().filter(n -> n.harbour).map(n -> name(data, n.village)).sorted().toList();
+		if (!harbours.isEmpty()) {
+			vm.header("Harbours");
+			vm.text(String.join(", ", harbours) + ": their voyages are cheaper.");
+		}
 
 		vm.tab("Relations");
 		vm.kv("Conflict", WorldLife.intensity().name().toLowerCase() + " (config)");
