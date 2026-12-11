@@ -198,8 +198,15 @@ public final class PlayerLife {
 			n.add(new QuestBoard.Neighbour(other, o.name, r == null ? Relation.Status.PEACE : r.status, r == null ? 0 : r.opinion,
 					r != null && r.has(Relation.Treaty.ALLIANCE), r != null && r.has(Relation.Treaty.TRADE), e.travelDays()));
 		}
+		akru.villagers.village.disaster.Disaster worst = null;
+		for (akru.villagers.village.disaster.Disaster d : v.disasters) {
+			if (worst == null || d.severity > worst.severity) {
+				worst = d;
+			}
+		}
 		return new QuestBoard.Input(v.name, v.economy, v.project, VillageLife.daysSinceAttack(v, data.calendar.now()), n, today(data),
-				Views.date(data.calendar.now()));
+				Views.date(data.calendar.now()), worst == null ? null : "the " + worst.kind.noun(),
+				worst == null ? List.of() : akru.villagers.village.disaster.Disasters.relief(worst.kind));
 	}
 
 	/** What a player handing over this stack gets: a line to say, or null if no request wants it. */

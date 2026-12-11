@@ -165,6 +165,11 @@ public final class DebugActions {
 				enumParam("kind", "Building", BuildingKind.class, BuildingKind::displayName)));
 		out.add(a(VILLAGE, "Finish the project", e + "project finish", "It goes up on the village's next day.", village()));
 		out.add(a(VILLAGE, "Cancel the project", e + "project cancel", "Materials go back into the stores.", village()));
+		out.add(a(VILLAGE, "Disasters", e + "disaster", "The village's troubles under way.", village()));
+		out.add(a(VILLAGE, "Disaster strikes", e + "disaster strike {kind} {severity}", "It strikes now: stores lost, people shaken, neighbours help, relief requests go up.",
+				village(), enumParam("kind", "Disaster", akru.villagers.village.disaster.Disaster.Kind.class, akru.villagers.village.disaster.Disaster.Kind::displayName),
+				number("severity", "How bad (5-100)", 5, 100, 60, false)));
+		out.add(a(VILLAGE, "End disasters", e + "disaster end", "Every disaster under way ends now.", village()));
 		out.add(a(VILLAGE, "Rename", e + "rename {name}", "Noted in the village's chronicle.", village(), text("name", "New name", "")));
 		out.add(a(VILLAGE, "Build now (here)", "villagers village build {kind}{again}", "In the village you're standing in, on free land (docks on a shore).",
 				enumParam("kind", "Building", BuildingKind.class, BuildingKind::displayName), options("again", "Even if it has one", "", "No", " again", "Yes")));

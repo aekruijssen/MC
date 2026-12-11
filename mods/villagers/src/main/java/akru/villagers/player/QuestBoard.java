@@ -40,9 +40,20 @@ public final class QuestBoard {
 	public record Neighbour(int id, String name, Relation.Status status, float opinion, boolean ally, boolean trades, int travelDays) {
 	}
 
+	/**
+	 * @param trouble the disaster the village is suffering ("the flood"), or null
+	 * @param relief  the goods that help most with it
+	 */
 	public record Input(String village, Economy economy, @Nullable Project project, int daysSinceAttack, List<Neighbour> neighbours, long today,
-			String date) {
+			String date, @Nullable String trouble, List<Good> relief) {
+		public Input(String village, Economy economy, @Nullable Project project, int daysSinceAttack, List<Neighbour> neighbours, long today,
+				String date) {
+			this(village, economy, project, daysSinceAttack, neighbours, today, date, null, List.of());
+		}
 	}
+
+	/** Requests after a disaster pay this much more. */
+	public static final double RELIEF_MARKUP = 1.5;
 
 	private QuestBoard() {
 	}
@@ -94,6 +105,32 @@ public final class QuestBoard {
 					out.add(q);
 					break;
 				}
+			}
+		}
+		// relief after a disaster: the good that helps most and is shortest
+		if (in.trouble() != null && open.stream().noneMatch(q -> q.relief) && open.size() + out.size() < MAX_OPEN) {
+			Good worst = null;
+			double fewest = ENOUGH_DAYS;
+			for (Good g : in.relief()) {
+				double need = e.demand.getOrDefault(g, 0.0);
+				if (need <= 1e-9 || has(open, out, g)) {
+					continue;
+				}
+				double days = e.daysOf(g);
+				if (days < fewest) {
+					fewest = days;
+					worst = g;
+				}
+			}
+			if (worst != null) {
+				double need = e.demand.getOrDefault(worst, 0.0);
+				int count = clamp((int) Math.ceil(need * ASK_DAYS - e.stock(worst)));
+				Quest q = goods(id++, Quest.Kind.SUPPLY, worst, count, e, budget, in, worst.displayName() + " after " + in.trouble(),
+						"After " + in.trouble() + ", the village needs " + worst.displayName().toLowerCase() + ". It pays more, and won't forget who helped.");
+				q.relief = true;
+				q.reward = (int) Math.max(0, Math.min(Math.min(MAX_REWARD, budget), Math.round(q.reward * RELIEF_MARKUP)));
+				budget -= q.reward;
+				out.add(q);
 			}
 		}
 		// the scarcest good with a real use

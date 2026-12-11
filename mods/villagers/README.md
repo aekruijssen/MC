@@ -190,6 +190,8 @@ A hungry villager with nothing in their pockets eats from the stores (up to thre
 
 **Holding office.** A citizen who wins leads the village. `/villagers office` shows how it's run. Each season you can move each policy by up to 25 (`/villagers office policy taxes 30`); people mind a higher levy and enjoy festival spending, which moves the government's legitimacy, and a government that loses it may be overthrown. You can make one law a season from the village's tradition, or undo one (`/villagers office law enact|repeal <law>`), or step down (`/villagers office resign`). You leave office if you lose the next election, give up your citizenship, or fall out of favour with the village.
 
+**Disasters.** Villages suffer what their land and the season bring: floods on rivers and coasts (mostly in spring), droughts in dry country (summer), harsh winters in the cold, storms on the coast (autumn and winter), rockfalls in the mountains, fires anywhere (twice as often in dry woods and grass, and most in summer), and sickness anywhere (likelier when people are crowded or hungry). A fire burns wood, tools and stores, a flood spoils grain and produce, a storm wrecks the catch, and everyone is shaken. A drought, a harsh winter, a flood or a storm goes on for days, cutting what the land gives or making the cold bite harder, and sickness keeps people from work and needs herbs. Each goes into the village's history and travels as news. Neighbours who think well of the village send what they can spare (and it's remembered), and the village puts up a relief request that pays half as much again and earns more standing. Players in the village see and hear it: smoke and flames, lightning, falling rock, snow. The overview lists troubles under way.
+
 **Screens.** The village screen has **Requests** and **Standing** tabs (your standing there and what it does to prices, what the village remembers of you, how its guilds and factions see you, citizenship and the coming election, and how other travellers stand). The notice board shows the requests too.
 
 ## Controls & commands
@@ -225,6 +227,7 @@ A hungry villager with nothing in their pockets eats from the stores (up to thre
 | `/villagers edit here\|<id> citizen <player> add\|remove` | (op) Make a player a citizen (leaving any other village), or strike them off. |
 | `/villagers edit here\|<id> election open\|hold` | (op) Name the candidates for the coming election now, or count the votes now. Elected mayors only. |
 | `/villagers edit here\|<id> government <type>` | (op) Change how the village is led: `elder_council`, `elected_mayor`, `hereditary_chief`, `guild_oligarchy`, `theocracy`, `strongman`. |
+| `/villagers edit here\|<id> disaster [strike <kind> [<5-100>]\|end]` | (op) Show the disasters under way, make one strike now (`fire`, `flood`, `drought`, `harsh_winter`, `storm`, `rockfall`, `sickness`; how bad, default 60), or end them all. |
 | `/villagers edit here\|<id> rename <name>` | (op) Rename the village (noted in its chronicle). |
 | `/villagers edit villager <profile id> show\|need\|skill\|personality\|name ...` | (op) Show a villager's needs, skills and personality, or set a need or skill (0–100), a personality trait (-100 to 100, e.g. cautious to bold) or their name. Profile ids are easiest picked in the debug screen. |
 | `/villagers debug ui` | (op) Open the debug screen: every command above as a button, with dropdowns for which village or villager and how, and boxes for amounts. Its output shows in the screen. You can also bind a key to it (Controls → Villagers → Debug screen; unbound by default). |
@@ -269,6 +272,8 @@ On a screen, click blue links to jump to villagers or villages. Use **Back** to 
 | `caravans` | true | Caravans you can see walk into villages near you when a trade route brings goods |
 | `reputation` | true | Villages remember what each player has done there; standing moves prices and can stop trade |
 | `villageRequests` | true | Villages post requests (supplies, building materials, hunts, letters) and pay for them from their treasury |
+| `disasters` | true | Villages suffer fires, floods, droughts, harsh winters, storms, rockfalls and sickness from their land and the season |
+| `disasterRate` | 1.0 | How often disasters strike (0.5 half as often, 2 twice) |
 | `citizenship` | true | Players can become citizens of a village, vote in its elections, stand, and lead it (needs `reputation`) |
 | `villageSocieties` | true | Record a society for villages that have none, and run societies day by day (elections, holidays, guilds, militia, legitimacy) |
 
@@ -299,7 +304,7 @@ src/main/java/akru/villagers
 │   ├── goals/       life goals, goal actions, requests, justice
 │   ├── knowledge/   places, rumours, techniques, gossip
 │   └── ai/          decisions, price logic
-├── village/        villages, detection, naming, stats, daily life (SocietyLife, VillageLife), migration, arms
+├── village/        villages, detection, naming, stats, daily life (SocietyLife, VillageLife), migration, arms, disasters (village/disaster)
 │   ├── society/     customs, faiths, government, groups, places, holidays, events (plain data)
 │   ├── environment/ climate, land survey, resources, hazards
 │   ├── economy/     goods, trades, stores, the day's economy (pure logic)

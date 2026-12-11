@@ -46,6 +46,8 @@ public final class Quest {
 	public Integer to;
 	public String toName = "";
 	public boolean peace;
+	/** Asked for after a disaster: helping earns more standing. */
+	public boolean relief;
 	@Nullable
 	public String carrier;
 	public String carrierName = "";
@@ -63,6 +65,9 @@ public final class Quest {
 	public boolean expired(long today) {
 		return today >= expires;
 	}
+
+	/** How much more standing relief after a disaster earns. */
+	public static final float RELIEF_STANDING = 1.5f;
 
 	/** One delivery's worth: what was taken, the emeralds owed for it, and the standing it earns. */
 	public record Delivery(int taken, int emeralds, float standing) {
@@ -85,7 +90,7 @@ public final class Quest {
 		int owed = (int) Math.floor((double) reward * done / count) - (int) Math.floor((double) reward * before / count);
 		int pay = (int) Math.max(0, Math.min(owed, Math.floor(treasury)));
 		paid += pay;
-		float worth = kind == Kind.LETTER ? Reputation.LETTER_CARRIED : Reputation.REQUEST_DONE;
+		float worth = (kind == Kind.LETTER ? Reputation.LETTER_CARRIED : Reputation.REQUEST_DONE) * (relief ? RELIEF_STANDING : 1f);
 		return new Delivery(taken, pay, worth * taken / count);
 	}
 

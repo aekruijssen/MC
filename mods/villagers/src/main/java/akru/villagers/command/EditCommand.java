@@ -4,6 +4,7 @@ import akru.villagers.core.VillagersConfig;
 import akru.villagers.core.WorldData;
 import akru.villagers.net.Views;
 import akru.villagers.village.Village;
+import akru.villagers.village.VillageLife;
 import akru.villagers.village.VillageDetector;
 import akru.villagers.village.build.BuildingKind;
 import akru.villagers.village.economy.Good;
@@ -207,6 +208,25 @@ public final class EditCommand {
 							+ (type == akru.villagers.village.society.GovernmentType.ELECTED_MAYOR ? " or an election is held." : "."));
 				}))));
 
+		// disasters
+		var disaster = CommandManager.literal("disaster").executes(run(target, (ctx, d, v) -> {
+			long today = VillageLife.dayIndex(d.calendar.now());
+			List<String> out = new java.util.ArrayList<>();
+			v.disasters.forEach(x -> out.add(akru.villagers.village.disaster.DisasterLife.describe(x, today) + "."));
+			return out.isEmpty() ? List.of("No troubles.") : out;
+		}));
+		var kind = CommandManager.argument("kind", StringArgumentType.word()).suggests(suggest(akru.villagers.village.disaster.Disaster.Kind.class));
+		kind.executes(run(target, strike(60f)));
+		kind.then(CommandManager.argument("severity", FloatArgumentType.floatArg(5, 100)).executes(run(target, strike(null))));
+		disaster.then(CommandManager.literal("strike").then(kind));
+		disaster.then(CommandManager.literal("end").executes(run(target, (ctx, d, v) -> {
+			int n = v.disasters.size();
+			v.disasters.clear();
+			v.addChronicle(Views.date(d.calendar.now()) + "  The village's troubles passed.");
+			return List.of("Ended " + n + " disaster" + (n == 1 ? "" : "s") + ".");
+		})));
+		root.then(disaster);
+
 		// projects
 		root.then(CommandManager.literal("project")
 				.then(CommandManager.literal("start").then(CommandManager.argument("kind", StringArgumentType.word()).suggests(suggest(BuildingKind.class))
@@ -290,6 +310,19 @@ public final class EditCommand {
 				ctx.getSource().sendError(Text.literal(e.getMessage()));
 				return 0;
 			}
+		};
+	}
+
+	/** A disaster strikes now, as bad as {@code severity} (0..100), or as the command's own severity argument if null. */
+	private static Edit strike(@org.jetbrains.annotations.Nullable Float severity) {
+		return (ctx, d, v) -> {
+			var k = parse(akru.villagers.village.disaster.Disaster.Kind.class, StringArgumentType.getString(ctx, "kind"));
+			float level = severity != null ? severity : FloatArgumentType.getFloat(ctx, "severity");
+			var x = akru.villagers.village.disaster.Disasters.start(k, VillageLife.dayIndex(d.calendar.now()), Views.date(d.calendar.now()), new java.util.Random());
+			x.severity = Math.max(0.05f, Math.min(1f, level / 100f));
+			var s = akru.villagers.village.disaster.DisasterLife.strike(ctx.getSource().getServer(), d, v, akru.villagers.village.SocietyLife.living(d, v), x);
+			return List.of(Character.toUpperCase(x.describe().charAt(0)) + x.describe().substring(1) + " struck " + v.name
+					+ (x.days > 1 ? ", for " + x.days + " days" : "") + "; the stores lost " + Math.round(s.total()) + " goods.");
 		};
 	}
 

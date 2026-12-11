@@ -69,7 +69,7 @@ public final class VillageLife {
 	}
 
 	@Nullable
-	static ServerWorld world(MinecraftServer server, Village v) {
+	public static ServerWorld world(MinecraftServer server, Village v) {
 		Identifier id = Identifier.tryParse(v.dimension);
 		return id == null ? null : server.getWorld(RegistryKey.of(RegistryKeys.WORLD, id));
 	}
@@ -123,7 +123,7 @@ public final class VillageLife {
 		return Heraldry.generate(Heraldry.style(v.structureId, types), top, water, new Random(seed ^ (v.id * 0x9E3779B97F4A7C15L)));
 	}
 
-	static EnvironmentProfile environment(Village v) {
+	public static EnvironmentProfile environment(Village v) {
 		return v.environment != null ? v.environment : new EnvironmentProfile();
 	}
 
@@ -137,6 +137,7 @@ public final class VillageLife {
 				ensure(server, data, v);
 				List<VillagerProfile> members = SocietyLife.living(data, v);
 				moods(members);
+				akru.villagers.village.disaster.DisasterLife.daily(server, data, v, members, new Random(v.id * 7_919L + dayIndex(now) * 31));
 				if (config.villageEconomy && v.economy != null) {
 					economy(data, v, members, now);
 				}
@@ -212,7 +213,7 @@ public final class VillageLife {
 		EconomyDay.Result r = EconomyDay.run(e, new EconomyDay.Inputs(people, environment(v), now.season(),
 				g.policy(Governance.Policy.TAXES), g.policy(Governance.Policy.TRADE), g.policy(Governance.Policy.DEFENCE), g.policy(Governance.Policy.FESTIVALS),
 				festival, open(s, Establishment.Kind.GRANARY), open(s, Establishment.Kind.SCHOOL) || open(s, Establishment.Kind.LIBRARY),
-				open(s, Establishment.Kind.MARKET), open(s, Establishment.Kind.DOCK)));
+				open(s, Establishment.Kind.MARKET), open(s, Establishment.Kind.DOCK), akru.villagers.village.disaster.DisasterLife.hardship(v)));
 		apply(v, members, r, e);
 		String today = SocietyLife.date(now);
 		boolean noted = e.lastShortageNoted != null && recent(e.lastShortageNoted, now, 10);
@@ -451,7 +452,7 @@ public final class VillageLife {
 
 	// ------------------------------------------------------------------ projects and policies
 
-	static int freeBeds(ServerWorld world, Village v) {
+	public static int freeBeds(ServerWorld world, Village v) {
 		if (!world.getChunkManager().isChunkLoaded(v.center.getX() >> 4, v.center.getZ() >> 4)) {
 			return -1;
 		}

@@ -392,4 +392,68 @@ public class VillagersPlayerGameTests implements FabricGameTest {
 		}
 		ctx.complete();
 	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_disaster")
+	public void aFireBringsHelpAndAReliefRequest(TestContext ctx) {
+		var server = ctx.getWorld().getServer();
+		WorldData data = WorldData.get(server);
+		List<VillagerEntity> people = new ArrayList<>();
+		Village v = village(ctx, "Ashfall", 3, people);
+		Village friend = far(ctx, "Kindwell");
+		road(data, v, friend);
+		Relation rel = data.world.relationOrNew(v.id, friend.id, "1Sp1");
+		rel.status = Relation.Status.PEACE;
+		rel.opinion = 60;
+		friend.economy = new akru.villagers.village.economy.Economy();
+		friend.economy.add(Good.WOOD, 300);
+		friend.economy.demand.put(Good.WOOD, 2.0);
+		v.economy.stock.clear();
+		v.economy.demand.clear();
+		v.economy.add(Good.WOOD, 50);
+		v.economy.demand.put(Good.WOOD, 3.0);
+		v.economy.add(Good.GRAIN, 200);
+		v.economy.demand.put(Good.GRAIN, 3.0);
+		v.economy.treasury = 40;
+		VillagerProfile p0 = data.profileByEntity(people.get(0).getUuid());
+		float security = p0.needs.get(akru.villagers.villager.needs.Need.SECURITY);
+		try {
+			run(ctx, server.getCommandSource().withSilent(), "villagers edit " + v.id + " disaster strike fire 100");
+			check(v.economy.stock(Good.WOOD) < 50 + 40, "the fire burned wood (then help came): " + v.economy.stock(Good.WOOD));
+			check(friend.economy.stock(Good.WOOD) < 300, "Kindwell sent wood");
+			check(rel.opinion > 60 && rel.memories.stream().anyMatch(m -> m.text.contains("sent help after the fire")), "and is remembered for it");
+			check(v.chronicle.stream().anyMatch(l -> l.contains("fire struck Ashfall")), "the chronicle: " + v.chronicle);
+			check(v.chronicle.stream().anyMatch(l -> l.contains("Kindwell sent help")), "names who helped");
+			check(v.society.events.stream().anyMatch(e -> e.kind == akru.villagers.village.society.HistoricalEvent.Kind.FIRE), "in the village's history");
+			check(p0.needs.get(akru.villagers.villager.needs.Need.SECURITY) < security, "people are shaken");
+			check(v.disasters.isEmpty(), "a fire is over the day it happens");
+			PlayerLife.requests(server, data, v);
+			check(v.players.quests.isEmpty() || v.players.quests.stream().noneMatch(q -> q.relief), "no relief once it's over");
+			// a drought lasts, weighs on the economy and asks for relief
+			run(ctx, server.getCommandSource().withSilent(), "villagers edit " + v.id + " disaster strike drought 80");
+			check(v.disasters.size() == 1 && v.disasters.get(0).kind == akru.villagers.village.disaster.Disaster.Kind.DROUGHT, "a drought under way");
+			check(akru.villagers.village.disaster.DisasterLife.hardship(v).yield(Good.GRAIN) < 1, "the land gives less");
+			v.economy.take(Good.GRAIN, 180);
+			PlayerLife.requests(server, data, v);
+			check(v.players.quests.stream().anyMatch(q -> q.relief && q.title.contains("after the drought")), "relief asked for: "
+					+ v.players.quests.stream().map(q -> q.title).toList());
+			// rolled for by the village's own day, too
+			var config = akru.villagers.core.VillagersConfig.get();
+			double rate = config.disasterRate;
+			config.disasterRate = 1e9;
+			try {
+				akru.villagers.village.disaster.DisasterLife.daily(server, data, v, akru.villagers.village.SocietyLife.living(data, v), new Random(3));
+			} finally {
+				config.disasterRate = rate;
+			}
+			check(v.disasters.size() == 2 || v.chronicle.stream().filter(l -> l.contains("struck Ashfall")).count() >= 3, "the day brings another: " + v.disasters.size());
+			run(ctx, server.getCommandSource().withSilent(), "villagers edit " + v.id + " disaster end");
+			check(v.disasters.isEmpty(), "and ops can end them");
+		} finally {
+			data.world.edges.removeIf(e -> e.a == Math.min(v.id, friend.id) && e.b == Math.max(v.id, friend.id));
+			data.world.reindex();
+			data.removeVillage(v.id);
+			data.removeVillage(friend.id);
+		}
+		ctx.complete();
+	}
 }

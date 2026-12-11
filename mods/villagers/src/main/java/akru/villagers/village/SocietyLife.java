@@ -693,7 +693,7 @@ public final class SocietyLife {
 		return o;
 	}
 
-	static void event(Society s, String today, HistoricalEvent.Kind kind, String title, @Nullable VillagerProfile who) {
+	public static void event(Society s, String today, HistoricalEvent.Kind kind, String title, @Nullable VillagerProfile who) {
 		HistoricalEvent e = new HistoricalEvent(today, kind, title);
 		if (who != null) {
 			e.people.add(SocietyUpkeep.ref(who));

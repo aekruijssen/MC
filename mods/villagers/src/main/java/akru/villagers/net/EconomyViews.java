@@ -34,6 +34,14 @@ public final class EconomyViews {
 		if (v.environment != null && v.environment.samples > 0) {
 			vm.kv("Land", v.environment.describe());
 		}
+		if (!v.disasters.isEmpty()) {
+			List<String> troubles = new ArrayList<>();
+			for (akru.villagers.village.disaster.Disaster d : v.disasters) {
+				troubles.add(d.kind.displayName() + (d.severity >= 0.75f ? " (terrible)" : d.severity >= 0.5f ? " (bad)" : "") + " since " + d.started
+						+ ", lasting " + d.days + " days");
+			}
+			vm.kv("Troubles", String.join("; ", troubles));
+		}
 		Economy e = v.economy;
 		if (e != null) {
 			vm.kv("Stores", days(e.foodDays()) + " of food, " + Math.round(e.treasury) + " emeralds in the treasury");

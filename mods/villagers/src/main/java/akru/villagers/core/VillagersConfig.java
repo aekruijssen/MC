@@ -92,6 +92,10 @@ public final class VillagersConfig {
 	public boolean liveRaids = true;
 	/** Live raids may break blocks (a ravager comes too, in total war only). */
 	public boolean conflictBlockDamage = false;
+	/** Villages suffer disasters from their land and the season: fires, floods, droughts, harsh winters, storms, rockfalls, sickness. */
+	public boolean disasters = true;
+	/** How often disasters strike: 1 as designed, 0.5 half as often, 2 twice. */
+	public double disasterRate = 1.0;
 	/** Settlements players built themselves can be raided in the flesh too (their stores are raided either way). */
 	public boolean conflictInvolvesPlayerBuilds = false;
 	/** Caravans you can see: a trader and llamas walk into a village near you when a trade route brings goods. */

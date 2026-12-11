@@ -132,4 +132,24 @@ class QuestBoardTest {
 		assertNull(QuestBoard.forGood(List.of(s, b), Good.FISH));
 		assertNull(QuestBoard.forGood(List.of(s, b), null));
 	}
+
+	@Test
+	void afterADisasterTheVillageAsksForReliefAndPaysMore() {
+		Economy e = new Economy();
+		e.treasury = 40;
+		e.demand.put(Good.WOOD, 2.0);
+		e.demand.put(Good.GRAIN, 1.0);
+		e.add(Good.WOOD, 10); // five days
+		e.add(Good.GRAIN, 100);
+		var in = new QuestBoard.Input("Ashby", e, null, 999, List.of(), 100, "4Sp10", "the fire", List.of(Good.WOOD, Good.TOOLS));
+		List<Quest> q = QuestBoard.plan(new ArrayList<>(), in, new Random(1), 1);
+		Quest relief = q.stream().filter(x -> x.relief).findFirst().orElseThrow();
+		assertEquals(Good.WOOD, relief.good);
+		assertTrue(relief.title.contains("after the fire"), relief.title);
+		var plain = QuestBoard.plan(new ArrayList<>(), new QuestBoard.Input("Ashby", e, null, 999, List.of(), 100, "4Sp10"), new Random(1), 1);
+		Quest usual = plain.stream().filter(x -> x.good == Good.WOOD).findFirst().orElseThrow();
+		assertTrue(!usual.relief && relief.reward > usual.reward, "relief pays more: " + relief.reward + " vs " + usual.reward);
+		assertTrue(relief.deliver("p", relief.count, 100).standing() > usual.deliver("p", usual.count, 100).standing(), "and earns more standing");
+		assertTrue(QuestBoard.plan(q, in, new Random(1), 9).stream().noneMatch(x -> x.relief), "no second while the first is up");
+	}
 }

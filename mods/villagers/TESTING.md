@@ -240,6 +240,19 @@ In-game (`VillagersPlayerGameTests`, +2, 67 total):
 
 Manual check: load `millbrook` with `spawn`, `/villagers edit <id> citizen <you> add`, `/villagers edit <id> standing <you> 60`, `/villagers citizenship stand`, `/villagers edit <id> election open`, `/villagers vote <you>`, `/villagers edit <id> election hold`; then the village screen's Standing tab and `/villagers office`.
 
+### Phase 4, part 3: disasters
+
+Unit:
+- `DisastersTest`: the land decides what can happen (no flood without a river or coast, fire and sickness anywhere, no harsh winter in summer, dry woods burn twice as often); crowding and hunger breed sickness, and a rate of 0 turns them off; a river village floods about as often as designed over 200 years; at most one of each kind and two in all, with lengths and severities in range; what a fire, a flood and a drought take at once; how droughts, floods, harsh winters, storms and sickness weigh on the days, compounding; friends send what they can spare of the right goods (more the fonder they are, keeping enough for themselves), others nothing.
+- `EconomyDayTest.hardTimesCutWhatTheLandGivesAndWhoCanWork`: a drought means less grain, sickness fewer at work and more herbs wanted, a harsh winter more wood burned.
+- `QuestBoardTest.afterADisasterTheVillageAsksForReliefAndPaysMore`: relief for the good that helps most, paid more and earning more standing, one at a time.
+- `VillageTest.disastersSurviveSaving`.
+
+In-game (`VillagersPlayerGameTests`, +1, 68 total):
+- a fire struck through the command burns wood, a friendly neighbour sends wood and is remembered for it, the chronicle and the village's history record it, people are shaken, and it's over the same day; a drought lasts, cuts the land's yield and brings a relief request; the village's own day rolls for disasters; ops can end them.
+
+Manual check: stand in a village and `/villagers edit here disaster strike fire 100` (smoke and flames over a house), `storm` (lightning), `rockfall`, `harsh_winter` (snow); then the overview's Troubles line and the Requests tab.
+
 ### Test states and debug commands
 
 - `ExampleStatesTest` also checks every bundled state: its world section refers to its own villages, wars and overlords are one of the pair, and the test states give every village a place, at least 200 blocks from the others.

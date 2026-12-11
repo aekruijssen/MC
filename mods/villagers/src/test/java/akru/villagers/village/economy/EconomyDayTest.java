@@ -224,4 +224,29 @@ class EconomyDayTest {
 		assertEquals(e.stock, back.stock);
 		assertEquals(e.treasury, back.treasury, 1e-9);
 	}
+
+	@Test
+	void hardTimesCutWhatTheLandGivesAndWhoCanWork() {
+		EnvironmentProfile env = EnvironmentProfileTest.plains();
+		List<EconomyDay.Person> people = farmingVillage();
+		Economy normal = Economy.starting(9, 0.6);
+		Economy drought = Economy.starting(9, 0.6);
+		Economy sick = Economy.starting(9, 0.6);
+		double before = normal.stock(Good.GRAIN);
+		EconomyDay.run(normal, new EconomyDay.Inputs(people, env, Season.SUMMER, 50, 0, 50, 50, false, false, false, false, false, Hardship.NONE));
+		EconomyDay.run(drought, new EconomyDay.Inputs(people, env, Season.SUMMER, 50, 0, 50, 50, false, false, false, false, false,
+				new Hardship(java.util.Map.of(Good.GRAIN, 0.3), 0, 0)));
+		EconomyDay.run(sick, new EconomyDay.Inputs(people, env, Season.SUMMER, 50, 0, 50, 50, false, false, false, false, false,
+				new Hardship(java.util.Map.of(), 0, 0.4)));
+		assertTrue(drought.stock(Good.GRAIN) < normal.stock(Good.GRAIN), "a drought: less grain (" + drought.stock(Good.GRAIN) + " vs " + normal.stock(Good.GRAIN) + ")");
+		assertTrue(sick.stock(Good.GRAIN) < normal.stock(Good.GRAIN), "sickness: fewer at work");
+		assertTrue(sick.demand.get(Good.HERBS) > normal.demand.get(Good.HERBS), "and herbs wanted");
+		assertTrue(before > 0);
+		Economy cold = Economy.starting(9, 0.6);
+		Economy winter = Economy.starting(9, 0.6);
+		EconomyDay.run(cold, new EconomyDay.Inputs(people, env, Season.FALL, 50, 0, 50, 50, false, false, false, false, false, Hardship.NONE));
+		EconomyDay.run(winter, new EconomyDay.Inputs(people, env, Season.FALL, 50, 0, 50, 50, false, false, false, false, false,
+				new Hardship(java.util.Map.of(), 0.5, 0)));
+		assertTrue(winter.demand.get(Good.WOOD) > cold.demand.get(Good.WOOD), "a harsh winter burns more wood");
+	}
 }

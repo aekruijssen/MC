@@ -100,6 +100,20 @@ class VillageTest {
 	}
 
 	@Test
+	void disastersSurviveSaving() {
+		Village v = sample(2, BlockPos.ORIGIN);
+		v.disasters.add(new akru.villagers.village.disaster.Disaster(akru.villagers.village.disaster.Disaster.Kind.DROUGHT, "3Su4", 120, 22, 0.8f));
+		Village w = Village.fromNbt(v.toNbt());
+		assertEquals(1, w.disasters.size());
+		var d = w.disasters.get(0);
+		assertEquals(akru.villagers.village.disaster.Disaster.Kind.DROUGHT, d.kind);
+		assertEquals(22, d.days);
+		assertEquals(120, d.startDay);
+		assertEquals(0.8f, d.severity, 1e-6);
+		assertTrue(Village.fromNbt(sample(2, BlockPos.ORIGIN).toNbt()).disasters.isEmpty());
+	}
+
+	@Test
 	void playerBuiltHasNoStructure() {
 		Village v = sample(1, BlockPos.ORIGIN);
 		v.origin = VillageOrigin.PLAYER_BUILT;

@@ -65,6 +65,8 @@ public final class Village {
 	/** What the village is building now, if anything. */
 	@Nullable
 	public akru.villagers.village.build.Project project;
+	/** Disasters under way. */
+	public List<akru.villagers.village.disaster.Disaster> disasters = new ArrayList<>();
 	/** What it remembers of each player, and what it asks of them. */
 	public akru.villagers.player.VillagePlayers players = new akru.villagers.player.VillagePlayers();
 
@@ -154,6 +156,9 @@ public final class Village {
 		if (project != null) {
 			t.putString("project", GSON.toJson(project));
 		}
+		if (!disasters.isEmpty()) {
+			t.putString("disasters", GSON.toJson(disasters));
+		}
 		if (players.busy()) {
 			akru.villagers.core.LongStrings.put(t, "players", GSON.toJson(players));
 		}
@@ -216,6 +221,14 @@ public final class Village {
 				v.project = GSON.fromJson(t.getString("project"), akru.villagers.village.build.Project.class);
 				if (v.project != null && v.project.kind == null) {
 					v.project = null;
+				}
+			}
+			if (t.contains("disasters")) {
+				akru.villagers.village.disaster.Disaster[] ds = GSON.fromJson(t.getString("disasters"), akru.villagers.village.disaster.Disaster[].class);
+				for (akru.villagers.village.disaster.Disaster d : ds) {
+					if (d != null && d.kind != null) {
+						v.disasters.add(d);
+					}
 				}
 			}
 			if (t.contains("players")) {
