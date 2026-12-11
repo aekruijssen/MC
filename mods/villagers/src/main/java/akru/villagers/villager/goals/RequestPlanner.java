@@ -31,7 +31,10 @@ public final class RequestPlanner {
 			case EXPLORE -> pick(random, new Ask("minecraft:map", 1, "to find my way beyond the hills"),
 					new Ask("minecraft:compass", 1, "so I don't get lost exploring"));
 			case GET_RICH -> new Ask("minecraft:gold_ingot", 4, "to start my savings");
-			case EARN_RESPECT -> new Ask("minecraft:cake", 1, "for a village feast");
+			case EARN_RESPECT -> pick(random, new Ask("minecraft:cake", 1, "for a village feast"),
+					new Ask("minecraft:lantern", 4, "to light the village square"),
+					new Ask("minecraft:white_banner", 2, "to hang over the meeting place"),
+					new Ask("minecraft:bell", 1, "to ring for gatherings"));
 			case LIVE_PEACEFULLY -> pick(random, new Ask("minecraft:candle", 4, "to make my home cosy"),
 					new Ask("minecraft:flower_pot", 2, "to brighten my home"));
 			case SEEK_JUSTICE -> justice == null ? null : justice.againstPlayer()

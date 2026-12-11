@@ -39,6 +39,12 @@ public final class Scenario {
 		 * nearest village to the player that isn't bound yet is used.
 		 */
 		public Integer bindVillage;
+		/**
+		 * Where the village is, in blocks east ({@code x}) and south ({@code z}) of where the state is
+		 * loaded. The village there is used, or if there's none, one is made (with a bell). For
+		 * self-contained test states: two villages at war, a harbour across the sea, and so on.
+		 */
+		public Offset at;
 		public String name;
 		public String culture;
 		public String founded;
@@ -59,6 +65,11 @@ public final class Scenario {
 		/** The village's arms (replaces them on load if present). */
 		public akru.villagers.village.Heraldry heraldry;
 		public List<Person> people = new ArrayList<>();
+	}
+
+	public static final class Offset {
+		public int x;
+		public int z;
 	}
 
 	public static final class Person {

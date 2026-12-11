@@ -243,10 +243,82 @@ public final class WorldLife {
 		w.lastDay = lastDay;
 		long wars = w.chronicle.stream().filter(l -> l.contains("made war on")).count();
 		long pacts = w.relations.stream().filter(x -> x.has(Relation.Treaty.ALLIANCE)).count();
+		long trade = w.relations.stream().filter(x -> x.has(Relation.Treaty.TRADE)).count();
+		long vassals = w.relations.stream().filter(x -> x.overlord != null).count();
 		lines.add("Invented " + Math.round(years) + " years of the world's past: " + w.relations.size() + " pairs of villages with dealings, "
-				+ pacts + " alliances, " + wars + " wars.");
+				+ trade + " trade agreements, " + pacts + " alliances, " + wars + " wars" + (vassals > 0 ? ", " + vassals + " vassals" : "") + ".");
 		data.markDirty();
 		return lines;
+	}
+
+	public enum Debug {
+		RAID, CARAVAN, WAR, PEACE
+	}
+
+	/**
+	 * For testing: {@code other} raids {@code here} (in the flesh, whatever the settings), sends it a
+	 * caravan, makes war on it, or makes peace with it. Returns what happened.
+	 */
+	public static String debug(MinecraftServer server, WorldData data, Village here, Village other, Debug what) {
+		for (Village v : List.of(here, other)) {
+			if (!data.world.nodes.containsKey(v.id)) {
+				addVillage(server, data, v);
+			}
+		}
+		Map<Integer, Site> sites = sites(data);
+		Site h = sites.get(here.id);
+		Site o = sites.get(other.id);
+		if (h == null || o == null) {
+			return "Those villages aren't on the world map (is the other in a loaded dimension?).";
+		}
+		ServerWorld world = world(server, here.dimension);
+		CalendarInstant now = data.calendar.now();
+		String today = Views.date(now);
+		long day = VillageLife.dayIndex(now);
+		Relation rel = data.world.relationOrNew(here.id, other.id, today);
+		Edge e = data.world.edge(here.id, other.id);
+		if (e != null && !e.known) {
+			e.known = true;
+			e.discovered = today;
+			e.how = "an op's command";
+		}
+		GameEvents ev = new GameEvents(server, data, day);
+		data.markDirty();
+		switch (what) {
+			case RAID -> {
+				Conflict.Raid raid = Conflict.fight(data.world, sites, o, h, false, new Random(), intensity());
+				rel.raids++;
+				Conflict.report(data.world, rel, o, h, raid, today, intensity());
+				ev.raid(o, h, raid, today);
+				int shown = 0;
+				boolean eventShowsIt = VillagersConfig.get().liveRaids
+						&& (here.origin != VillageOrigin.PLAYER_BUILT || VillagersConfig.get().conflictInvolvesPlayerBuilds);
+				if (world != null && !eventShowsIt) {
+					shown = spawnRaiders(world, here, other, 2 + Math.min(4, o.militia / 2), false).size();
+				}
+				return other.name + " raided " + here.name + ": " + (raid.won() ? "the raiders won" : "they were beaten off")
+						+ (raid.plunder() >= 1 ? ", carrying off " + Math.round(raid.plunder()) + " emeralds' worth" : "") + "."
+						+ (shown > 0 ? " (" + shown + " raiders sent in the flesh.)" : "");
+			}
+			case CARAVAN -> {
+				var trader = world == null ? null : spawnCaravan(world, here, other);
+				return trader == null ? "No loaded ground for a caravan on the way from " + other.name + "." : "A caravan from " + other.name + " is on its way in.";
+			}
+			case WAR -> {
+				if (rel.status == Relation.Status.WAR) {
+					return "They're already at war.";
+				}
+				Conflict.declare(data.world, sites, rel, o, h, "an op's command", today, day, ev);
+				return other.name + " made war on " + here.name + "."
+						+ (intensity().atLeast(Conflict.Intensity.CONQUEST) ? "" : " (The conflict setting is " + intensity().name().toLowerCase()
+						+ ", so it will end at the next weekly check.)");
+			}
+			case PEACE -> {
+				Conflict.peace(data.world, rel, o, h, today, day, "%s and %s made peace.", "an op's command", Conflict.RAID_TRUCE_DAYS, ev);
+				return other.name + " and " + here.name + " made peace.";
+			}
+		}
+		return "";
 	}
 
 	public static Conflict.Intensity intensity() {
@@ -382,16 +454,19 @@ public final class WorldLife {
 		return !world.getPlayers(p -> !p.isSpectator() && p.squaredDistanceTo(v.center.getX(), p.getY(), v.center.getZ()) <= r * r).isEmpty();
 	}
 
-	/** A spot on loaded ground {@code distance} blocks from the village, toward the other village. */
+	/**
+	 * A spot on the ground {@code distance} blocks from the village toward the other village (or nearer),
+	 * where mobs move: land that's merely loaded would leave raiders or a caravan standing frozen.
+	 */
 	@Nullable
 	static net.minecraft.util.math.BlockPos approach(ServerWorld world, Village to, Village from, int distance) {
 		double dx = from.center.getX() - to.center.getX();
 		double dz = from.center.getZ() - to.center.getZ();
 		double len = Math.max(1, Math.hypot(dx, dz));
-		for (int d = distance; d >= 8; d -= 8) {
+		for (int d = distance; d >= 0; d -= 8) { // the centre itself as a last resort: they've just arrived
 			int x = to.center.getX() + (int) Math.round(dx / len * d);
 			int z = to.center.getZ() + (int) Math.round(dz / len * d);
-			if (world.isChunkLoaded(x >> 4, z >> 4)) {
+			if (world.isChunkLoaded(x >> 4, z >> 4) && world.shouldTick(new net.minecraft.util.math.BlockPos(x, 0, z))) {
 				int y = world.getTopY(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z);
 				net.minecraft.util.math.BlockPos p = new net.minecraft.util.math.BlockPos(x, y, z);
 				if (world.getBlockState(p.down()).isSolidBlock(world, p.down()) || world.getBlockState(p.down()).isOf(net.minecraft.block.Blocks.WATER)) {

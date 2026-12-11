@@ -195,6 +195,19 @@ In-game (`VillagersWorldGameTests`, part 1, +5, 47 total):
 - a player who walks from one village to another within ten days carries word between them, but not after a longer journey;
 - the world map is saved with the world.
 
+### Test states and debug commands
+
+- `ExampleStatesTest` also checks every bundled state: its world section refers to its own villages, wars and overlords are one of the pair, and the test states give every village a place, at least 200 blocks from the others.
+- `SpeechTest`: items get the right article, and villagers talk about themselves in the first person ("I live in Kora Acacias").
+- In-game (+2, 56 total): loading `border-war` makes both villages where it says, with a bell, at war with their history, and loading it again doesn't make more; ops can force a raid (the village counts it as an attack), a caravan, a war and a peace.
+- Found by these tests: raiders and caravans could be put in land that's loaded but where mobs don't move (they'd stand frozen), and villages placed by a state in unloaded land got their centre at the bottom of the world.
+
+Manual checks with the test states (load each with `spawn` in open land, conflict at `conquest` or `total`):
+- `border-war`: `/villagers debug advance 14` fights battles; `/villagers world` shows the war; `/villagers debug raid <Grimhold>` in Ashmoor brings pillagers.
+- `raiders`: raids at the weekly check while you stand in Fernby.
+- `trade-league`: caravans walk in after a few days in any of the three.
+- `vassal`: tribute each season (Underby's chronicle); in time a rebellion.
+
 Not yet covered: the Serene Seasons bridge (needs Serene Seasons in the test environment), the
 client screens (manual check: press **I** in game, right-click a notice board, `/villagers world`), and building in a
 real generated village (manual check: visit a village for a few days, or `/villagers village build`).

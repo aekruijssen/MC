@@ -192,7 +192,11 @@ public class VillagersWorldGameTests implements FabricGameTest {
 			check(trader.getCustomName().getString().equals("Caravan from " + from.name), "named for where it comes from");
 			var llamas = ctx.getWorld().getEntitiesByClass(TraderLlamaEntity.class, trader.getBoundingBox().expand(6), l -> l.getCommandTags().contains(WorldLife.TAG));
 			spawned.addAll(llamas);
-			check(llamas.size() == 2 && llamas.stream().allMatch(l -> l.getHoldingEntity() == trader), "with two pack llamas on leads");
+			check(llamas.size() == 2 && llamas.stream().allMatch(l -> l.getHoldingEntity() == trader), "with two pack llamas on leads: "
+					+ llamas.size() + " " + llamas.stream().map(l -> String.valueOf(l.getHoldingEntity())).toList() + " any nearby: "
+					+ ctx.getWorld().getEntitiesByClass(TraderLlamaEntity.class, trader.getBoundingBox().expand(64), l -> true).stream()
+							.map(l -> l.getBlockPos().toShortString() + l.getCommandTags()).toList() + " trader at " + trader.getBlockPos().toShortString()
+					+ " removed " + trader.isRemoved());
 		} finally {
 			spawned.forEach(Entity::discard);
 			data.removeVillage(to.id);
@@ -286,6 +290,54 @@ public class VillagersWorldGameTests implements FabricGameTest {
 		VillagerTracker.process(ctx.getWorld(), e, data);
 		check(e.isRemoved(), "the body catches up with the record");
 		check(!p.isAlive(), "and they stay dead");
+		ctx.complete();
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_world_test_state")
+	public void aTestStateMakesTwoVillagesAtWar(TestContext ctx) throws Exception {
+		var server = ctx.getWorld().getServer();
+		WorldData data = WorldData.get(server);
+		BlockPos anchor = ctx.getAbsolutePos(new BlockPos(4, 2, 4)).add(3000, 0, AWAY);
+		var s = akru.villagers.state.ScenarioIO.read("border-war");
+		var result = akru.villagers.state.ScenarioApplier.apply(ctx.getWorld(), s, anchor, false);
+		check(result.villages() == 2, "both villages: " + result.notes());
+		Village ashmoor = data.villages().stream().filter(v -> v.name.equals("Ashmoor") && v.center.isWithinDistance(anchor, 64)).findFirst().orElse(null);
+		Village grimhold = data.villages().stream().filter(v -> v.name.equals("Grimhold") && v.center.isWithinDistance(anchor.add(320, 0, 0), 64)).findFirst().orElse(null);
+		check(ashmoor != null && grimhold != null, "made where the state says");
+		check(ctx.getWorld().getBlockState(ashmoor.center).isOf(net.minecraft.block.Blocks.BELL), "with a bell");
+		Relation r = data.world.relation(ashmoor.id, grimhold.id);
+		check(r != null && r.status == Relation.Status.WAR && r.war.attacker == grimhold.id, "at war, Grimhold the attacker");
+		check(r.war.cause.equals("a stolen herd") && r.raids == 3, "with its history");
+		check(data.world.chronicle.stream().anyMatch(l -> l.contains("Grimhold made war on Ashmoor")), "and the world remembers it");
+		// loading again binds to the same villages instead of making more
+		akru.villagers.state.ScenarioApplier.apply(ctx.getWorld(), s, anchor, false);
+		check(data.villages().stream().filter(v -> v.name.equals("Ashmoor") && v.center.isWithinDistance(anchor, 64)).count() == 1, "no second Ashmoor");
+		ctx.complete();
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_world_debug")
+	public void opsCanForceARaidAndACaravan(TestContext ctx) {
+		var server = ctx.getWorld().getServer();
+		WorldData data = WorldData.get(server);
+		Village here = villageHere(ctx, "Testmoor");
+		Village other = village(ctx, "Raidwick", 500, 0);
+		List<Entity> before = new ArrayList<>(ctx.getWorld().getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class,
+				new net.minecraft.util.math.Box(here.center).expand(48), m -> m.getCommandTags().contains(WorldLife.TAG)));
+		try {
+			String raid = WorldLife.debug(server, data, here, other, WorldLife.Debug.RAID);
+			check(raid.startsWith(other.name + " raided " + here.name), raid);
+			check(here.society.events.stream().anyMatch(e -> e.kind == HistoricalEvent.Kind.RAID), "the village counts it as an attack");
+			String caravan = WorldLife.debug(server, data, here, other, WorldLife.Debug.CARAVAN);
+			check(caravan.startsWith("A caravan from"), caravan);
+			String war = WorldLife.debug(server, data, here, other, WorldLife.Debug.WAR);
+			check(data.world.relation(here.id, other.id).status == Relation.Status.WAR, war);
+			WorldLife.debug(server, data, here, other, WorldLife.Debug.PEACE);
+			check(!data.world.relation(here.id, other.id).fighting(), "and peace");
+		} finally {
+			ctx.getWorld().getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class, new net.minecraft.util.math.Box(here.center).expand(48),
+					m -> m.getCommandTags().contains(WorldLife.TAG) && !before.contains(m)).forEach(Entity::discard);
+			data.removeVillage(here.id);
+		}
 		ctx.complete();
 	}
 }

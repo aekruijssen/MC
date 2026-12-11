@@ -65,6 +65,7 @@ To see a lived-in world without waiting for decades of play, generate or load a 
 - **Export.** `/villagers state export <name> [village <id>]` saves everything (villages, their societies, stores and arms, chronicles, people living and dead, families, relationships, memories, knowledge, faiths) to `config/villagers/states/<name>.json`.
 - **Load.** `/villagers state load <name> [spawn]` applies a saved or hand-written state. Villages bind by id, or else to the nearest village. Living people bind to existing villagers of a similar age; with `spawn`, missing ones are spawned. The dead and moved away are recorded as history. The bundled example `millbrook` (three generations of the Miller, Reed and Cooper families) works in any world with a village.
 - **List.** `/villagers state list` shows saved states and bundled examples.
+- **Test states.** Bundled states for trying out the world, each self-contained: they make their villages (with a bell) at set distances from where you stand, so load them with `spawn` in open land. `border-war` (two villages at war), `raiders` (a village harried by raiders), `trade-league` (three allied trading villages, for caravans) and `vassal` (a resentful vassal and its weakened overlord). A village in a state file can say where it goes with `"at": {"x": 300, "z": 0}` (blocks east and south of where the state is loaded); the village already there is used, or one is made.
 
 All of these need op (level 2). `generate` and `load` first save a backup of the current state (only when they're about to change something) as `backup-<date>-<time>` in the same folder, so you can always go back. Note that `generate` rewrites the living villagers' personalities, traits, family names and pasts.
 
@@ -192,6 +193,7 @@ A hungry villager with nothing in their pockets eats from the stores (up to thre
 | `/villagers debug scan` | (op) Update all loaded villagers now. |
 | `/villagers debug advance <days>` | (op) Move the calendar forward. Disabled while Serene Seasons controls the date. |
 | `/villagers debug events [count]` | (op) Show the most recent world events. |
+| `/villagers debug raid\|caravan\|war\|peace <id>` | (op) Village `<id>` raids the village you're in (raiders come in the flesh), sends it a caravan, makes war on it, or makes peace with it. |
 
 On a screen, click blue links to jump to villagers or villages. Use **Back** to return.
 

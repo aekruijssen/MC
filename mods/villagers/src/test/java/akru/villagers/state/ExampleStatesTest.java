@@ -70,4 +70,42 @@ class ExampleStatesTest {
 			}
 		}
 	}
+
+	@Test
+	void testStatesPlaceTheirVillagesAndTheirWorldRefersToThem() throws Exception {
+		for (String name : ScenarioIO.EXAMPLES) {
+			Path f = Path.of("src/main/resources/villagers/example_states/" + name + ".json");
+			assertTrue(Files.exists(f), "bundled example " + name + " is listed but missing");
+			Scenario s = ScenarioIO.fromJson(Files.readString(f));
+			Set<String> villages = new HashSet<>();
+			for (Scenario.ScenarioVillage v : s.villages) {
+				assertTrue(villages.add(v.key), name + ": duplicate village key " + v.key);
+			}
+			var world = akru.villagers.world.WorldSection.fromJson(s.world);
+			for (var r : world.relations) {
+				assertTrue(villages.contains(r.a) && villages.contains(r.b), name + ": relation between unknown villages " + r.a + ", " + r.b);
+				assertNotNull(akru.villagers.world.Relation.Status.valueOf(r.status));
+				if (r.war != null) {
+					assertTrue(r.war.attacker.equals(r.a) || r.war.attacker.equals(r.b), name + ": war attacker " + r.war.attacker);
+				}
+				if (r.overlord != null) {
+					assertTrue(r.overlord.equals(r.a) || r.overlord.equals(r.b), name + ": overlord " + r.overlord);
+				}
+			}
+			for (var reg : world.regions) {
+				assertTrue(villages.containsAll(reg.villages), name + ": region " + reg.name);
+			}
+			if (!name.equals("millbrook")) {
+				// the test states are self-contained: every village says where it goes, far enough apart to be separate villages
+				for (Scenario.ScenarioVillage a : s.villages) {
+					assertNotNull(a.at, name + ": " + a.key + " needs a place");
+					for (Scenario.ScenarioVillage b : s.villages) {
+						if (a != b) {
+							assertTrue(Math.hypot(a.at.x - b.at.x, a.at.z - b.at.z) >= 200, name + ": " + a.key + " and " + b.key + " are too close");
+						}
+					}
+				}
+			}
+		}
+	}
 }
