@@ -130,6 +130,15 @@ class VillageEditsTest {
 	}
 
 	@Test
+	void numbersReadCleanly() {
+		assertEquals("0", VillageEdits.n(0.04), "a few hundredths show as nothing, not 0.0");
+		assertEquals("0", VillageEdits.n(-0.01));
+		assertEquals("12", VillageEdits.n(12));
+		assertEquals("12.5", VillageEdits.n(12.5));
+		assertEquals("-80", VillageEdits.n(-80));
+	}
+
+	@Test
 	void enumNamesAreReadInAnyCase() {
 		assertEquals(Good.GRAIN, EditCommand.parse(Good.class, "grain"));
 		assertEquals(Relation.Treaty.NON_AGGRESSION, EditCommand.parse(Relation.Treaty.class, "Non_Aggression"));

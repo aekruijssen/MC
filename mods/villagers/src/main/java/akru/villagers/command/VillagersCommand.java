@@ -176,8 +176,11 @@ public final class VillagersCommand {
 		WorldData data = WorldData.get(ctx.getSource().getServer());
 		var b = akru.villagers.village.VillageLife.build(ctx.getSource().getPlayerOrThrow().getServerWorld(), data, v, kind, data.calendar.now());
 		if (b == null) {
-			ctx.getSource().sendError(Text.literal("No free, flat land for a " + kind.displayName().toLowerCase() + " within "
-					+ akru.villagers.village.build.SiteFinder.MAX_DISTANCE + " blocks of the centre of " + v.name + "."));
+			ctx.getSource().sendError(Text.literal(kind == akru.villagers.village.build.BuildingKind.DOCK
+					? "No free stretch of shore for a dock within " + akru.villagers.village.build.SiteFinder.MAX_SHORE_DISTANCE + " blocks of the centre of "
+							+ v.name + " (it needs clear, low ground at the water's edge, with open water in front)."
+					: "No free, flat land for a " + kind.displayName().toLowerCase() + " within "
+							+ akru.villagers.village.build.SiteFinder.MAX_DISTANCE + " blocks of the centre of " + v.name + "."));
 			return 0;
 		}
 		ctx.getSource().sendFeedback(() -> Text.literal("Built a " + kind.displayName().toLowerCase() + " in " + v.name + " at " + b.x + " " + b.y + " " + b.z + "."), true);
