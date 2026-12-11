@@ -1,4 +1,5 @@
 {
   "key.villagers.inspect": "Inspect villager / village",
+  "key.villagers.debug": "Debug screen (ops)",
   "category.villagers": "Villagers"
 }

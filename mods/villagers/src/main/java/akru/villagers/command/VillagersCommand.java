@@ -39,7 +39,7 @@ import java.util.List;
  * /villagers date                 today's date and season
  * /villagers village build|banner|survey   (ops) civic buildings, the village banner, re-survey the land
  * /villagers edit here|<id> ...  (ops) change a village's stores, treasury, policies, values, project, name and relations
- * /villagers debug ...            (ops) scan, advance calendar, show recent events; raid|caravan|war|peace <id> with the village you're in
+ * /villagers debug ...            (ops) ui (the debug screen), scan, advance calendar, show recent events; raid|caravan|war|peace <id> with the village you're in
  */
 public final class VillagersCommand {
 	private VillagersCommand() {
@@ -75,6 +75,10 @@ public final class VillagersCommand {
 				.then(CommandManager.literal("date").executes(VillagersCommand::date))
 				.then(CommandManager.literal("debug")
 						.requires(src -> src.hasPermissionLevel(2))
+						.then(CommandManager.literal("ui").executes(ctx -> {
+							akru.villagers.net.DebugPanel.open(ctx.getSource().getPlayerOrThrow());
+							return 1;
+						}))
 						.then(CommandManager.literal("scan").executes(ctx -> {
 							VillagerTracker.queueAll(ctx.getSource().getServer());
 							ctx.getSource().sendFeedback(() -> Text.literal("Queued all loaded villagers for an update."), false);

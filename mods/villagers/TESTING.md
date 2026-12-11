@@ -179,9 +179,14 @@ Unit:
 - `DockTest`: the dock's plan (a deck everywhere, piles only over the water, a light at the far end, barrels on the shore); finding shore for it on any side of the village, with its shore end facing the village; no dock without water, above a cliff or too far away; when coastal villages decide to build one, and what it costs.
 - `HarbourTest`: each dock makes a voyage cheaper; building one cheapens a village's sea routes once; it opens the sea to a village that had no boats; harbours are surveyed as such and saved.
 - `VillageEditsTest`: the ops' edit commands set, raise and lower stores (never below nothing) and the treasury; set food in days keeping its mix; set policies and values within range; start, finish and cancel projects (cancelling refunds); set opinion, trust, status and treaties (no war by status, no treaties while raiding); end truces; tell villages the way; read names in any case.
+- `VillagerEditsTest`: a villager's needs, skills and personality are set within range; names take a given and optional family name; `show` lists them.
+- `DebugActionsTest`: every debug-screen action has a parameter for each slot in its command and no others, only runs /villagers commands, has sensible numbers and choices, and fills its command from the chosen values (or defaults); war isn't offered as a status.
 - `LongStringsTest`: long JSON (a big world map, an old society) survives saving through real NBT; short strings stay plain so older saves read as before. Minecraft quietly saves an empty string in place of one over 65535 bytes.
 - `WorldSectionTest`: relations, wars, vassals, truces, memories, region names and the world chronicle go through a state file into a world where the villages have other ids; unknown villages and odd values are skipped safely.
 - `WorldHarnessTest` now also checks for at least one conflict (raids, a war, and the war ending), with the allied valley never fighting itself. `./gradlew test -PharnessSeed=N` runs it with another seed; seeds 1–8 all pass.
+
+In-game, debug screen (+1, 60 total):
+- `VillagersVillageGameTests`: every debug-screen action, with its defaults and with each choice of each dropdown (over 100 commands), parses in full through the real command dispatcher; running through the panel returns the output with errors marked and changes a village's treasury and a villager's need; only /villagers commands run; a player who isn't an op is refused but can still be sent the catalog of actions and villages.
 
 In-game, edit commands (+1, 59 total):
 - `VillagersVillageGameTests`: `/villagers edit <id> ...` run through the real command dispatcher changes stores, treasury, policy, value, project, relation, status and name, and refuses a village's relation with itself and unknown ids.

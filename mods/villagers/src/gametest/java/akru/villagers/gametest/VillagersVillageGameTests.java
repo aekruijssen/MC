@@ -339,6 +339,86 @@ public class VillagersVillageGameTests implements FabricGameTest {
 		ctx.complete();
 	}
 
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_debugui")
+	public void everyDebugScreenButtonMakesACommandThatParses(TestContext ctx) {
+		var server = ctx.getWorld().getServer();
+		WorldData data = WorldData.get(server);
+		List<VillagerProfile> people = new ArrayList<>();
+		Village v = village(ctx, 2, people);
+		Village other = village(ctx, 1, new ArrayList<>());
+		var source = server.getCommandSource().withSilent();
+		var dispatcher = server.getCommandManager().getDispatcher();
+		int checked = 0;
+		try {
+			for (var action : akru.villagers.net.DebugActions.all()) {
+				// the defaults, then each choice of each dropdown in turn
+				java.util.Map<String, String> base = new java.util.HashMap<>();
+				for (var p : action.params()) {
+					String value = switch (p.type()) {
+						case "number" -> p.def();
+						case "text" -> "Testname";
+						default -> p.src() == null ? p.def() : switch (p.src()) {
+							case "village" -> String.valueOf(v.id);
+							case "villageId" -> String.valueOf(p.key().equals("other") ? other.id : v.id);
+							case "villager" -> people.get(0).profileId.toString();
+							case "state" -> "millbrook";
+							default -> "";
+						};
+					};
+					base.put(p.key(), value);
+				}
+				List<java.util.Map<String, String>> tries = new ArrayList<>();
+				tries.add(base);
+				for (var p : action.params()) {
+					if (p.options() != null) {
+						for (String[] o : p.options()) {
+							java.util.Map<String, String> m = new java.util.HashMap<>(base);
+							m.put(p.key(), o[0]);
+							tries.add(m);
+						}
+					}
+					if ("village".equals(p.src())) {
+						java.util.Map<String, String> m = new java.util.HashMap<>(base);
+						m.put(p.key(), "here");
+						tries.add(m);
+					}
+				}
+				for (var values : tries) {
+					String cmd = action.fill(values);
+					var parse = dispatcher.parse(cmd, source);
+					check(!parse.getReader().canRead() && parse.getExceptions().isEmpty() && parse.getContext().getCommand() != null,
+							action.group() + " / " + action.label() + ": '" + cmd + "' doesn't parse"
+									+ (parse.getReader().canRead() ? " (stuck at '" + parse.getReader().getRemaining() + "')" : ""));
+					checked++;
+				}
+			}
+			check(checked > 100, "every button and choice: " + checked);
+			// running through the panel: the output comes back as lines, errors marked
+			VillageLife.ensure(server, data, v);
+			var lines = akru.villagers.net.DebugPanel.execute(source, "/villagers edit " + v.id + " treasury set 12");
+			check(!lines.isEmpty() && lines.stream().noneMatch(akru.villagers.net.DebugPanel.Line::error) && Math.abs(v.economy.treasury - 12) < 1e-6,
+					"treasury set through the panel: " + lines);
+			lines = akru.villagers.net.DebugPanel.execute(source, "villagers edit villager " + people.get(0).profileId + " need hunger 15");
+			check(Math.abs(people.get(0).needs.get(akru.villagers.villager.needs.Need.HUNGER) - 15) < 1e-6, "a villager's need set: " + lines);
+			lines = akru.villagers.net.DebugPanel.execute(source, "villagers edit 99999 stock");
+			check(lines.size() == 1 && lines.get(0).error(), "errors come back marked: " + lines);
+			lines = akru.villagers.net.DebugPanel.execute(source, "kill @e");
+			check(lines.size() == 1 && lines.get(0).error(), "only /villagers commands run: " + lines);
+			// a player who isn't an op gets nothing done, though they can be sent the catalog
+			var player = net.fabricmc.fabric.api.entity.FakePlayer.get(ctx.getWorld());
+			check(!akru.villagers.net.DebugPanel.allowed(player), "a fake player isn't an op");
+			lines = akru.villagers.net.DebugPanel.execute(player, "villagers edit " + v.id + " treasury set 999");
+			check(lines.get(0).error() && Math.abs(v.economy.treasury - 12) < 1e-6, "non-ops are refused: " + lines);
+			var catalog = akru.villagers.net.DebugPanel.catalog(player);
+			check(catalog.getList("actions", 10).size() == akru.villagers.net.DebugActions.all().size(), "the catalog carries every action");
+			check(catalog.getList("villages", 10).stream().anyMatch(e -> ((net.minecraft.nbt.NbtCompound) e).getString("v").equals(String.valueOf(v.id))),
+					"and the villages");
+		} finally {
+			data.removeVillage(other.id);
+		}
+		ctx.complete();
+	}
+
 	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_policies")
 	public void leadersReviewPoliciesEachSeason(TestContext ctx) {
 		WorldData data = WorldData.get(ctx.getWorld().getServer());
