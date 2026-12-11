@@ -216,6 +216,7 @@ public final class Chatter {
 				case CURED -> any(r, "I thought I was done for, before the cure.", "Every day's a gift after what happened to me.");
 				case GOAL_ACHIEVED -> any(r, "I did it, I finally did it!", "All that work, and it paid off.");
 				case ZOMBIFIED -> "Grrr... no, sorry. I'm still not myself.";
+				case RECONCILED -> any(r, who + " and I made up. I'm glad.", "Life's too short for grudges. " + who + " and I are fine now.");
 				case TRADED_WITH -> null;
 			};
 			if (text != null) {
@@ -419,6 +420,8 @@ public final class Chatter {
 			case BUILD -> any(r, "Back to the road.", "Grab a shovel, there's road to lay.");
 			case TAVERN -> need(s, Need.BELONGING) < 40 ? any(r, "I need some company.", "Maybe someone at the tavern will talk to me.")
 					: any(r, "I could do with a drink.", "A break, finally.", "Who's buying the first round?");
+			case FESTIVAL -> s.festival() == null ? "To the square!" : any(r, "To the square for " + s.festival() + "!", "Happy " + s.festival() + "!",
+					"Come on, it's " + s.festival() + "!");
 			case NONE -> {
 				long t = Math.floorMod(timeOfDay, 24000L);
 				yield t >= 12000 ? any(r, "Time for bed.", "*yawns* Bed for me.", "Good night, all.") : null;

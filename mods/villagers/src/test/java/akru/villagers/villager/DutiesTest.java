@@ -66,4 +66,20 @@ class DutiesTest {
 		}
 		assertEquals("Keeping The Goose", String.format(KEEP.displayName(), "The Goose"));
 	}
+
+	@Test
+	void onAFestivalDayEveryoneGathersInTheSquare() {
+		Duties.Inputs farmer = new Duties.Inputs(8000, false, true, null, false, false, true, true, true, false, 0.3, 0.5f, true);
+		assertEquals(FESTIVAL, Duties.duty(farmer), "the market can wait");
+		assertEquals(FESTIVAL, Duties.duty(new Duties.Inputs(7000, true, false, null, false, false, false, true, true, false, 0.95, 0.5f, true)),
+				"no school on a festival day");
+		assertEquals(KEEP, Duties.duty(new Duties.Inputs(9000, false, true, akru.villagers.village.society.Establishment.Kind.TAVERN, false, false, false,
+				true, true, false, 0.3, 0.5f, true)), "the tavern keeper is never busier");
+		assertEquals(WATCH, Duties.duty(new Duties.Inputs(9000, false, true, null, false, true, false, true, true, false, 0.1, 0.5f, true)),
+				"someone still keeps watch");
+		assertNotEquals(FESTIVAL, Duties.duty(new Duties.Inputs(3000, false, true, null, false, false, false, true, true, false, 0.3, 0.5f, true)),
+				"the morning's work first");
+		assertNotEquals(FESTIVAL, Duties.duty(new Duties.Inputs(8000, false, true, null, false, false, false, true, true, false, 0.3, 0.5f, false)),
+				"not on an ordinary day");
+	}
 }

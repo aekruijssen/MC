@@ -179,7 +179,12 @@ public final class ChatterLife {
 			it.remove();
 			if (p.world().getEntity(p.listener()) instanceof VillagerEntity listener && p.world().getEntity(p.speaker()) instanceof VillagerEntity speaker
 					&& listener.isAlive() && speaker.isAlive() && listener.squaredDistanceTo(speaker) < 64) {
-				answer(p.world(), data, speaker, listener, p.line());
+				if (SCRIPTED.equals(p.line().subject())) {
+					face(listener, speaker);
+					say(p.world(), listener, p.line().text());
+				} else {
+					answer(p.world(), data, speaker, listener, p.line());
+				}
 			}
 		}
 		if (now % 20 != 0) {
@@ -277,6 +282,21 @@ public final class ChatterLife {
 		}
 	}
 
+	/** A scripted exchange: one says the first line, the other answers with the second, if a player is near enough to hear. */
+	public static void exchange(ServerWorld world, VillagerEntity a, VillagerEntity b, String first, String second) {
+		if (!VillagersConfig.get().chatter || world.getClosestPlayer(a, HEAR) == null) {
+			return;
+		}
+		say(world, a, first);
+		face(a, b);
+		face(b, a);
+		QUIET_UNTIL.put(b.getUuid(), world.getTime() + 60);
+		PENDING.add(new Pending(world, a.getUuid(), b.getUuid(), new Chatter.Line(Chatter.Topic.PERSON, second, 0, SCRIPTED, 0), world.getTime() + 40));
+	}
+
+	/** Marks a pending line as already written, to be said as it is rather than answered. */
+	static final String SCRIPTED = "\u0000scripted";
+
 	/** One villager says something to another, who answers in a couple of seconds. */
 	public static void converse(ServerWorld world, VillagerEntity speaker, VillagerEntity listener, Chatter.Line line) {
 		say(world, speaker, line.text());
@@ -331,7 +351,7 @@ public final class ChatterLife {
 				world.playSound(null, listener.getBlockPos(), SoundEvents.ENTITY_VILLAGER_NO, SoundCategory.NEUTRAL, 1f, 0.9f);
 				// the first gets the last word
 				PENDING.add(new Pending(world, listener.getUuid(), speaker.getUuid(),
-						new Chatter.Line(Chatter.Topic.MOOD, RANDOM.nextBoolean() ? "Hmph! Have it your way." : "I won't stand here and be insulted!", 0, null, 0),
+						new Chatter.Line(Chatter.Topic.MOOD, RANDOM.nextBoolean() ? "Hmph! Have it your way." : "I won't stand here and be insulted!", 0, SCRIPTED, 0),
 						world.getTime() + 50));
 				data.markDirty();
 			}

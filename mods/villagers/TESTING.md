@@ -342,3 +342,12 @@ Unit (`ChatterTest`, 7):
 In-game (`VillagersVillageGameTests`, +1, 80 total):
 - one villager says something in a bubble over their head, the other answers, they're better acquainted for it, and the bubbles go once said, leaving nothing behind.
 
+### Phase 4, part 9: quarrels, making up and festivals in the world
+
+Unit:
+- `DutiesTest`: on a festival day everyone (children too) gathers in the square from midday, but the tavern keeper keeps the tavern and some of the watch keep watch; the morning's work comes first; not on ordinary days.
+- `SocialTest`: the forgiving make up more readily than most, grudge-holders hardly ever, never the same day, and time heals; making up warms a rivalry without making them friends at once.
+
+In-game (`VillagersVillageGameTests`, +1, 81 total):
+- on a festival, villagers are sent to stand in a ring round the middle of the square, each in their own place.
+

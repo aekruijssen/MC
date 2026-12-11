@@ -739,6 +739,33 @@ public class VillagersVillageGameTests implements FabricGameTest {
 		});
 	}
 
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_festival", tickLimit = 100)
+	public void onAFestivalTheVillageGathersInTheSquare(TestContext ctx) {
+		field(ctx);
+		WorldData data = WorldData.get(ctx.getWorld().getServer());
+		List<VillagerProfile> people = new ArrayList<>();
+		Village v = village(ctx, 4, people);
+		SocietyLife.found(data, v);
+		v.center = ctx.getAbsolutePos(new BlockPos(9, 2, 9));
+		Building square = VillageLife.build(ctx.getWorld(), data, v, BuildingKind.PLAZA, data.calendar.now(), 0, 4);
+		check(square != null, "a square to gather in");
+		int cx = square.x + square.width / 2;
+		int cz = square.z + square.depth / 2;
+		java.util.Set<BlockPos> spots = new java.util.HashSet<>();
+		for (VillagerProfile p : people) {
+			var e = (net.minecraft.entity.passive.VillagerEntity) ctx.getWorld().getEntity(p.entityUuid);
+			BlockPos to = akru.villagers.villager.DutyLife.perform(ctx.getWorld(), e, p, data, v, akru.villagers.villager.Duties.Duty.FESTIVAL, null);
+			if (to == null) {
+				continue; // already standing there
+			}
+			double d = Math.hypot(to.getX() - cx, to.getZ() - cz);
+			check(d >= 2 && d <= 6, "round the middle of the square, not in it or off elsewhere: " + d);
+			spots.add(to);
+		}
+		check(spots.size() >= 2, "each in their own place in the ring");
+		ctx.complete();
+	}
+
 	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_woods", tickLimit = 100)
 	public void aHouseGoesUpInTheWoodsOnASlope(TestContext ctx) {
 		field(ctx);

@@ -82,7 +82,8 @@ public final class DutyLife {
 				|| Duties.roll(p.profileId.getMostSignificantBits(), 0) < 0.25);
 		Duties.Duty duty = Duties.duty(new Duties.Inputs(world.getTimeOfDay(), child, adult, kept == null ? null : kept.kind, leader && hall != null,
 				guard && adult, wares != null && stall != null && p.soldDay != day, school != null, tavern != null,
-				builder && home.roads.busy(), roll, (p.personality.get(Axis.WARMTH) + 1f) / 2f));
+				builder && home.roads.busy(), roll, (p.personality.get(Axis.WARMTH) + 1f) / 2f,
+				akru.villagers.village.SocietyLife.festivalToday(data, p) != null));
 		p.dutyName = kept != null ? kept.name : null;
 		return perform(world, v, p, data, home, duty, keptAt);
 	}
@@ -108,8 +109,12 @@ public final class DutyLife {
 			case WATCH -> watch(world, home, p, world.getTimeOfDay());
 			case MARKET -> stall == null || wares == null ? null : at(stall.door());
 			case BUILD -> RoadLife.next(world, home);
+			case FESTIVAL -> gathering(world, home, p);
 			case NONE -> null;
 		};
+		if (duty == Duties.Duty.FESTIVAL && target != null && target.isWithinDistance(pos, 3)) {
+			celebrate(world, v, home, target);
+		}
 		// what they carry
 		if (duty == Duties.Duty.BUILD) {
 			hold(v, p, Items.IRON_SHOVEL);
@@ -161,6 +166,65 @@ public final class DutyLife {
 
 	private static BlockPos at(int[] c) {
 		return new BlockPos(c[0], c[1], c[2]);
+	}
+
+	/**
+	 * Where they stand at the festival: round the middle of the square (or the bell), each in their
+	 * own place in the ring, so the crowd gathers rather than piling up on one block.
+	 */
+	@Nullable
+	static BlockPos gathering(ServerWorld world, Village v, VillagerProfile p) {
+		Building square = v.building(BuildingKind.PLAZA);
+		int cx = square != null ? square.x + square.width / 2 : v.center.getX();
+		int cz = square != null ? square.z + square.depth / 2 : v.center.getZ();
+		long h = p.profileId.getLeastSignificantBits();
+		double angle = (Math.floorMod(h, 360)) * Math.PI / 180;
+		double r = 3 + Math.floorMod(h >> 9, 3);
+		int x = cx + (int) Math.round(Math.cos(angle) * r);
+		int z = cz + (int) Math.round(Math.sin(angle) * r);
+		if (!world.getChunkManager().isChunkLoaded(x >> 4, z >> 4)) {
+			return null;
+		}
+		return new BlockPos(x, world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+	}
+
+	/** Last firework let off over each village, by world time, so the show is steady rather than a barrage. */
+	private static final java.util.Map<Integer, Long> FIREWORKS = new java.util.HashMap<>();
+
+	/** At the festival: dancing (a hop), a tune, and once it's getting dark, fireworks over the square. */
+	static void celebrate(ServerWorld world, VillagerEntity v, Village home, BlockPos spot) {
+		net.minecraft.util.math.random.Random r = world.random;
+		if (r.nextInt(6) == 0 && v.isOnGround()) {
+			v.getJumpControl().setActive();
+		}
+		if (r.nextInt(5) == 0) {
+			world.spawnParticles(ParticleTypes.NOTE, v.getX(), v.getY() + v.getHeight() + 0.4, v.getZ(), 1, 0.2, 0.1, 0.2, r.nextDouble());
+			world.playSound(null, v.getBlockPos(), SoundEvents.BLOCK_NOTE_BLOCK_FLUTE.value(), SoundCategory.NEUTRAL, 0.5f,
+					(float) Math.pow(2, (r.nextInt(12) - 12) / 12.0));
+		}
+		long t = Math.floorMod(world.getTimeOfDay(), 24000L);
+		Long last = FIREWORKS.get(home.id);
+		if (t >= 11000 && t < Duties.FESTIVAL_END && (last == null || world.getTime() - last > 60) && r.nextInt(3) == 0) {
+			FIREWORKS.put(home.id, world.getTime());
+			firework(world, spot.getX() + r.nextInt(7) - 3 + 0.5, spot.getY() + 1, spot.getZ() + r.nextInt(7) - 3 + 0.5, r);
+		}
+	}
+
+	static void firework(ServerWorld world, double x, double y, double z, net.minecraft.util.math.random.Random r) {
+		ItemStack rocket = new ItemStack(Items.FIREWORK_ROCKET);
+		net.minecraft.nbt.NbtCompound fw = rocket.getOrCreateSubNbt("Fireworks");
+		fw.putByte("Flight", (byte) (1 + r.nextInt(2)));
+		net.minecraft.nbt.NbtList explosions = new net.minecraft.nbt.NbtList();
+		net.minecraft.nbt.NbtCompound e = new net.minecraft.nbt.NbtCompound();
+		e.putByte("Type", (byte) r.nextInt(5));
+		int[] palette = {0xFF5555, 0xFFAA00, 0xFFFF55, 0x55FF55, 0x55FFFF, 0x5555FF, 0xFF55FF, 0xFFFFFF};
+		e.putIntArray("Colors", new int[]{palette[r.nextInt(palette.length)], palette[r.nextInt(palette.length)]});
+		e.putIntArray("FadeColors", new int[]{palette[r.nextInt(palette.length)]});
+		e.putBoolean("Trail", r.nextBoolean());
+		e.putBoolean("Flicker", r.nextBoolean());
+		explosions.add(e);
+		fw.put("Explosions", explosions);
+		world.spawnEntity(new net.minecraft.entity.projectile.FireworkRocketEntity(world, x, y, z, rocket));
 	}
 
 	/** The watchtower's foot, or a round of the village's edge, moving on every hour or so. */

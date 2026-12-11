@@ -81,6 +81,33 @@ public final class SocialLogic {
 		r.addTrust(-4f);
 	}
 
+	/**
+	 * Chance (0..1) that an hour together ends with one of them making up after a falling-out: the
+	 * forgiving and the warm reach out, the grudge-holder hardly ever does, and a fresh wound is
+	 * harder to mend than an old one.
+	 *
+	 * @param daysSince days since they fell out
+	 */
+	public static float reconcileChance(Personality owner, Set<Trait> traits, float compatibility, int daysSince, float hours) {
+		if (daysSince < 1) {
+			return 0f;
+		}
+		float c = 0.02f + 0.04f * Math.max(0f, owner.get(Axis.WARMTH)) + 0.02f * Math.max(0f, compatibility) + 0.004f * Math.min(15, daysSince);
+		if (traits.contains(Trait.FORGIVING)) {
+			c *= 3f;
+		}
+		if (traits.contains(Trait.GRUDGE_HOLDER)) {
+			c *= 0.1f;
+		}
+		return Math.max(0f, Math.min(0.9f, c * hours));
+	}
+
+	/** Making up: warmth and trust come back, though not all the way. */
+	public static void reconcile(Relationship r) {
+		r.addAffinity(Math.max(12f, -r.affinity * 0.6f));
+		r.addTrust(6f);
+	}
+
 	/** Courting: extra warmth when they get on (both ways checked by the caller). */
 	public static void court(Relationship r, float compatibility, float hours) {
 		if (compatibility > -0.2f) {

@@ -20,7 +20,8 @@ public final class Duties {
 		WATCH("On the watch"),
 		MARKET("Taking goods to market"),
 		BUILD("Laying the road"),
-		TAVERN("At the tavern");
+		TAVERN("At the tavern"),
+		FESTIVAL("At the festival");
 
 		private final String displayName;
 
@@ -45,6 +46,9 @@ public final class Duties {
 	/** Evening at the tavern, until folk go to bed. */
 	public static final long EVENING_START = 10000;
 	public static final long EVENING_END = 12500;
+	/** On a festival day, folk gather in the square from midday until they go to bed. */
+	public static final long FESTIVAL_START = 6000;
+	public static final long FESTIVAL_END = 12500;
 	/** The leader keeps office hours in the morning. */
 	public static final long OFFICE_END = 6000;
 
@@ -61,9 +65,14 @@ public final class Duties {
 	 * @param roadWork road to be laid, and they're one of the builders
 	 * @param roll     0..1, fixed for the villager for the day, so plans don't flicker
 	 * @param sociable 0..1, how much they like company
+	 * @param festival today is one of the village's festivals
 	 */
 	public record Inputs(long time, boolean child, boolean adult, @Nullable Establishment.Kind keeps, boolean leader, boolean guard,
-			boolean trader, boolean school, boolean tavern, boolean roadWork, double roll, float sociable) {
+			boolean trader, boolean school, boolean tavern, boolean roadWork, double roll, float sociable, boolean festival) {
+		public Inputs(long time, boolean child, boolean adult, @Nullable Establishment.Kind keeps, boolean leader, boolean guard, boolean trader,
+				boolean school, boolean tavern, boolean roadWork, double roll, float sociable) {
+			this(time, child, adult, keeps, leader, guard, trader, school, tavern, roadWork, roll, sociable, false);
+		}
 	}
 
 	private Duties() {
@@ -73,6 +82,16 @@ public final class Duties {
 		long t = Math.floorMod(in.time(), 24000L);
 		boolean work = t >= WORK_START && t < WORK_END;
 		boolean evening = t >= EVENING_START && t < EVENING_END;
+		if (in.festival() && t >= FESTIVAL_START && t < FESTIVAL_END) {
+			// everyone to the square, but for the tavern keeper, who's never busier, and some of the watch
+			if (in.keeps() == Establishment.Kind.TAVERN) {
+				return Duty.KEEP;
+			}
+			if (in.guard() && in.roll() < 0.35) {
+				return Duty.WATCH;
+			}
+			return in.roll() < 0.9 || in.child() ? Duty.FESTIVAL : Duty.NONE;
+		}
 		if (in.child()) {
 			return in.school() && t >= SCHOOL_START && t < SCHOOL_END ? Duty.SCHOOL : Duty.NONE;
 		}
