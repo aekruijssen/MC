@@ -532,4 +532,74 @@ public class VillagersPlayerGameTests implements FabricGameTest {
 		}
 		ctx.complete();
 	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_player_press")
+	public void theNoticeBoardPrintsTheNewsTheChronicleAndTheRealmsNotes(TestContext ctx) {
+		WorldData data = WorldData.get(ctx.getWorld().getServer());
+		Village v = village(ctx, "Printholm", 2, new ArrayList<>());
+		Village other = village(ctx, "Farholm", 1, new ArrayList<>());
+		v.addChronicle("1 Spring, Year 1  A new house was finished.");
+		v.economy.treasury = 5;
+		FakePlayer alex = player(ctx);
+		java.util.function.Function<ItemStack, String> use = st -> {
+			alex.setStackInHand(net.minecraft.util.Hand.MAIN_HAND, st);
+			return akru.villagers.village.press.PressLife.use(data, v, alex);
+		};
+		// the news sheet, for a sheet of paper
+		check(use.apply(new ItemStack(Items.PAPER, 3)) != null, "printed the news");
+		check(alex.getMainHandStack().getCount() == 2, "for one sheet of paper");
+		ItemStack paper = findStack(alex, s -> s.hasNbt() && s.getNbt().getString("title").contains("Printholm"));
+		check(paper != null, "the village's paper");
+		check(paper.getNbt().getList("pages", 8).toString().contains("A new house was finished"), "with the news from home");
+		// the chronicle, for a book; the treaties, for a book and quill
+		check(use.apply(new ItemStack(Items.BOOK)) != null && findStack(alex, s -> s.isOf(Items.WRITTEN_BOOK)
+				&& s.getNbt().getString("title").equals("The Chronicle of Printholm")) != null, "the chronicle");
+		check(use.apply(new ItemStack(Items.WRITABLE_BOOK)) != null && findStack(alex, s -> s.isOf(Items.WRITTEN_BOOK)
+				&& s.getNbt().getString("title").startsWith("Treaties of")) != null, "the treaties");
+		check(use.apply(new ItemStack(Items.STICK)) == null, "nothing for a stick");
+		// no notes outside a realm
+		check(use.apply(new ItemStack(Items.EMERALD, 4)) == null, "no realm, no notes");
+		akru.villagers.world.Kingdom k = new akru.villagers.world.Kingdom();
+		k.id = 900 + v.id;
+		k.name = "Kingdom of Printholm";
+		k.capital = v.id;
+		k.members = new ArrayList<>(List.of(v.id));
+		k.coin = "Printholm crowns";
+		data.world.kingdoms.add(k);
+		try {
+			String said = use.apply(new ItemStack(Items.EMERALD, 4));
+			check(said != null && said.contains("4 Printholm crowns"), "changed for notes: " + said);
+			check(v.economy.treasury == 9, "the emeralds go to the treasury: " + v.economy.treasury);
+			ItemStack notes = findStack(alex, s -> s.getSubNbt(akru.villagers.village.press.PressLife.NOTE) != null);
+			check(notes != null && notes.getCount() == 4, "four notes");
+			ItemStack two = notes.copy();
+			two.setCount(2);
+			notes.decrement(2);
+			said = use.apply(two);
+			check(said != null && said.contains("Paid out 2"), "notes paid out: " + said);
+			check(count(alex, Items.EMERALD) == 2 && v.economy.treasury == 7, "two emeralds back");
+			// another village, outside the realm, won't take them
+			ItemStack rest = notes.copy();
+			alex.setStackInHand(net.minecraft.util.Hand.MAIN_HAND, rest);
+			said = akru.villagers.village.press.PressLife.use(data, other, alex);
+			check(said != null && said.contains("don't take"), "refused outside the realm: " + said);
+			// and when the realm's gone, they're worth nothing
+			data.world.kingdoms.remove(k);
+			said = use.apply(rest);
+			check(said != null && said.contains("no more"), "a fallen realm's notes: " + said);
+		} finally {
+			data.world.kingdoms.remove(k);
+		}
+		ctx.complete();
+	}
+
+	private static ItemStack findStack(FakePlayer p, java.util.function.Predicate<ItemStack> what) {
+		for (int i = 0; i < p.getInventory().size(); i++) {
+			ItemStack s = p.getInventory().getStack(i);
+			if (!s.isEmpty() && what.test(s)) {
+				return s;
+			}
+		}
+		return null;
+	}
 }

@@ -895,6 +895,15 @@ public final class VillageLife {
 		}
 		var state = player.getServerWorld().getBlockState(pos);
 		if (b.kind == BuildingKind.NOTICE_BOARD && !state.isAir()) {
+			if (!player.isSneaking()) {
+				// paper, a book or a book and quill in hand for the village's printing; emeralds or notes to change, in a realm
+				String printed = akru.villagers.village.press.PressLife.use(data, v, player);
+				if (printed != null) {
+					player.sendMessage(net.minecraft.text.Text.literal(v.name + ": ").formatted(net.minecraft.util.Formatting.GOLD)
+							.append(net.minecraft.text.Text.literal(printed).formatted(net.minecraft.util.Formatting.WHITE)), false);
+					return net.minecraft.util.ActionResult.SUCCESS;
+				}
+			}
 			if (player.isSneaking()) {
 				// sneak with goods to hand them in; with an empty hand, to take a letter waiting to be carried
 				var stack = player.getMainHandStack();

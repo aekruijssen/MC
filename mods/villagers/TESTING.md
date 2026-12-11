@@ -375,6 +375,15 @@ In-game (`VillagersVillageGameTests`, +2, 86 total):
 - a wheat field is tilled, sown, watered and fenced with a gate; the farmer goes to the ripe wheat, harvests it into their pockets with a hoe in hand, and sows it again;
 - a cow farm is stocked with its herd (and not overstocked), and the butcher milks the cows.
 
+### Phase 4, part 15: printing (Printing Press support)
+
+Unit:
+- `PressTest`: the news sheet has the paper's name and date, news from abroad, home lines without their dates, the realm and prices, or says it's a quiet week; it keeps to the first five items of news and the last six at home; the chronicle and the treaty record are paged books (signed agreements, lordship, memories); banknotes are named in the realm's coin.
+
+In-game (`VillagersPlayerGameTests`, +1, 90 total):
+- at the notice board, paper gets the village's news sheet with its home news (one sheet used), a book its chronicle, a book and quill its treaties, a stick nothing; emeralds get no notes outside a realm; in a realm they're changed for notes (into the treasury) and notes are paid out again; another village outside the realm won't take them, and a fallen realm's notes are worthless.
+- (changed) `aFarmerTakesBreadToMarketAndATeacherGoesToSchool` brings the teacher in after the school is built, so building it can't move them off the plot.
+
 ### Phase 4, part 14: ruins
 
 Unit:
