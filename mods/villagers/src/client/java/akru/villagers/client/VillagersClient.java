@@ -19,16 +19,35 @@ import org.lwjgl.glfw.GLFW;
 
 public final class VillagersClient implements ClientModInitializer {
 	private static KeyBinding inspectKey;
+	private static KeyBinding debugKey;
 
 	@Override
 	public void onInitializeClient() {
 		inspectKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
 				"key.villagers.inspect", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_I, "category.villagers"));
 
+		// unbound by default: it's for ops, and /villagers debug ui opens it too
+		debugKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+				"key.villagers.debug", InputUtil.Type.KEYSYM, InputUtil.UNKNOWN_KEY.getCode(), "category.villagers"));
+
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (inspectKey.wasPressed()) {
 				onInspectPressed(client);
 			}
+			while (debugKey.wasPressed()) {
+				if (client.currentScreen == null && ClientPlayNetworking.canSend(akru.villagers.net.DebugPanel.REQUEST)) {
+					ClientPlayNetworking.send(akru.villagers.net.DebugPanel.REQUEST, PacketByteBufs.create());
+				}
+			}
+		});
+
+		ClientPlayNetworking.registerGlobalReceiver(akru.villagers.net.DebugPanel.OPEN, (client, handler, buf, responseSender) -> {
+			NbtCompound catalog = buf.readNbt();
+			client.execute(() -> akru.villagers.client.screen.DebugScreen.open(client, catalog));
+		});
+		ClientPlayNetworking.registerGlobalReceiver(akru.villagers.net.DebugPanel.RESULT, (client, handler, buf, responseSender) -> {
+			NbtCompound result = buf.readNbt();
+			client.execute(() -> akru.villagers.client.screen.DebugScreen.result(client, result));
 		});
 
 		ClientPlayNetworking.registerGlobalReceiver(VillagersNetworking.OPEN_VIEW, (client, handler, buf, responseSender) -> {

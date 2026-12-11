@@ -80,6 +80,7 @@ public final class EditCommand {
 			return v;
 		};
 		return CommandManager.literal("edit").requires(src -> src.hasPermissionLevel(2))
+				.then(villager())
 				.then(edits(CommandManager.literal("here"), here))
 				.then(edits(CommandManager.argument("village", IntegerArgumentType.integer(1)), byId));
 	}
@@ -159,6 +160,59 @@ public final class EditCommand {
 				.executes(run(target, (ctx, d, v) -> List.of(VillageEdits.know(d.world, v.id, other(ctx, d, v).id, Views.date(d.calendar.now()))))));
 		root.then(CommandManager.literal("relation").then(other));
 		return root;
+	}
+
+	/** One villager edit: returns the lines to show the op. */
+	private interface VillagerEdit {
+		List<String> run(CommandContext<ServerCommandSource> ctx, akru.villagers.villager.VillagerProfile p);
+	}
+
+	/** /villagers edit villager &lt;profile id&gt; show | need &lt;need&gt; &lt;0-100&gt; | skill &lt;skill&gt; &lt;0-100&gt; | personality &lt;axis&gt; &lt;-100..100&gt; | name &lt;name&gt; */
+	private static LiteralArgumentBuilder<ServerCommandSource> villager() {
+		var who = CommandManager.argument("profile", StringArgumentType.word());
+		who.then(CommandManager.literal("show").executes(villagerRun((ctx, p) -> VillagerEdits.show(p))));
+		who.then(CommandManager.literal("need").then(CommandManager.argument("need", StringArgumentType.word())
+				.suggests(suggest(akru.villagers.villager.needs.Need.class))
+				.then(CommandManager.argument("level", FloatArgumentType.floatArg(0, 100)).executes(villagerRun((ctx, p) -> List.of(VillagerEdits.need(p,
+						parse(akru.villagers.villager.needs.Need.class, StringArgumentType.getString(ctx, "need")), FloatArgumentType.getFloat(ctx, "level"))))))));
+		who.then(CommandManager.literal("skill").then(CommandManager.argument("skill", StringArgumentType.word())
+				.suggests(suggest(akru.villagers.villager.skills.Skill.class))
+				.then(CommandManager.argument("level", FloatArgumentType.floatArg(0, 100)).executes(villagerRun((ctx, p) -> List.of(VillagerEdits.skill(p,
+						parse(akru.villagers.villager.skills.Skill.class, StringArgumentType.getString(ctx, "skill")), FloatArgumentType.getFloat(ctx, "level"))))))));
+		who.then(CommandManager.literal("personality").then(CommandManager.argument("axis", StringArgumentType.word())
+				.suggests(suggest(akru.villagers.villager.personality.Axis.class))
+				.then(CommandManager.argument("level", FloatArgumentType.floatArg(-100, 100)).executes(villagerRun((ctx, p) -> List.of(VillagerEdits.personality(p,
+						parse(akru.villagers.villager.personality.Axis.class, StringArgumentType.getString(ctx, "axis")), FloatArgumentType.getFloat(ctx, "level"))))))));
+		who.then(CommandManager.literal("name").then(CommandManager.argument("name", StringArgumentType.greedyString())
+				.executes(villagerRun((ctx, p) -> List.of(VillagerEdits.name(p, StringArgumentType.getString(ctx, "name")))))));
+		return CommandManager.literal("villager").then(who);
+	}
+
+	private static com.mojang.brigadier.Command<ServerCommandSource> villagerRun(VillagerEdit edit) {
+		return ctx -> {
+			WorldData data = WorldData.get(ctx.getSource().getServer());
+			try {
+				java.util.UUID id;
+				try {
+					id = java.util.UUID.fromString(StringArgumentType.getString(ctx, "profile"));
+				} catch (IllegalArgumentException e) {
+					throw new IllegalArgumentException("That isn't a villager's profile id.");
+				}
+				akru.villagers.villager.VillagerProfile p = data.profile(id);
+				if (p == null) {
+					throw new IllegalArgumentException("No villager with that profile id.");
+				}
+				List<String> lines = edit.run(ctx, p);
+				data.markDirty();
+				for (String line : lines) {
+					ctx.getSource().sendFeedback(() -> Text.literal(line), true);
+				}
+				return 1;
+			} catch (IllegalArgumentException e) {
+				ctx.getSource().sendError(Text.literal(e.getMessage()));
+				return 0;
+			}
+		};
 	}
 
 	private static akru.villagers.village.society.Society society(Village v) {
