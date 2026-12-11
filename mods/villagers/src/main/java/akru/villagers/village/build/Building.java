@@ -20,6 +20,9 @@ public final class Building {
 	/** Key of the establishment it houses (the tavern, the school), if any. */
 	@Nullable
 	public String establishment;
+	/** What a crop farm grows (see {@link Farms#CROPS}). */
+	@Nullable
+	public String crop;
 
 	/** True if the block position is part of this building (with a one-block margin for its roof and signs). */
 	public boolean contains(int bx, int by, int bz) {

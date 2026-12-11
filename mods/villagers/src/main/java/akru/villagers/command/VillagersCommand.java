@@ -196,7 +196,7 @@ public final class VillagersCommand {
 	/** Kinds a village normally has only one of. */
 	static boolean unique(akru.villagers.village.build.BuildingKind kind) {
 		return kind != akru.villagers.village.build.BuildingKind.HOUSE && kind != akru.villagers.village.build.BuildingKind.MARKET_STALL
-				&& kind != akru.villagers.village.build.BuildingKind.GARDEN;
+				&& kind != akru.villagers.village.build.BuildingKind.GARDEN && !akru.villagers.village.build.Farms.farm(kind);
 	}
 
 	private static int build(CommandContext<ServerCommandSource> ctx, akru.villagers.village.build.BuildingKind kind, boolean again)

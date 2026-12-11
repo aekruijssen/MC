@@ -898,6 +898,81 @@ public class VillagersVillageGameTests implements FabricGameTest {
 		ctx.complete();
 	}
 
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_cropfarm", tickLimit = 100)
+	public void aFieldIsSownAndTheFarmerHarvestsAndSowsAgain(TestContext ctx) {
+		field(ctx);
+		var world = ctx.getWorld();
+		WorldData data = WorldData.get(world.getServer());
+		List<VillagerProfile> people = new ArrayList<>();
+		Village v = village(ctx, 1, people, "minecraft:farmer");
+		SocietyLife.found(data, v);
+		v.center = ctx.getAbsolutePos(new BlockPos(9, 2, 9));
+		Building farm = VillageLife.build(world, data, v, BuildingKind.CROP_FARM, data.calendar.now(), 0, 4, null, "wheat");
+		check(farm != null, "room for a field");
+		check("wheat".equals(farm.crop), "sown with wheat");
+		int farmland = 0;
+		int wheat = 0;
+		int water = 0;
+		int gates = 0;
+		for (int x = farm.x; x < farm.x + farm.width; x++) {
+			for (int z = farm.z; z < farm.z + farm.depth; z++) {
+				farmland += world.getBlockState(new BlockPos(x, farm.y, z)).isOf(Blocks.FARMLAND) ? 1 : 0;
+				water += world.getBlockState(new BlockPos(x, farm.y, z)).isOf(Blocks.WATER) ? 1 : 0;
+				wheat += world.getBlockState(new BlockPos(x, farm.y + 1, z)).isOf(Blocks.WHEAT) ? 1 : 0;
+				gates += world.getBlockState(new BlockPos(x, farm.y + 1, z)).getBlock() instanceof net.minecraft.block.FenceGateBlock ? 1 : 0;
+			}
+		}
+		check(farmland >= 30 && wheat >= 30 && water >= 5 && gates == 1, "tilled, sown, watered and fenced: " + farmland + " " + wheat + " " + water + " " + gates);
+		// harvest time
+		for (int x = farm.x; x < farm.x + farm.width; x++) {
+			for (int z = farm.z; z < farm.z + farm.depth; z++) {
+				BlockPos p = new BlockPos(x, farm.y + 1, z);
+				if (world.getBlockState(p).isOf(Blocks.WHEAT)) {
+					world.setBlockState(p, ((net.minecraft.block.CropBlock) Blocks.WHEAT).withAge(7));
+				}
+			}
+		}
+		VillagerProfile farmer = people.get(0);
+		farmer.profession = "minecraft:farmer";
+		VillagerEntity e = (VillagerEntity) world.getEntity(farmer.entityUuid);
+		var to = akru.villagers.villager.DutyLife.perform(world, e, farmer, data, v, akru.villagers.villager.Duties.Duty.FARM, null);
+		check(to != null && world.getBlockState(to).isOf(Blocks.WHEAT), "off to the ripe wheat: " + to);
+		e.refreshPositionAndAngles(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, 0, 0);
+		akru.villagers.villager.DutyLife.perform(world, e, farmer, data, v, akru.villagers.villager.Duties.Duty.FARM, null);
+		check(e.getInventory().count(Items.WHEAT) > 0, "the harvest is in their pockets");
+		check(e.getMainHandStack().isOf(Items.IRON_HOE), "hoe in hand: " + e.getMainHandStack());
+		var crop = world.getBlockState(to);
+		check(crop.isOf(Blocks.WHEAT) && ((net.minecraft.block.CropBlock) Blocks.WHEAT).getAge(crop) == 0, "and sown again: " + crop);
+		ctx.complete();
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_cowfarm", tickLimit = 100)
+	public void aCowFarmIsStockedAndTheButcherMilksTheCows(TestContext ctx) {
+		field(ctx);
+		var world = ctx.getWorld();
+		WorldData data = WorldData.get(world.getServer());
+		List<VillagerProfile> people = new ArrayList<>();
+		Village v = village(ctx, 1, people, "minecraft:butcher");
+		SocietyLife.found(data, v);
+		v.center = ctx.getAbsolutePos(new BlockPos(9, 2, 9));
+		Building farm = VillageLife.build(world, data, v, BuildingKind.COW_FARM, data.calendar.now(), 0, 4);
+		check(farm != null, "room for a cow farm");
+		var box = new net.minecraft.util.math.Box(farm.x, farm.y - 1, farm.z, farm.x + farm.width, farm.y + 4, farm.z + farm.depth);
+		int cows = world.getEntitiesByClass(net.minecraft.entity.passive.CowEntity.class, box, c -> true).size();
+		check(cows == akru.villagers.village.build.Farms.herd(BuildingKind.COW_FARM), "the cows brought in: " + cows);
+		check(akru.villagers.village.FarmLife.stock(world, farm) == 0, "and no more while the herd's whole");
+		VillagerProfile butcher = people.get(0);
+		butcher.profession = "minecraft:butcher";
+		VillagerEntity e = (VillagerEntity) world.getEntity(butcher.entityUuid);
+		int[] mid = farm.centre();
+		e.refreshPositionAndAngles(mid[0] + 0.5, mid[1], mid[2] + 0.5, 0, 0);
+		for (int i = 0; i < 40 && e.getInventory().count(Items.MILK_BUCKET) == 0; i++) {
+			akru.villagers.villager.DutyLife.perform(world, e, butcher, data, v, akru.villagers.villager.Duties.Duty.FARM, null);
+		}
+		check(e.getInventory().count(Items.MILK_BUCKET) > 0, "milk in a bucket for the tavern");
+		ctx.complete();
+	}
+
 	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_woods", tickLimit = 100)
 	public void aHouseGoesUpInTheWoodsOnASlope(TestContext ctx) {
 		field(ctx);

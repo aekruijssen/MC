@@ -28,6 +28,9 @@ public final class Project {
 	/** Key of the establishment this is the building for, if any. */
 	@Nullable
 	public String establishment;
+	/** What a crop farm is to grow. */
+	@org.jetbrains.annotations.Nullable
+	public String crop;
 
 	public static final int MAX_FAILED_SITES = 3;
 
@@ -86,6 +89,29 @@ public final class Project {
 				p.needs.put(Good.WOOD, 6.0);
 				p.emeralds = 2;
 				p.workNeeded = 14;
+			}
+			case CROP_FARM, ORCHARD -> {
+				p.needs.put(Good.WOOD, 14.0);
+				p.needs.put(Good.TOOLS, 1.0);
+				p.emeralds = 1;
+				p.workNeeded = 8;
+			}
+			case BEE_FARM -> {
+				p.needs.put(Good.WOOD, 16.0);
+				p.emeralds = 2;
+				p.workNeeded = 6;
+			}
+			case COW_FARM, SHEEP_FARM, POULTRY_FARM -> {
+				p.needs.put(Good.WOOD, 24.0);
+				p.needs.put(Good.GRAIN, 10.0);
+				p.emeralds = 3;
+				p.workNeeded = 10;
+			}
+			case FISH_FARM -> {
+				p.needs.put(Good.WOOD, 14.0);
+				p.needs.put(Good.STONE, 8.0);
+				p.emeralds = 2;
+				p.workNeeded = 10;
 			}
 			case GARDEN -> {
 				p.needs.put(Good.STONE, 6.0);

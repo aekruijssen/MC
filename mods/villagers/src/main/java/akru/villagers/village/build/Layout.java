@@ -46,6 +46,8 @@ public final class Layout {
 		public final List<Building> buildings;
 		public final List<Anchor> anchors;
 		public final long seed;
+		/** Which look to build (a crop farm's crop, a square's centrepiece); -1 to choose by the seed. */
+		public int variant = -1;
 
 		public Context(int cx, int cz, List<Building> buildings, List<Anchor> anchors, long seed) {
 			this.cx = cx;
@@ -80,6 +82,7 @@ public final class Layout {
 			case STOREHOUSE -> Zone.FARM;
 			case WATCHTOWER -> Zone.EDGE;
 			case DOCK -> Zone.SHORE;
+			case CROP_FARM, ORCHARD, BEE_FARM, COW_FARM, SHEEP_FARM, POULTRY_FARM, FISH_FARM -> Zone.FARM;
 		};
 	}
 
@@ -169,6 +172,8 @@ public final class Layout {
 			case WORKSHOP, STOREHOUSE -> Math.max(24, radius - 2);
 			case WATCHTOWER -> Math.max(26, radius + 4);
 			case DOCK -> 32;
+			case BEE_FARM, ORCHARD -> Math.max(24, radius);
+			case CROP_FARM, COW_FARM, SHEEP_FARM, POULTRY_FARM, FISH_FARM -> Math.max(28, radius + 4);
 		};
 	}
 

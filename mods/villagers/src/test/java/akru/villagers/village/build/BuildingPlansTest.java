@@ -17,7 +17,7 @@ class BuildingPlansTest {
 			for (Blueprint.Block x : b.blocks) {
 				assertTrue(x.x() >= -1 && x.x() <= k.width(), k + " x " + x);
 				assertTrue(x.z() >= -1 && x.z() <= k.depth(), k + " z " + x);
-				assertTrue(x.y() >= 0, k + " y " + x);
+				assertTrue(x.y() >= (k == BuildingKind.FISH_FARM ? -1 : 0), k + " y " + x); // (only the fish pond is dug below the ground)
 				assertTrue(seen.add(x.x() + "," + x.y() + "," + x.z()), "one block per position: " + x);
 			}
 			assertTrue(b.height > 2);

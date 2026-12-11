@@ -20,7 +20,20 @@ public enum BuildingKind {
 	/** The village square: paving round a fountain, a tree or flower beds, with benches and lamps. */
 	PLAZA("Square", 11, 11),
 	/** A little hedged flower garden among the houses. */
-	GARDEN("Garden", 5, 5);
+	GARDEN("Garden", 5, 5),
+	/** A fenced field of one crop with a water channel (wheat, carrots, potatoes, beetroot, or sugar cane by water). */
+	CROP_FARM("Crop farm", 9, 9),
+	/** Fruit trees and berry bushes. */
+	ORCHARD("Orchard", 9, 9),
+	/** Beehives among flowers. */
+	BEE_FARM("Apiary", 7, 7),
+	/** A pen with a shelter, hay and a trough. */
+	COW_FARM("Cow farm", 9, 9),
+	SHEEP_FARM("Sheep farm", 9, 9),
+	/** A run with a coop. */
+	POULTRY_FARM("Poultry farm", 9, 7),
+	/** A fenced pond stocked with fish. */
+	FISH_FARM("Fish pond", 9, 9);
 
 	/** Rows of a dock that stand on land, at the end nearest the village. */
 	public static final int DOCK_LAND_ROWS = 2;

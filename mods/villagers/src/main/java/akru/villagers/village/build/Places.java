@@ -58,7 +58,7 @@ public final class Places {
 			case SHRINE -> Establishment.Kind.SHRINE;
 			case HEALER -> Establishment.Kind.HEALER;
 			case WORKSHOP -> Establishment.Kind.WORKSHOP;
-			case NOTICE_BOARD, HOUSE, PLAZA, GARDEN -> null;
+			case NOTICE_BOARD, HOUSE, PLAZA, GARDEN, CROP_FARM, ORCHARD, BEE_FARM, COW_FARM, SHEEP_FARM, POULTRY_FARM, FISH_FARM -> null;
 		};
 	}
 

@@ -23,6 +23,7 @@ public final class Duties {
 		TAVERN("At the tavern"),
 		FESTIVAL("At the festival"),
 		DELIVER("Taking produce to the stores"),
+		FARM("Working the farm"),
 		WATER("Fetching water from the well");
 
 		private final String displayName;
@@ -76,18 +77,24 @@ public final class Duties {
 	 * @param festival today is one of the village's festivals
 	 * @param deliver  they make food or goods for the stores, a storehouse stands, and they haven't taken today's in yet
 	 * @param water    a well stands and it's their turn to fetch water today
+	 * @param farm     a farm of their trade stands
 	 */
 	public record Inputs(long time, boolean child, boolean adult, @Nullable Establishment.Kind keeps, boolean leader, boolean guard,
 			boolean trader, boolean school, boolean tavern, boolean roadWork, double roll, float sociable, boolean festival, boolean deliver,
-			boolean water) {
+			boolean water, boolean farm) {
 		public Inputs(long time, boolean child, boolean adult, @Nullable Establishment.Kind keeps, boolean leader, boolean guard, boolean trader,
 				boolean school, boolean tavern, boolean roadWork, double roll, float sociable) {
-			this(time, child, adult, keeps, leader, guard, trader, school, tavern, roadWork, roll, sociable, false, false, false);
+			this(time, child, adult, keeps, leader, guard, trader, school, tavern, roadWork, roll, sociable, false, false, false, false);
 		}
 
 		public Inputs(long time, boolean child, boolean adult, @Nullable Establishment.Kind keeps, boolean leader, boolean guard, boolean trader,
 				boolean school, boolean tavern, boolean roadWork, double roll, float sociable, boolean festival) {
-			this(time, child, adult, keeps, leader, guard, trader, school, tavern, roadWork, roll, sociable, festival, false, false);
+			this(time, child, adult, keeps, leader, guard, trader, school, tavern, roadWork, roll, sociable, festival, false, false, false);
+		}
+
+		public Inputs(long time, boolean child, boolean adult, @Nullable Establishment.Kind keeps, boolean leader, boolean guard, boolean trader,
+				boolean school, boolean tavern, boolean roadWork, double roll, float sociable, boolean festival, boolean deliver, boolean water) {
+			this(time, child, adult, keeps, leader, guard, trader, school, tavern, roadWork, roll, sociable, festival, deliver, water, false);
 		}
 	}
 
@@ -134,6 +141,9 @@ public final class Duties {
 		}
 		if (in.adult() && in.trader() && t >= MARKET_START && t < MARKET_END && in.roll() < 0.45) {
 			return Duty.MARKET;
+		}
+		if (in.adult() && in.farm() && t >= WORK_START && t < DELIVER_START && in.roll() < 0.85) {
+			return Duty.FARM;
 		}
 		if (in.adult() && in.tavern() && evening && in.roll() < 0.15 + 0.5 * in.sociable()) {
 			return Duty.TAVERN;

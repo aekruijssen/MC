@@ -134,6 +134,8 @@ public final class VillagerProfile {
 	public transient long wateredDay = -1;
 	/** What they're carrying back from the stores for the tavern, by item id. */
 	public transient java.util.Map<String, Integer> basket = new java.util.LinkedHashMap<>();
+	/** Where they've already taken today's load (the stores, the tavern). */
+	public transient java.util.Set<akru.villagers.village.build.BuildingKind> delivered = java.util.EnumSet.noneOf(akru.villagers.village.build.BuildingKind.class);
 	public transient List<DecisionMaker.Option> lastOptions = List.of();
 	@Nullable
 	public transient UUID mentor;

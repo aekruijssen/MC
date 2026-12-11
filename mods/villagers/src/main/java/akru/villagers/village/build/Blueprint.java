@@ -18,6 +18,9 @@ public final class Blueprint {
 	public final BuildingKind kind;
 	public final List<Block> blocks = new ArrayList<>();
 	public int height;
+	/** What a crop farm grows (see {@link Farms#CROPS}), else null. */
+	@org.jetbrains.annotations.Nullable
+	public String crop;
 
 	private Blueprint(BuildingKind kind) {
 		this.kind = kind;
@@ -52,6 +55,12 @@ public final class Blueprint {
 			case WORKSHOP -> b.house(7, 6, 4, Furnish.WORKSHOP);
 			case PLAZA -> b.plaza(Math.floorMod(variant, PLAZA_VARIANTS));
 			case GARDEN -> b.garden();
+			case CROP_FARM -> b.cropFarm(Farms.CROPS.get(Math.floorMod(variant, Farms.CROPS.size())));
+			case ORCHARD -> b.orchard();
+			case BEE_FARM -> b.apiary();
+			case COW_FARM, SHEEP_FARM -> b.pen(kind.width(), kind.depth(), true);
+			case POULTRY_FARM -> b.pen(kind.width(), kind.depth(), false);
+			case FISH_FARM -> b.pond();
 		}
 		for (Block x : b.blocks) {
 			b.height = Math.max(b.height, x.y() + 1);
@@ -475,6 +484,177 @@ public final class Blueprint {
 				}
 			}
 		}
+	}
+
+	// ------------------------------------------------------------------ farms
+
+	/** A fence round the plot at ground level, with a gate in the middle of the front and lamps on the back corners. */
+	private void fence(int w, int d) {
+		for (int x = 0; x < w; x++) {
+			for (int z = 0; z < d; z++) {
+				if (x == 0 || z == 0 || x == w - 1 || z == d - 1) {
+					if (x == w / 2 && z == d - 1) {
+						put(x, 1, z, Part.GATE, "south");
+					} else {
+						put(x, 1, z, Part.FENCE);
+					}
+				}
+			}
+		}
+		put(0, 2, 0, Part.LIGHT);
+		put(w - 1, 2, 0, Part.LIGHT);
+		put(0, 2, d - 1, Part.LIGHT);
+		put(w - 1, 2, d - 1, Part.LIGHT);
+	}
+
+	/**
+	 * A field: tilled soil either side of a water channel down the middle, sown with one crop, a
+	 * path in from the gate and the composter in a corner; or for sugar cane, rows of cane along two
+	 * channels.
+	 */
+	private void cropFarm(String crop) {
+		this.crop = crop;
+		int w = BuildingKind.CROP_FARM.width();
+		int d = BuildingKind.CROP_FARM.depth();
+		boolean cane = crop.equals("sugar_cane");
+		for (int x = 0; x < w; x++) {
+			for (int z = 0; z < d; z++) {
+				boolean edge = x == 0 || z == 0 || x == w - 1 || z == d - 1;
+				if (edge) {
+					put(x, 0, z, Part.SOIL);
+				} else if (z == d - 2) {
+					put(x, 0, z, Part.PATH); // the headland, along the front
+				} else if (x == 1 && z == 1) {
+					put(x, 0, z, Part.SOIL);
+				} else if (cane ? x == 2 || x == 5 : x == w / 2) {
+					put(x, 0, z, Part.WATER);
+				} else {
+					put(x, 0, z, cane ? Part.SOIL : Part.FARMLAND);
+				}
+			}
+		}
+		for (int x = 1; x < w - 1; x++) {
+			for (int z = 1; z < d - 2; z++) {
+				if (x == 1 && z == 1) {
+					continue;
+				}
+				if (cane) {
+					if (x != 2 && x != 5 && x != w - 2) {
+						put(x, 1, z, Part.CANE);
+						put(x, 2, z, Part.CANE);
+					}
+				} else if (x != w / 2) {
+					put(x, 1, z, Part.CROP);
+				}
+			}
+		}
+		put(1, 1, 1, Part.COMPOSTER);
+		fence(w, d);
+	}
+
+	/** Four fruit trees, a row of berry bushes between them, and a path up the middle. */
+	private void orchard() {
+		int n = BuildingKind.ORCHARD.width();
+		int c = n / 2;
+		for (int x = 0; x < n; x++) {
+			for (int z = 0; z < n; z++) {
+				put(x, 0, z, x == c && z > 0 && z < n - 1 ? Part.PATH : Part.SOIL);
+			}
+		}
+		for (int[] t : new int[][]{{2, 2}, {n - 3, 2}, {2, n - 3}, {n - 3, n - 3}}) {
+			for (int y = 1; y <= 3; y++) {
+				put(t[0], y, t[1], Part.TRUNK);
+			}
+			for (int dx = -1; dx <= 1; dx++) {
+				for (int dz = -1; dz <= 1; dz++) {
+					if (dx != 0 || dz != 0) {
+						put(t[0] + dx, 3, t[1] + dz, Part.LEAVES);
+					}
+					put(t[0] + dx, 4, t[1] + dz, Part.LEAVES);
+				}
+			}
+			put(t[0], 5, t[1], Part.LEAVES);
+		}
+		for (int x = 1; x < n - 1; x++) {
+			if (x != c) {
+				put(x, 1, c, Part.BERRY_BUSH);
+			}
+		}
+		fence(n, n);
+	}
+
+	/** Three hives at the back, and flowers all round them for the bees. */
+	private void apiary() {
+		int n = BuildingKind.BEE_FARM.width();
+		int c = n / 2;
+		for (int x = 0; x < n; x++) {
+			for (int z = 0; z < n; z++) {
+				put(x, 0, z, x == c && z > 1 && z < n - 1 ? Part.PATH : Part.SOIL);
+			}
+		}
+		for (int x = 1; x < n - 1; x++) {
+			for (int z = 1; z < n - 1; z++) {
+				if (z == 1 && (x == 1 || x == c || x == n - 2)) {
+					put(x, 1, z, Part.BEEHIVE, "south");
+				} else if (!(x == c && z > 1)) {
+					put(x, 1, z, Part.FLOWER);
+				}
+			}
+		}
+		fence(n, n);
+	}
+
+	/**
+	 * A pen: grass, a roofed shelter along the back on posts with hay under it, a water trough, and a
+	 * path in from the gate. Poultry get a coop instead of the trough.
+	 */
+	private void pen(int w, int d, boolean trough) {
+		int c = w / 2;
+		for (int x = 0; x < w; x++) {
+			for (int z = 0; z < d; z++) {
+				put(x, 0, z, x == c && z >= d - 3 && z < d - 1 ? Part.PATH : Part.SOIL);
+			}
+		}
+		// the shelter: posts at the ends and a slab roof over the back two rows
+		for (int y = 1; y <= 2; y++) {
+			put(1, y, 2, Part.FENCE);
+			put(w - 2, y, 2, Part.FENCE);
+		}
+		for (int x = 1; x < w - 1; x++) {
+			for (int z = 1; z <= 2; z++) {
+				put(x, 3, z, Part.ROOF_SLAB);
+			}
+		}
+		put(2, 1, 1, Part.HAY);
+		put(3, 1, 1, Part.HAY);
+		put(2, 2, 1, Part.HAY);
+		if (trough) {
+			put(w - 3, 1, 1, Part.CAULDRON);
+			put(w - 4, 1, 1, Part.CAULDRON);
+		} else {
+			put(w - 3, 1, 1, Part.COMPOSTER);
+			put(w - 4, 1, 1, Part.BARREL, "south"); // the feed bin
+		}
+		fence(w, d);
+	}
+
+	/** A pond two deep, stocked with fish, with a grass bank, a path along the front and a fence round. */
+	private void pond() {
+		int n = BuildingKind.FISH_FARM.width();
+		for (int x = 0; x < n; x++) {
+			for (int z = 0; z < n; z++) {
+				boolean edge = x == 0 || z == 0 || x == n - 1 || z == n - 1;
+				if (edge) {
+					put(x, 0, z, Part.SOIL);
+				} else if (z == n - 2) {
+					put(x, 0, z, Part.PATH);
+				} else {
+					put(x, -1, z, Part.WATER);
+					put(x, 0, z, Part.WATER);
+				}
+			}
+		}
+		fence(n, n);
 	}
 
 	/** Barrels and the cook's smoker behind a bar, stools at it, and tables with benches. */

@@ -258,7 +258,7 @@ public final class Builder {
 			return null;
 		}
 		Palette pal = Palette.of(style);
-		int variant = (int) Math.floorMod(ctx.seed, (long) Blueprint.PLAZA_VARIANTS);
+		int variant = ctx.variant >= 0 ? ctx.variant : (int) Math.floorMod(ctx.seed, (long) Blueprint.PLAZA_VARIANTS);
 		Blueprint plan = Blueprint.of(kind, variant);
 		makeRoom(world, site, plan.height);
 		if (kind == BuildingKind.PLAZA) {
@@ -317,11 +317,12 @@ public final class Builder {
 			int[] rc = SiteFinder.rotate(b.x(), b.z(), site.facing(), planW, planD);
 			BlockPos p = new BlockPos(site.x() + rc[0], site.y() + b.y() - (kind == BuildingKind.NOTICE_BOARD ? 0 : 1), site.z() + rc[1]);
 			Direction dir = direction(SiteFinder.turn(b.facing(), site.facing()));
-			BlockState state = b.part() == Part.FLOWER ? flower(pal, p) : state(b.part(), pal, dir, arms);
+			BlockState state = b.part() == Part.FLOWER ? flower(pal, p) : b.part() == Part.CROP ? crop(plan.crop, p) : state(b.part(), pal, dir, arms);
 			if (state == null) {
 				continue;
 			}
-			world.setBlockState(p, state, Block.NOTIFY_ALL);
+			world.setBlockState(p, state, b.part() == Part.CROP || b.part() == Part.CANE || b.part() == Part.BERRY_BUSH ? Block.NOTIFY_LISTENERS
+					: Block.NOTIFY_ALL);
 			boolean outside = rc[0] < 0 || rc[1] < 0 || rc[0] >= site.width() || rc[1] >= site.depth();
 			if (outside && b.y() == 0 && b.part() == Part.STONE) {
 				// a chimney outside the walls stands on its own footing
@@ -368,6 +369,7 @@ public final class Builder {
 		building.facing = site.facing();
 		building.built = date;
 		building.name = name;
+		building.crop = plan.crop;
 		Villagers.LOGGER.info("Built a {} at {} {} {}", kind.displayName(), building.x, building.y, building.z);
 		return building;
 	}
@@ -585,7 +587,35 @@ public final class Builder {
 			case TABLE -> pal.fence().getDefaultState();
 			case SEAT -> pal.seat().getDefaultState().with(StairsBlock.FACING, dir);
 			case AIR -> Blocks.AIR.getDefaultState();
+			case FARMLAND -> Blocks.FARMLAND.getDefaultState().with(net.minecraft.block.FarmlandBlock.MOISTURE, 7);
+			case CROP -> Blocks.WHEAT.getDefaultState();
+			case CANE -> Blocks.SUGAR_CANE.getDefaultState();
+			case BERRY_BUSH -> Blocks.SWEET_BERRY_BUSH.getDefaultState().with(net.minecraft.block.SweetBerryBushBlock.AGE, 2);
+			case BEEHIVE -> Blocks.BEEHIVE.getDefaultState().with(net.minecraft.block.BeehiveBlock.FACING, dir);
+			case HAY -> Blocks.HAY_BLOCK.getDefaultState();
+			case GATE -> gate(pal).getDefaultState().with(net.minecraft.block.FenceGateBlock.FACING, dir);
+			case PATH -> Blocks.DIRT_PATH.getDefaultState();
 		};
+	}
+
+	/** The fence gate that goes with the village's fence. */
+	static Block gate(Palette pal) {
+		Identifier id = net.minecraft.registry.Registries.BLOCK.getId(pal.fence());
+		Block g = net.minecraft.registry.Registries.BLOCK.get(new Identifier(id.getNamespace(), id.getPath().replace("_fence", "_fence_gate")));
+		return g instanceof net.minecraft.block.FenceGateBlock ? g : Blocks.OAK_FENCE_GATE;
+	}
+
+	/** A crop at some stage of growth (a field sown a while ago, not all ripe at once). */
+	static BlockState crop(@Nullable String crop, BlockPos p) {
+		Block b = switch (crop == null ? "wheat" : crop) {
+			case "carrots" -> Blocks.CARROTS;
+			case "potatoes" -> Blocks.POTATOES;
+			case "beetroots" -> Blocks.BEETROOTS;
+			default -> Blocks.WHEAT;
+		};
+		net.minecraft.block.CropBlock c = (net.minecraft.block.CropBlock) b;
+		int age = (int) (Layout.noise(0, p.getX(), p.getZ(), 11) * (c.getMaxAge() + 1));
+		return c.withAge(Math.min(c.getMaxAge(), age));
 	}
 
 	private static BlockState facing(BlockState s, Direction dir) {

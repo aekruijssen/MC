@@ -86,7 +86,8 @@ public final class DutyLife {
 				akru.villagers.village.SocietyLife.festivalToday(data, p) != null,
 				adult && producer(prof) && home.building(BuildingKind.STOREHOUSE) != null && p.deliveredDay != day,
 				adult && home.building(BuildingKind.WELL) != null && p.wateredDay != day
-						&& Duties.roll(p.profileId.getMostSignificantBits() ^ 0x5bd1e995L, day) < 0.15));
+						&& Duties.roll(p.profileId.getMostSignificantBits() ^ 0x5bd1e995L, day) < 0.15,
+				adult && akru.villagers.village.FarmLife.farmFor(home, prof, v.getBlockPos()) != null));
 		p.dutyName = kept != null ? kept.name : null;
 		return perform(world, v, p, data, home, duty, keptAt);
 	}
@@ -117,6 +118,10 @@ public final class DutyLife {
 			case BUILD -> RoadLife.next(world, home);
 			case FESTIVAL -> gathering(world, home, p);
 			case DELIVER -> door(home.building(BuildingKind.STOREHOUSE));
+			case FARM -> {
+				Building farm = akru.villagers.village.FarmLife.farmFor(home, p.profession, v.getBlockPos());
+				yield farm == null ? null : akru.villagers.village.FarmLife.spot(world, farm);
+			}
 			case WATER -> door(home.building(BuildingKind.WELL));
 			case NONE -> null;
 		};
@@ -179,15 +184,51 @@ public final class DutyLife {
 			celebrate(world, v, home, target);
 		}
 		// what they carry
-		if (duty == Duties.Duty.DELIVER && target != null) {
+		if (duty == Duties.Duty.FARM && target != null) {
+			Building farm = akru.villagers.village.FarmLife.farmFor(home, p.profession, v.getBlockPos());
+			if (farm != null && target.isWithinDistance(v.getPos(), 2.5)) {
+				Item tool = akru.villagers.village.FarmLife.work(world, v, farm);
+				if (tool != null) {
+					hold(v, p, tool);
+				}
+				target = akru.villagers.village.FarmLife.spot(world, farm);
+				if (target.isWithinDistance(v.getPos(), 2.5)) {
+					return null; // stay and work here
+				}
+			}
+		} else if (duty == Duties.Duty.DELIVER) {
+			// the stores first, then anything a particular place needs (honey and milk to the tavern, cane to the library)
 			java.util.Map<String, Integer> load = load(v, p);
-			if (target.isWithinDistance(v.getPos(), 3)) {
-				akru.villagers.village.WorkLife.deliver(world, home, take(v, p, load));
+			java.util.Map<BuildingKind, java.util.Map<String, Integer>> rounds = rounds(home, load);
+			if (rounds.isEmpty()) {
 				p.deliveredDay = day;
 				drop(v, p);
 				target = null;
-			} else if (!load.isEmpty()) {
-				hold(v, p, Registries.ITEM.get(new Identifier(load.keySet().iterator().next())));
+			} else {
+				java.util.Map.Entry<BuildingKind, java.util.Map<String, Integer>> next = rounds.entrySet().iterator().next();
+				Building to = home.building(next.getKey());
+				target = door(to);
+				if (target != null && target.isWithinDistance(v.getPos(), 3)) {
+					java.util.Map<String, Integer> items = take(v, p, next.getValue());
+					if (next.getKey() == BuildingKind.STOREHOUSE) {
+						akru.villagers.village.WorkLife.deliver(world, home, items);
+					} else {
+						akru.villagers.village.WorkLife.put(akru.villagers.village.WorkLife.containers(world, to), items);
+						world.playSound(null, pos, SoundEvents.BLOCK_BARREL_CLOSE, SoundCategory.BLOCKS, 0.6f, 1f);
+					}
+					p.delivered.add(next.getKey());
+					rounds.remove(next.getKey());
+					if (rounds.isEmpty()) {
+						p.deliveredDay = day;
+						p.delivered.clear();
+						drop(v, p);
+						target = null;
+					} else {
+						target = door(home.building(rounds.keySet().iterator().next()));
+					}
+				} else {
+					hold(v, p, Registries.ITEM.get(new Identifier(next.getValue().keySet().iterator().next())));
+				}
 			}
 		} else if (duty == Duties.Duty.WATER && target != null) {
 			if (target.isWithinDistance(v.getPos(), 3)) {
@@ -324,6 +365,31 @@ public final class DutyLife {
 		return p.equals("farmer") || p.equals("fisherman") || p.equals("butcher") || p.equals("shepherd");
 	}
 
+	/**
+	 * Where a load goes, in order: the stores, then the tavern (honey, milk, eggs) and the library
+	 * (cane), each only if it stands; what a place doesn't stand for goes to the stores.
+	 */
+	public static java.util.Map<BuildingKind, java.util.Map<String, Integer>> rounds(Village home, java.util.Map<String, Integer> load) {
+		java.util.Map<BuildingKind, java.util.Map<String, Integer>> out = new java.util.LinkedHashMap<>();
+		boolean stores = home.building(BuildingKind.STOREHOUSE) != null;
+		for (java.util.Map.Entry<String, Integer> e : load.entrySet()) {
+			BuildingKind to = akru.villagers.village.build.Farms.destination(e.getKey());
+			if (to == null || home.building(to) == null) {
+				to = stores ? BuildingKind.STOREHOUSE : null;
+			}
+			if (to != null) {
+				out.computeIfAbsent(to, k -> new java.util.LinkedHashMap<>()).merge(e.getKey(), e.getValue(), Integer::sum);
+			}
+		}
+		// the stores first
+		java.util.Map<BuildingKind, java.util.Map<String, Integer>> ordered = new java.util.LinkedHashMap<>();
+		if (out.containsKey(BuildingKind.STOREHOUSE)) {
+			ordered.put(BuildingKind.STOREHOUSE, out.remove(BuildingKind.STOREHOUSE));
+		}
+		ordered.putAll(out);
+		return ordered;
+	}
+
 	/** Crops kept back for sowing: a farmer never takes the last of their seed potatoes to the stores. */
 	static final java.util.Map<String, Integer> SEED = java.util.Map.of("minecraft:potato", 12, "minecraft:carrot", 12, "minecraft:wheat_seeds", 16,
 			"minecraft:beetroot_seeds", 16);
@@ -335,28 +401,30 @@ public final class DutyLife {
 	static java.util.Map<String, Integer> load(VillagerEntity v, VillagerProfile p) {
 		java.util.Map<String, Integer> out = new java.util.LinkedHashMap<>();
 		String prof = p.profession.contains(":") ? p.profession.substring(p.profession.indexOf(':') + 1) : p.profession;
-		switch (prof) {
-			case "farmer" -> {
-				var inv = v.getInventory();
-				for (int i = 0; i < inv.size(); i++) {
-					ItemStack s = inv.getStack(i);
-					if (s.isEmpty()) {
-						continue;
-					}
-					String id = Registries.ITEM.getId(s.getItem()).toString();
-					if (id.equals("minecraft:wheat") || id.equals("minecraft:beetroot") || SEED.containsKey(id)) {
-						out.merge(id, s.getCount(), Integer::sum);
-					}
-				}
-				SEED.forEach((k, keep) -> out.computeIfPresent(k, (key, n) -> n - keep > 0 ? n - keep : null));
-				if (out.isEmpty()) {
-					out.put("minecraft:wheat", 6); // what the fields gave that the farmer didn't carry in their pockets
-				}
+		// what's in their pockets from the fields and the farm
+		var inv = v.getInventory();
+		for (int i = 0; i < inv.size(); i++) {
+			ItemStack s = inv.getStack(i);
+			if (s.isEmpty() || s.hasNbt()) {
+				continue;
 			}
-			case "fisherman" -> out.put("minecraft:cod", 4);
-			case "butcher" -> out.put("minecraft:beef", 3);
-			case "shepherd" -> out.put("minecraft:white_wool", 4);
-			default -> {
+			String id = Registries.ITEM.getId(s.getItem()).toString();
+			if (akru.villagers.village.economy.Good.ofItem(id) != null || akru.villagers.village.build.Farms.destination(id) != null) {
+				out.merge(id, s.getCount(), Integer::sum);
+			}
+		}
+		if (prof.equals("farmer")) {
+			SEED.forEach((k, keep) -> out.computeIfPresent(k, (key, n) -> n - keep > 0 ? n - keep : null));
+		}
+		if (out.isEmpty() && p.delivered.isEmpty()) {
+			// a token of the day's work, for those whose pockets are empty (the economy counts the rest)
+			switch (prof) {
+				case "farmer" -> out.put("minecraft:wheat", 6);
+				case "fisherman" -> out.put("minecraft:cod", 4);
+				case "butcher" -> out.put("minecraft:beef", 3);
+				case "shepherd" -> out.put("minecraft:white_wool", 4);
+				default -> {
+				}
 			}
 		}
 		return out;

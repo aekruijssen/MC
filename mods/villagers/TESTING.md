@@ -364,3 +364,14 @@ In-game (`VillagersVillageGameTests`, +3, 84 total):
 - the tavern keeper fetches from the stores, carries it back, cooks, and a guest is served supper from the pantry;
 - (extended) the teacher stands at the front by the lectern, and a child sits at a desk and gets up after lessons, leaving no seat behind.
 
+### Phase 4, part 11: farms
+
+Unit:
+- `FarmsTest`: a village builds the farm it's short of (wheat for bread, cane for the library's paper but only with a library, a cow farm for meat, bees for the tavern's honey, a fish pond only by water); farms in proportion to the village, and a different crop from the field it has; each farm's trade, where honey, milk and cane go, every farm out with the farms and yielding something; farms fenced with one gate, farmland in reach of water, cane right by it, the pond two deep, three hives.
+- `DeliveryRoundsTest`: the stores first, then the tavern's honey and milk; with no tavern the honey goes to the stores; the library takes its cane.
+- `BuildingPlansTest`: (adjusted) only the fish pond is dug below the ground.
+
+In-game (`VillagersVillageGameTests`, +2, 86 total):
+- a wheat field is tilled, sown, watered and fenced with a gate; the farmer goes to the ripe wheat, harvests it into their pockets with a hoe in hand, and sows it again;
+- a cow farm is stocked with its herd (and not overstocked), and the butcher milks the cows.
+

@@ -162,6 +162,14 @@ public final class VillageLife {
 				if (tavernHere != null) {
 					WorkLife.toHand(world, tavernHere);
 				}
+				for (Building farm : v.buildings) {
+					if (akru.villagers.village.build.Farms.farm(farm.kind)) {
+						if (config.villageEconomy && v.economy != null && !members.isEmpty()) {
+							akru.villagers.village.build.Farms.yield(farm.kind, farm.crop).forEach(v.economy::add);
+						}
+						FarmLife.stock(world, farm);
+					}
+				}
 				Random random = new Random(v.id * 1_000_003L + dayIndex(now));
 				if (config.migration && !members.isEmpty()) {
 					migrate(world, data, v, members, now, random);
@@ -551,6 +559,17 @@ public final class VillageLife {
 			if (choice == null && members.size() >= 4 && v.building(BuildingKind.PLAZA) == null && v.economy.foodDays() >= 5) {
 				choice = java.util.Map.entry(BuildingKind.PLAZA, "to give the village a heart");
 			}
+			if (choice == null) {
+				// a farm, if the village is short of what one would give it
+				akru.villagers.village.build.Farms.Plan farm = farmWanted(data, v, members.size());
+				if (farm != null) {
+					v.project = akru.villagers.village.build.Project.of(farm.kind(), farm.why(), today);
+					v.project.crop = farm.crop();
+					v.addChronicle(today + "  The village set out to build " + (farm.kind() == BuildingKind.ORCHARD ? "an " : "a ")
+							+ farm.kind().displayName().toLowerCase() + ", " + farm.why() + ".");
+					return;
+				}
+			}
 			long gardens = v.buildings.stream().filter(b -> b.kind == BuildingKind.GARDEN).count();
 			if (choice != null) {
 				v.project = akru.villagers.village.build.Project.of(choice.getKey(), choice.getValue(), today);
@@ -585,7 +604,7 @@ public final class VillageLife {
 		}
 		Building b = p.kind == BuildingKind.DOCK ? build(world, data, v, p.kind, now)
 				: build(world, data, v, p.kind, now, akru.villagers.village.build.SiteFinder.MIN_DISTANCE, akru.villagers.village.build.SiteFinder.MAX_DISTANCE
-						+ 8 * p.failedSites, p.establishment);
+						+ 8 * p.failedSites, p.establishment, p.crop);
 		if (b != null) {
 			v.project = null;
 			return;
@@ -596,6 +615,27 @@ public final class VillageLife {
 			v.project = null;
 			v.addChronicle(today + "  The " + p.kind.displayName().toLowerCase() + " was given up: there was no free land for it.");
 		}
+	}
+
+	/** The farm the village is short of, if any. */
+	@Nullable
+	static akru.villagers.village.build.Farms.Plan farmWanted(WorldData data, Village v, int people) {
+		java.util.Map<BuildingKind, Integer> have = new java.util.EnumMap<>(BuildingKind.class);
+		List<String> crops = new ArrayList<>();
+		for (Building b : v.buildings) {
+			if (akru.villagers.village.build.Farms.farm(b.kind)) {
+				have.merge(b.kind, 1, Integer::sum);
+				if (b.crop != null) {
+					crops.add(b.crop);
+				}
+			}
+		}
+		java.util.Map<akru.villagers.village.economy.Good, Double> days = new java.util.EnumMap<>(akru.villagers.village.economy.Good.class);
+		for (akru.villagers.village.economy.Good g : akru.villagers.village.economy.Good.values()) {
+			days.put(g, v.economy.daysOf(g));
+		}
+		return akru.villagers.village.build.Farms.wanted(people, have, crops, days, v.building(BuildingKind.TAVERN) != null,
+				v.building(BuildingKind.LIBRARY) != null, shore(data, v));
 	}
 
 	/** The village is on the coast or a river, so it could have a dock. */
@@ -637,6 +677,13 @@ public final class VillageLife {
 	@Nullable
 	public static Building build(ServerWorld world, WorldData data, Village v, BuildingKind kind, CalendarInstant now, int minDistance, int maxDistance,
 			@Nullable String establishment) {
+		return build(world, data, v, kind, now, minDistance, maxDistance, establishment, null);
+	}
+
+	/** As above; a crop farm sown with {@code crop} (see {@link akru.villagers.village.build.Farms#CROPS}). */
+	@Nullable
+	public static Building build(ServerWorld world, WorldData data, Village v, BuildingKind kind, CalendarInstant now, int minDistance, int maxDistance,
+			@Nullable String establishment, @Nullable String crop) {
 		String today = SocietyLife.date(now);
 		if (v.heraldry == null) {
 			v.heraldry = arms(v, world.getServer().getOverworld().getSeed());
@@ -658,6 +705,9 @@ public final class VillageLife {
 		String name = home != null ? home.name : ek != null ? akru.villagers.village.build.Places.name(kind, v.name)
 				: kind == BuildingKind.PLAZA ? v.name + " Square" : null;
 		akru.villagers.village.build.Layout.Context ctx = layout(world, v);
+		if (crop != null && akru.villagers.village.build.Farms.CROPS.contains(crop)) {
+			ctx.variant = akru.villagers.village.build.Farms.CROPS.indexOf(crop);
+		}
 		int reachBefore = ctx.radius();
 		Building b = Builder.build(world, ctx, kind, style, signs, v.heraldry, today, minDistance, maxDistance, name);
 		if (b == null) {
@@ -679,6 +729,13 @@ public final class VillageLife {
 			case DOCK -> "A dock was built out over the water, for the boats and the catch.";
 			case PLAZA -> "The villagers paved a square in the middle of " + v.name + ".";
 			case GARDEN -> "A flower garden was planted among the houses.";
+			case CROP_FARM -> "A new field was fenced and sown with " + akru.villagers.village.build.Farms.cropName(b.crop) + ".";
+			case ORCHARD -> "An orchard of fruit trees and berry bushes was planted.";
+			case BEE_FARM -> "Hives were set out among the flowers: the village keeps bees now.";
+			case COW_FARM -> "A cow farm was fenced, and cows brought in.";
+			case SHEEP_FARM -> "A sheep farm was fenced, and a flock brought in.";
+			case POULTRY_FARM -> "A coop and run went up for the hens.";
+			case FISH_FARM -> "A fish pond was dug and stocked.";
 			default -> name + " opened its doors.";
 		};
 		v.addChronicle(today + "  " + line);
@@ -709,6 +766,9 @@ public final class VillageLife {
 		}
 		if (kind == BuildingKind.TAVERN) {
 			WorkLife.toHand(world, b);
+		}
+		if (akru.villagers.village.build.Farms.farm(kind)) {
+			FarmLife.stock(world, b); // the animals brought in
 		}
 		if (VillagersConfig.get().roads) {
 			RoadLife.plan(world, data, v); // a lane to the new door, straight away
