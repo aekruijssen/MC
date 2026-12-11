@@ -100,6 +100,8 @@ public final class VillagersConfig {
 	public double disasterRate = 1.0;
 	/** Villagers keep routines by who they are: lessons, office hours, the watch, market, the tavern, and laying roads. */
 	public boolean routines = true;
+	/** Villagers speak their minds in bubbles over their heads, greet players, and talk among themselves. */
+	public boolean chatter = true;
 	/** Villages lay roads: paths to their buildings, and trails with lamps and signposts toward villages they know by land. */
 	public boolean roads = true;
 	/** Peddlers, caravans and boats come and go on the ways between villages while players are about. */

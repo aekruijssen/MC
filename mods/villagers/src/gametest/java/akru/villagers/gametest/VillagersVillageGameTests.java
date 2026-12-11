@@ -707,6 +707,38 @@ public class VillagersVillageGameTests implements FabricGameTest {
 		ctx.complete();
 	}
 
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_chatter", tickLimit = 260)
+	public void villagersSpeakInBubblesAndAnswerEachOther(TestContext ctx) {
+		plot(ctx);
+		WorldData data = WorldData.get(ctx.getWorld().getServer());
+		List<VillagerProfile> people = new ArrayList<>();
+		Village v = village(ctx, 2, people);
+		SocietyLife.found(data, v);
+		var world = ctx.getWorld();
+		List<net.minecraft.entity.passive.VillagerEntity> them = new ArrayList<>();
+		for (VillagerProfile p : people) {
+			them.add((net.minecraft.entity.passive.VillagerEntity) world.getEntity(p.entityUuid));
+		}
+		var a = them.get(0);
+		var b = them.get(1);
+		b.refreshPositionAndAngles(a.getX() + 1.5, a.getY(), a.getZ(), 0, 0);
+		akru.villagers.villager.ChatterLife.converse(world, a, b,
+				akru.villagers.villager.Chatter.Line.of(akru.villagers.villager.Chatter.Topic.WEATHER, "What a fine day.", 1));
+		check(a.getPassengerList().stream().anyMatch(e -> !e.isRemoved() && e instanceof net.minecraft.entity.decoration.DisplayEntity.TextDisplayEntity
+				&& e.getCommandTags().contains(akru.villagers.villager.ChatterLife.TAG)), "the words show over their head");
+		float before = people.get(1).relationships.getOrCreate(people.get(0).profileId, people.get(0).displayName()).familiarity;
+		ctx.runAtTick(90, () -> {
+			check(b.getPassengerList().stream().anyMatch(e -> !e.isRemoved()), "and the other answers");
+			check(people.get(1).relationships.get(people.get(0).profileId).familiarity > before, "a chat makes them better acquainted");
+		});
+		ctx.runAtTick(250, () -> {
+			check(a.getPassengerList().isEmpty() && b.getPassengerList().isEmpty(), "the bubbles go once they're said");
+			check(world.getEntitiesByClass(net.minecraft.entity.decoration.DisplayEntity.TextDisplayEntity.class, a.getBoundingBox().expand(8),
+					e -> e.getCommandTags().contains(akru.villagers.villager.ChatterLife.TAG)).isEmpty(), "and leave nothing behind");
+			ctx.complete();
+		});
+	}
+
 	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_woods", tickLimit = 100)
 	public void aHouseGoesUpInTheWoodsOnASlope(TestContext ctx) {
 		field(ctx);

@@ -42,6 +42,7 @@ public final class VillagersMain implements ModInitializer {
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> HistoryRecorder.setServer(null));
 
 		ServerEntityEvents.ENTITY_LOAD.register(VillagerTracker::onEntityLoad);
+		ServerEntityEvents.ENTITY_LOAD.register(akru.villagers.villager.ChatterLife::onEntityLoad);
 		net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, be) -> {
 			if (world instanceof net.minecraft.server.world.ServerWorld sw) {
 				try {
@@ -90,6 +91,7 @@ public final class VillagersMain implements ModInitializer {
 		VillagerTracker.tick(server);
 		akru.villagers.world.TrafficLife.tick(server);
 		akru.villagers.village.RoadLife.tick(server);
+		akru.villagers.villager.ChatterLife.tick(server);
 		if (server.getTicks() % 200 == 0) {
 			akru.villagers.village.SocietyLife.ensureAll(data);
 			akru.villagers.village.VillageLife.ensureAll(server, data);

@@ -327,3 +327,18 @@ Manual checks with the test states (load each with `spawn` in open land, conflic
 Not yet covered: the Serene Seasons bridge (needs Serene Seasons in the test environment), the
 client screens (manual check: press **I** in game, right-click a notice board, `/villagers world`), and building in a
 real generated village (manual check: visit a village for a few days, or `/villagers village build`).
+
+### Phase 4, part 8: villagers speak their minds
+
+Unit (`ChatterTest`, 7):
+- a hungry villager mostly talks about food, a fed one never complains of it;
+- they talk about what happened to them (a raid, a death in the family, by name);
+- views on other villages: news of a new one and which way it lies; what they made of a leader they saw for themselves; envy of a port; hearsay about other faiths is vague;
+- children don't talk politics; a grown-up who can't stand the mayor says so;
+- a listener agrees, disagrees calmly, rows if hot-tempered, or makes small talk;
+- greetings are said and done the village's way (gesture and words parsed from the culture);
+- they say where they're off to (the tavern, bed, market), but not for pottering about.
+
+In-game (`VillagersVillageGameTests`, +1, 80 total):
+- one villager says something in a bubble over their head, the other answers, they're better acquainted for it, and the bubbles go once said, leaving nothing behind.
+

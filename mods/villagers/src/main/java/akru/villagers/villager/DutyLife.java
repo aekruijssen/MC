@@ -91,6 +91,7 @@ public final class DutyLife {
 	@Nullable
 	public static BlockPos perform(ServerWorld world, VillagerEntity v, VillagerProfile p, WorldData data, Village home, Duties.Duty duty,
 			@Nullable Building keptAt) {
+		ChatterLife.onDuty(world, v, p, p.duty, duty, Duties.wares(p.profession));
 		p.duty = duty;
 		long day = VillageLife.dayIndex(data.calendar.now());
 		Building hall = home.building(BuildingKind.TOWN_HALL);
