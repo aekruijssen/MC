@@ -38,6 +38,7 @@ import java.util.List;
  * /villagers world                open the world screen (regions, routes, relations, news)
  * /villagers date                 today's date and season
  * /villagers village build|banner|survey   (ops) civic buildings, the village banner, re-survey the land
+ * /villagers edit here|<id> ...  (ops) change a village's stores, treasury, policies, values, project, name and relations
  * /villagers debug ...            (ops) scan, advance calendar, show recent events; raid|caravan|war|peace <id> with the village you're in
  */
 public final class VillagersCommand {
@@ -70,6 +71,7 @@ public final class VillagersCommand {
 					return 1;
 				}))
 				.then(StateCommand.build())
+				.then(EditCommand.build())
 				.then(CommandManager.literal("date").executes(VillagersCommand::date))
 				.then(CommandManager.literal("debug")
 						.requires(src -> src.hasPermissionLevel(2))
