@@ -374,6 +374,81 @@ public final class Builder {
 		return building;
 	}
 
+	/** Parts a repair leaves alone: what grows, what's written on, and what's open on purpose. */
+	static boolean unrepaired(Part p) {
+		return switch (p) {
+			case AIR, CROP, CANE, BERRY_BUSH, FLOWER, SIGN, NAME_SIGN, BANNER, WATER, CHIMNEY_TOP, LEAVES, SOIL, FARMLAND, PATH -> true;
+			default -> false;
+		};
+	}
+
+	/** The building's plan as it was built (a crop farm with its crop). */
+	static Blueprint planOf(Building b) {
+		int variant = b.crop == null ? 0 : Math.max(0, Farms.CROPS.indexOf(b.crop));
+		return Blueprint.of(b.kind, variant);
+	}
+
+	/** Where a block of the plan is in the world, for a building as placed. */
+	static BlockPos at(Building b, Blueprint.Block k) {
+		int[] rc = SiteFinder.rotate(k.x(), k.z(), b.facing, b.kind.width(), b.kind.depth());
+		return new BlockPos(b.x + rc[0], b.y + k.y(), b.z + rc[1]);
+	}
+
+	/** How many of the building's blocks are gone (broken, burnt, fallen), not counting what grows or what's written on. */
+	public static int missing(ServerWorld world, Building b) {
+		if (b.kind == BuildingKind.PLAZA) {
+			return 0; // paving follows the ground; nothing to mend
+		}
+		int n = 0;
+		for (Blueprint.Block k : planOf(b).blocks) {
+			if (unrepaired(k.part())) {
+				continue;
+			}
+			BlockPos p = at(b, k);
+			if (!world.isChunkLoaded(p.getX() >> 4, p.getZ() >> 4)) {
+				return 0;
+			}
+			BlockState s = world.getBlockState(p);
+			n += s.isAir() || (s.isReplaceable() && s.getFluidState().isEmpty()) ? 1 : 0;
+		}
+		return n;
+	}
+
+	/**
+	 * Mends a building: puts back up to {@code max} of its blocks that are gone, only where there's
+	 * nothing now (never over what someone's put there). Returns how many were put back.
+	 */
+	public static int repair(ServerWorld world, Building b, String style, @Nullable Heraldry arms, int max) {
+		if (b.kind == BuildingKind.PLAZA || max <= 0) {
+			return 0;
+		}
+		Palette pal = Palette.of(style);
+		int n = 0;
+		// from the ground up, so walls go back before roofs
+		List<Blueprint.Block> blocks = new java.util.ArrayList<>(planOf(b).blocks);
+		blocks.sort(java.util.Comparator.comparingInt(Blueprint.Block::y));
+		for (Blueprint.Block k : blocks) {
+			if (n >= max) {
+				break;
+			}
+			if (unrepaired(k.part())) {
+				continue;
+			}
+			BlockPos p = at(b, k);
+			BlockState s = world.getBlockState(p);
+			if (!(s.isAir() || (s.isReplaceable() && s.getFluidState().isEmpty()))) {
+				continue;
+			}
+			BlockState want = state(k.part(), pal, direction(SiteFinder.turn(k.facing(), b.facing)), arms);
+			if (want == null || want.isAir()) {
+				continue;
+			}
+			world.setBlockState(p, want, Block.NOTIFY_LISTENERS);
+			n++;
+		}
+		return n;
+	}
+
 	/**
 	 * Lays a square: paving on each column's own ground (so it follows a gentle slope) wherever the
 	 * ground is open or path, round anything already standing; the middle is levelled for the

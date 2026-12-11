@@ -179,4 +179,47 @@ public class VillagersRuinGameTests implements FabricGameTest {
 		});
 		ctx.complete();
 	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_ruin_mend", tickLimit = 100)
+	public void aLivingVillageMendsWhatsBroken(TestContext ctx) {
+		restoring(ctx, 20, () -> {
+			ServerWorld world = ctx.getWorld();
+			WorldData data = WorldData.get(world.getServer());
+			Village v = village(ctx, "Mendham");
+			SocietyLife.found(data, v);
+			var now = data.calendar.now();
+			Building house = VillageLife.build(world, data, v, BuildingKind.HOUSE, now, 0, 10);
+			check(house != null, "a house");
+			check(akru.villagers.village.build.Builder.missing(world, house) == 0, "whole when built");
+			// a player knocks out a wall and the door, and leaves a block of their own in the gap
+			int broken = 0;
+			BlockPos mine = null;
+			for (BlockPos p : BlockPos.iterate(house.x, house.y + 1, house.z, house.x + house.width - 1, house.y + 2, house.z)) {
+				if (!world.getBlockState(p).isAir()) {
+					world.setBlockState(p, Blocks.AIR.getDefaultState());
+					broken++;
+					if (mine == null) {
+						mine = p.toImmutable();
+					}
+				}
+			}
+			world.setBlockState(mine, Blocks.GOLD_BLOCK.getDefaultState());
+			int missing = akru.villagers.village.build.Builder.missing(world, house);
+			check(missing >= broken - 1 && missing > 3, "the gap is noticed: " + missing + " of " + broken);
+			v.economy = new akru.villagers.village.economy.Economy();
+			v.economy.add(akru.villagers.village.economy.Good.WOOD, 100);
+			int done = VillageLife.mend(world, v, 4, now);
+			check(done == missing, "mended: " + done + " of " + missing);
+			check(akru.villagers.village.build.Builder.missing(world, house) == 0, "whole again");
+			check(world.getBlockState(mine).isOf(Blocks.GOLD_BLOCK), "and the player's block is left where it is");
+			check(v.economy.stock(akru.villagers.village.economy.Good.WOOD) < 100, "paid for in wood");
+			// with no wood, nothing's mended
+			world.setBlockState(new BlockPos(house.x + 1, house.y + 1, house.z), Blocks.AIR.getDefaultState());
+			world.setBlockState(new BlockPos(house.x + 2, house.y + 1, house.z), Blocks.AIR.getDefaultState());
+			world.setBlockState(new BlockPos(house.x + 3, house.y + 2, house.z), Blocks.AIR.getDefaultState());
+			v.economy.stock.clear();
+			check(VillageLife.mend(world, v, 4, now) == 0, "no wood, no mending");
+		});
+		ctx.complete();
+	}
 }

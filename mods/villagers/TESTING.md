@@ -375,6 +375,14 @@ In-game (`VillagersVillageGameTests`, +2, 86 total):
 - a wheat field is tilled, sown, watered and fenced with a gate; the farmer goes to the ripe wheat, harvests it into their pockets with a hoe in hand, and sows it again;
 - a cow farm is stocked with its herd (and not overstocked), and the butcher milks the cows.
 
+### Phase 4, part 16: mending, and the healer's herbs
+
+Unit:
+- `DeliveryRoundsTest`: the healer takes herbs and wax (the stores, with no healer).
+
+In-game (`VillagersRuinGameTests`, +1, 91 total):
+- a house is whole when built; a gap knocked in its front is noticed, mended in a day (paid for in wood) while a player's own block in the gap is left alone; with no wood, nothing's mended.
+
 ### Phase 4, part 15: printing (Printing Press support)
 
 Unit:

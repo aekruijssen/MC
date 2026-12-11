@@ -42,4 +42,13 @@ class DeliveryRoundsTest {
 		assertEquals(List.of(BuildingKind.LIBRARY), List.copyOf(DutyLife.rounds(with(BuildingKind.LIBRARY), Map.of("minecraft:sugar_cane", 3)).keySet()),
 				"but the library takes its cane");
 	}
+
+	@Test
+	void theHealerTakesHerbsAndWax() {
+		var rounds = DutyLife.rounds(with(BuildingKind.STOREHOUSE, BuildingKind.HEALER), Map.of("minecraft:honeycomb", 1, "minecraft:fern", 3));
+		assertEquals(List.of(BuildingKind.HEALER), List.copyOf(rounds.keySet()));
+		assertEquals(Map.of("minecraft:honeycomb", 1, "minecraft:fern", 3), rounds.get(BuildingKind.HEALER));
+		assertEquals(List.of(BuildingKind.STOREHOUSE), List.copyOf(DutyLife.rounds(with(BuildingKind.STOREHOUSE), Map.of("minecraft:fern", 3)).keySet()),
+				"with no healer, the stores");
+	}
 }

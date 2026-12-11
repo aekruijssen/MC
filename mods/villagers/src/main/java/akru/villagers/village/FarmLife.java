@@ -172,6 +172,9 @@ public final class FarmLife {
 				tool = Items.SWEET_BERRIES;
 			} else if (s.isOf(Blocks.BEEHIVE) || s.isOf(Blocks.BEE_NEST)) {
 				pocket(v, new ItemStack(Items.HONEY_BOTTLE)); // the bottles are simply to hand
+				if (world.random.nextInt(3) == 0) {
+					pocket(v, new ItemStack(Items.HONEYCOMB)); // wax for the healer's salves
+				}
 				world.setBlockState(q, s.with(BeehiveBlock.HONEY_LEVEL, 0), net.minecraft.block.Block.NOTIFY_ALL);
 				world.playSound(null, q, SoundEvents.ITEM_BOTTLE_FILL, SoundCategory.BLOCKS, 0.8f, 1f);
 				tool = Items.GLASS_BOTTLE;

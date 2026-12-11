@@ -174,6 +174,9 @@ public final class VillageLife {
 						akru.villagers.world.PortLife.moor(world, farm); // boats taken in the night are replaced
 					}
 				}
+				if (config.placeCivicBuildings && !members.isEmpty() && v.abandoned == null && v.pendingRuin.isEmpty()) {
+					mend(world, v, members.size(), now);
+				}
 				Random random = new Random(v.id * 1_000_003L + dayIndex(now));
 				if (config.migration && !members.isEmpty()) {
 					migrate(world, data, v, members, now, random);
@@ -619,6 +622,43 @@ public final class VillageLife {
 			v.project = null;
 			v.addChronicle(today + "  The " + p.kind.displayName().toLowerCase() + " was given up: there was no free land for it.");
 		}
+	}
+
+	/** Blocks a village can put back in a day, at most. */
+	static final int MEND_PER_DAY = 80;
+	/** Wood a mended block costs. */
+	static final double MEND_WOOD = 0.2;
+
+	/**
+	 * Mends the village's most damaged building a little each day (broken by players, fallen in a
+	 * sacking, burnt): a few blocks for each of its people, paid for in wood from the stores.
+	 * Returns how many blocks were put back.
+	 */
+	public static int mend(ServerWorld world, Village v, int people, CalendarInstant now) {
+		Building worst = null;
+		int most = 0;
+		for (Building b : v.buildings) {
+			int m = akru.villagers.village.build.Builder.missing(world, b);
+			if (m > most) {
+				most = m;
+				worst = b;
+			}
+		}
+		if (worst == null || most < 3) {
+			return 0;
+		}
+		int can = Math.min(MEND_PER_DAY, 12 + 6 * people);
+		if (v.economy != null) {
+			can = (int) Math.min(can, v.economy.stock(akru.villagers.village.economy.Good.WOOD) / MEND_WOOD);
+		}
+		int done = akru.villagers.village.build.Builder.repair(world, worst, style(v), v.heraldry, can);
+		if (done > 0 && v.economy != null) {
+			v.economy.add(akru.villagers.village.economy.Good.WOOD, -done * MEND_WOOD);
+		}
+		if (done > 0 && done >= most && most >= 10) {
+			v.addChronicle(SocietyLife.date(now) + "  The villagers mended the " + (worst.name != null ? worst.name : worst.kind.displayName().toLowerCase()) + ".");
+		}
+		return done;
 	}
 
 	/** The farm the village is short of, if any. */

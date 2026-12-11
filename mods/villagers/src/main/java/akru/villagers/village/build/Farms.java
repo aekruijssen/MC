@@ -68,7 +68,9 @@ public final class Farms {
 	@Nullable
 	public static BuildingKind destination(String item) {
 		return switch (item) {
-			case "minecraft:honey_bottle", "minecraft:milk_bucket", "minecraft:egg", "minecraft:sugar", "minecraft:honeycomb" -> BuildingKind.TAVERN;
+			case "minecraft:honey_bottle", "minecraft:milk_bucket", "minecraft:egg", "minecraft:sugar" -> BuildingKind.TAVERN;
+			// the healer's herbs, and wax for salves
+			case "minecraft:honeycomb", "minecraft:fern", "minecraft:large_fern" -> BuildingKind.HEALER;
 			case "minecraft:sugar_cane", "minecraft:paper" -> BuildingKind.LIBRARY;
 			default -> null;
 		};
