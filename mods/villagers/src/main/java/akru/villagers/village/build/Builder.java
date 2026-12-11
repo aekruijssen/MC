@@ -1,0 +1,314 @@
+package akru.villagers.village.build;
+
+import akru.villagers.Villagers;
+import akru.villagers.village.Heraldry;
+import net.minecraft.block.BannerBlock;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.DoorBlock;
+import net.minecraft.block.HorizontalFacingBlock;
+import net.minecraft.block.LanternBlock;
+import net.minecraft.block.SlabBlock;
+import net.minecraft.block.StairsBlock;
+import net.minecraft.block.WallBannerBlock;
+import net.minecraft.block.WallSignBlock;
+import net.minecraft.block.entity.BannerBlockEntity;
+import net.minecraft.block.entity.BannerPattern;
+import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.block.entity.SignBlockEntity;
+import net.minecraft.block.entity.SignText;
+import net.minecraft.block.enums.BlockHalf;
+import net.minecraft.block.enums.DoubleBlockHalf;
+import net.minecraft.block.enums.SlabType;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.registry.RegistryKeys;
+import net.minecraft.registry.tag.BlockTags;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.state.property.Properties;
+import net.minecraft.text.Text;
+import net.minecraft.util.DyeColor;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.world.Heightmap;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+
+/**
+ * Puts civic buildings into the world: finds free flat land near the village centre, lays a
+ * foundation down to the ground, and builds the blueprint in the village's style. Only builds on
+ * natural ground in loaded chunks, never over anything already built or growing there.
+ */
+public final class Builder {
+	/** How high above the ground a site must be free: the tallest building plus the ground's allowed step. */
+	static final int CLEAR_HEIGHT = 14;
+
+	private Builder() {
+	}
+
+	/** Reads the loaded world for the site finder. */
+	public static SiteFinder.Ground ground(ServerWorld world) {
+		java.util.Map<Long, Boolean> clearCache = new java.util.HashMap<>();
+		return new SiteFinder.Ground() {
+			@Override
+			public int height(int x, int z) {
+				return world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z);
+			}
+
+			@Override
+			public boolean clear(int x, int z) {
+				return clearCache.computeIfAbsent(BlockPos.asLong(x, 0, z), k -> check(x, z));
+			}
+
+			@Override
+			public boolean water(int x, int z) {
+				if (!world.getChunkManager().isChunkLoaded(x >> 4, z >> 4)) {
+					return false;
+				}
+				int h = height(x, z);
+				BlockPos top = new BlockPos(x, h - 1, z);
+				return world.getBlockState(top).isOf(Blocks.WATER) && world.getBlockState(top.up()).isAir();
+			}
+
+			private boolean check(int x, int z) {
+				if (!world.getChunkManager().isChunkLoaded(x >> 4, z >> 4)) {
+					return false;
+				}
+				int h = height(x, z);
+				BlockState below = world.getBlockState(new BlockPos(x, h - 1, z));
+				if (!natural(below)) {
+					return false;
+				}
+				for (int y = h; y < h + CLEAR_HEIGHT; y++) {
+					BlockState s = world.getBlockState(new BlockPos(x, y, z));
+					if (!s.isAir() && !(s.isReplaceable() && s.getFluidState().isEmpty())) {
+						return false;
+					}
+				}
+				return true;
+			}
+		};
+	}
+
+	static boolean natural(BlockState s) {
+		return s.isOf(Blocks.GRASS_BLOCK) || s.isOf(Blocks.DIRT) || s.isOf(Blocks.COARSE_DIRT) || s.isOf(Blocks.PODZOL) || s.isOf(Blocks.SAND)
+				|| s.isOf(Blocks.RED_SAND) || s.isOf(Blocks.SNOW_BLOCK) || s.isOf(Blocks.STONE) || s.isOf(Blocks.GRAVEL) || s.isOf(Blocks.MUD)
+				|| s.isOf(Blocks.MYCELIUM) || s.isOf(Blocks.ROOTED_DIRT) || s.isOf(Blocks.MOSS_BLOCK) || s.isIn(BlockTags.TERRACOTTA)
+				|| s.isIn(BlockTags.BASE_STONE_OVERWORLD);
+	}
+
+	/**
+	 * Finds a site and builds. Returns the building, or null if there's no free land nearby.
+	 *
+	 * @param signText  lines for the notice board's signs (village name etc.)
+	 * @param arms      the village's arms for the town hall banner, if any
+	 */
+	@Nullable
+	public static Building build(ServerWorld world, BlockPos center, BuildingKind kind, String style, List<String> signText,
+			@Nullable Heraldry arms, String date) {
+		return build(world, center, kind, style, signText, arms, date, SiteFinder.MIN_DISTANCE, SiteFinder.MAX_DISTANCE);
+	}
+
+	@Nullable
+	public static Building build(ServerWorld world, BlockPos center, BuildingKind kind, String style, List<String> signText,
+			@Nullable Heraldry arms, String date, int minDistance, int maxDistance) {
+		SiteFinder.Ground ground = ground(world);
+		boolean dock = kind == BuildingKind.DOCK;
+		SiteFinder.Site site = dock
+				? SiteFinder.findShore(ground, center.getX(), center.getZ(), kind, minDistance,
+						maxDistance == SiteFinder.MAX_DISTANCE ? SiteFinder.MAX_SHORE_DISTANCE : maxDistance)
+				: SiteFinder.find(ground, center.getX(), center.getZ(), kind, minDistance, maxDistance);
+		if (site == null) {
+			return null;
+		}
+		Palette pal = Palette.of(style);
+		Blueprint plan = Blueprint.of(kind);
+		int planW = kind.width();
+		int planD = kind.depth();
+		// foundation: fill each column from the ground up to the floor, and clear plants above
+		for (int x = site.x() - 1; x <= site.x() + site.width(); x++) {
+			for (int z = site.z() - 1; z <= site.z() + site.depth(); z++) {
+				boolean inside = x >= site.x() && x < site.x() + site.width() && z >= site.z() && z < site.z() + site.depth();
+				if (dock && (!inside || ground.water(x, z))) {
+					continue; // a dock stands over the water on piles, and needs no margin
+				}
+				int h = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z);
+				for (int y = h; y < site.y() + plan.height + 2; y++) {
+					BlockPos p = new BlockPos(x, y, z);
+					BlockState s = world.getBlockState(p);
+					// only grass, flowers and snow are ever cleared: the site check made sure nothing else stands here
+					if (!s.isAir() && s.isReplaceable()) {
+						world.setBlockState(p, Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
+					}
+				}
+				if (inside) {
+					for (int y = h - 1; y < site.y() - 1; y++) {
+						world.setBlockState(new BlockPos(x, y, z), pal.foundation().getDefaultState(), Block.NOTIFY_LISTENERS);
+					}
+					int below = site.y() - 1;
+					if (h - 1 < below || !natural(world.getBlockState(new BlockPos(x, below, z)))) {
+						world.setBlockState(new BlockPos(x, below, z), pal.foundation().getDefaultState(), Block.NOTIFY_LISTENERS);
+					}
+				} else if (h < site.y()) {
+					// a gentle step up to the margin, so the entrance isn't a cliff
+					for (int y = h; y < site.y() - 1; y++) {
+						world.setBlockState(new BlockPos(x, y, z), Blocks.DIRT.getDefaultState(), Block.NOTIFY_LISTENERS);
+					}
+					world.setBlockState(new BlockPos(x, site.y() - 1, z), Blocks.DIRT_PATH.getDefaultState(), Block.NOTIFY_LISTENERS);
+				}
+			}
+		}
+		// the floor sits on the foundation level for notice boards (no floor part), one above for houses
+		int signIndex = 0;
+		BlockPos bannerAt = null;
+		Direction bannerFacing = null;
+		for (Blueprint.Block b : plan.blocks) {
+			int[] rc = SiteFinder.rotate(b.x(), b.z(), site.facing(), planW, planD);
+			BlockPos p = new BlockPos(site.x() + rc[0], site.y() + b.y() - (kind == BuildingKind.NOTICE_BOARD ? 0 : 1), site.z() + rc[1]);
+			Direction dir = direction(SiteFinder.turn(b.facing(), site.facing()));
+			BlockState state = state(b.part(), pal, dir, arms);
+			if (state == null) {
+				continue;
+			}
+			world.setBlockState(p, state, Block.NOTIFY_ALL);
+			if (b.part() == Part.PILE) {
+				for (BlockPos q = p.down(); q.getY() > p.getY() - 24 && pileGoesOn(world.getBlockState(q)); q = q.down()) {
+					world.setBlockState(q, state, Block.NOTIFY_LISTENERS);
+				}
+			}
+			if (b.part() == Part.SIGN && world.getBlockEntity(p) instanceof SignBlockEntity sign) {
+				int line = signIndex++;
+				String text = line < signText.size() ? signText.get(line) : "";
+				sign.setText(lines(text), true);
+				sign.setWaxed(true);
+			}
+			if (b.part() == Part.BANNER) {
+				bannerAt = p;
+				bannerFacing = dir;
+			}
+		}
+		if (bannerAt != null && arms != null) {
+			placeBanner(world, bannerAt, bannerFacing, arms);
+		}
+		Building building = new Building();
+		building.kind = kind;
+		building.x = site.x();
+		building.y = site.y() - (kind == BuildingKind.NOTICE_BOARD ? 0 : 1);
+		building.z = site.z();
+		building.width = site.width();
+		building.depth = site.depth();
+		building.height = plan.height;
+		building.facing = site.facing();
+		building.built = date;
+		Villagers.LOGGER.info("Built a {} at {} {} {}", kind.displayName(), building.x, building.y, building.z);
+		return building;
+	}
+
+	/** A pile is driven down through water, air and water plants until it meets the bed. */
+	static boolean pileGoesOn(BlockState s) {
+		return s.isAir() || s.isOf(Blocks.WATER) || (s.isReplaceable() && !s.getFluidState().isEmpty()) || s.isOf(Blocks.SEAGRASS)
+				|| s.isOf(Blocks.TALL_SEAGRASS) || s.isOf(Blocks.KELP) || s.isOf(Blocks.KELP_PLANT);
+	}
+
+	private static SignText lines(String text) {
+		SignText t = new SignText();
+		String[] parts = text.split("\n");
+		for (int i = 0; i < Math.min(4, parts.length); i++) {
+			t = t.withMessage(i, Text.literal(parts[i]));
+		}
+		return t;
+	}
+
+	private static Direction direction(String s) {
+		return switch (s) {
+			case "north" -> Direction.NORTH;
+			case "east" -> Direction.EAST;
+			case "west" -> Direction.WEST;
+			default -> Direction.SOUTH;
+		};
+	}
+
+	@Nullable
+	private static BlockState state(Part part, Palette pal, Direction dir, @Nullable Heraldry arms) {
+		String colour = arms == null ? "red" : arms.field;
+		return switch (part) {
+			case BED_HEAD, BED_FOOT -> {
+				Block bed = net.minecraft.registry.Registries.BLOCK.get(new Identifier("minecraft", colour + "_bed"));
+				if (!(bed instanceof net.minecraft.block.BedBlock)) {
+					bed = Blocks.RED_BED;
+				}
+				yield bed.getDefaultState().with(net.minecraft.block.BedBlock.FACING, dir)
+						.with(net.minecraft.block.BedBlock.PART, part == Part.BED_HEAD ? net.minecraft.block.enums.BedPart.HEAD : net.minecraft.block.enums.BedPart.FOOT);
+			}
+			case LADDER -> Blocks.LADDER.getDefaultState().with(net.minecraft.block.LadderBlock.FACING, dir);
+			case AWNING -> {
+				Block wool = net.minecraft.registry.Registries.BLOCK.get(new Identifier("minecraft", colour + "_wool"));
+				yield (wool == Blocks.AIR ? Blocks.RED_WOOL : wool).getDefaultState();
+			}
+			case FLOOR -> pal.floor().getDefaultState();
+			case WALL -> pal.wall().getDefaultState();
+			case CORNER, PILE -> pal.corner().getDefaultState();
+			case BEAM -> pal.beam().getDefaultState();
+			case BOARD -> pal.floor().getDefaultState();
+			case ROOF_STAIRS -> pal.stairs().getDefaultState().with(StairsBlock.FACING, dir).with(StairsBlock.HALF, BlockHalf.BOTTOM);
+			case ROOF_SLAB, ROOF_TOP -> pal.slab().getDefaultState().with(SlabBlock.TYPE, SlabType.BOTTOM);
+			case FENCE -> pal.fence().getDefaultState();
+			case DOOR_LOWER -> pal.door().getDefaultState().with(DoorBlock.FACING, dir.getOpposite()).with(DoorBlock.HALF, DoubleBlockHalf.LOWER);
+			case DOOR_UPPER -> pal.door().getDefaultState().with(DoorBlock.FACING, dir.getOpposite()).with(DoorBlock.HALF, DoubleBlockHalf.UPPER);
+			case WINDOW -> pal.window().getDefaultState();
+			case LIGHT -> pal.light() instanceof LanternBlock ? pal.light().getDefaultState().with(LanternBlock.HANGING, false) : pal.light().getDefaultState();
+			case SIGN -> pal.wallSign().getDefaultState().with(WallSignBlock.FACING, dir);
+			case BARREL -> Blocks.BARREL.getDefaultState().with(Properties.FACING, dir);
+			case CHEST -> Blocks.CHEST.getDefaultState().with(HorizontalFacingBlock.FACING, dir);
+			case LECTERN -> Blocks.LECTERN.getDefaultState().with(HorizontalFacingBlock.FACING, dir);
+			case BANNER -> null; // placed afterwards with the arms
+			case TABLE -> pal.fence().getDefaultState();
+			case SEAT -> pal.seat().getDefaultState().with(StairsBlock.FACING, dir);
+			case AIR -> Blocks.AIR.getDefaultState();
+		};
+	}
+
+	private static void placeBanner(ServerWorld world, BlockPos pos, Direction facing, Heraldry arms) {
+		DyeColor base = DyeColor.byName(arms.field, DyeColor.WHITE);
+		Block banner = BannerBlock.getForColor(base);
+		Block wall = wallBanner(base);
+		if (wall == null) {
+			return;
+		}
+		world.setBlockState(pos, wall.getDefaultState().with(WallBannerBlock.FACING, facing), Block.NOTIFY_ALL);
+		BlockEntity be = world.getBlockEntity(pos);
+		if (be instanceof BannerBlockEntity bbe) {
+			bbe.readFrom(bannerItem(arms, banner), base);
+			bbe.markDirty();
+			world.updateListeners(pos, world.getBlockState(pos), world.getBlockState(pos), Block.NOTIFY_ALL);
+		}
+	}
+
+	@Nullable
+	private static Block wallBanner(DyeColor c) {
+		Identifier id = new Identifier("minecraft", c.getName() + "_wall_banner");
+		Block b = net.minecraft.registry.Registries.BLOCK.get(id);
+		return b == Blocks.AIR ? null : b;
+	}
+
+	/** A banner item carrying the village's arms. */
+	public static ItemStack bannerItem(Heraldry arms) {
+		return bannerItem(arms, BannerBlock.getForColor(DyeColor.byName(arms.field, DyeColor.WHITE)));
+	}
+
+	private static ItemStack bannerItem(Heraldry arms, Block banner) {
+		ItemStack stack = new ItemStack(banner.asItem());
+		BannerPattern.Patterns patterns = new BannerPattern.Patterns();
+		for (Heraldry.Layer l : arms.layers) {
+			patterns.add(RegistryKey.of(RegistryKeys.BANNER_PATTERN, new Identifier("minecraft", l.pattern())), DyeColor.byName(l.colour(), DyeColor.WHITE));
+		}
+		NbtCompound be = new NbtCompound();
+		be.put("Patterns", patterns.toNbt());
+		stack.setSubNbt("BlockEntityTag", be);
+		return stack;
+	}
+}

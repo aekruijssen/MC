@@ -4,6 +4,8 @@ build/
 out/
 classes/
 bin/
+# ...but a source package may be called build (villagers' village/build)
+!**/src/**/build/
 
 # idea / vscode
 .idea/
