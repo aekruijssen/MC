@@ -34,7 +34,11 @@ public final class VillageStats {
 	}
 
 	/** @param violentDeaths villagers of this village killed by monsters or people in the past year */
-	public record Inputs(List<Member> members, @Nullable Society society, int violentDeaths, double ageYears, boolean golem) {
+	public record Inputs(List<Member> members, @Nullable Society society, int violentDeaths, double ageYears, boolean golem,
+			@Nullable akru.villagers.village.economy.Economy economy) {
+		public Inputs(List<Member> members, @Nullable Society society, int violentDeaths, double ageYears, boolean golem) {
+			this(members, society, violentDeaths, ageYears, golem, null);
+		}
 	}
 
 	/** {@code low}: how many are below 35. */
@@ -59,8 +63,22 @@ public final class VillageStats {
 		Organization militia = s == null ? null : s.organizations.stream().filter(o -> o.active() && o.kind == Organization.Kind.MILITIA).findFirst().orElse(null);
 		float legitimacy = s == null ? 50 : s.governance.legitimacy;
 
-		float prosperity = employment * 35 + mean(m, Member::skill) * 0.3f + Math.min(20, openPlaces * 2) + mean(m, x -> x.need(Need.HUNGER)) * 0.15f;
-		out.add(new Stat("Prosperity", clamp(prosperity), Math.round(employment * 100) + "% of adults at work, " + openPlaces + " establishments", null));
+		float prosperity;
+		String why;
+		var eco = in.economy();
+		if (eco == null) {
+			prosperity = employment * 35 + mean(m, Member::skill) * 0.3f + Math.min(20, openPlaces * 2) + mean(m, x -> x.need(Need.HUNGER)) * 0.15f;
+			why = Math.round(employment * 100) + "% of adults at work, " + openPlaces + " establishments";
+		} else {
+			double foodDays = eco.foodDays();
+			long short_ = eco.met.values().stream().filter(x -> x < 0.5).count();
+			double wealth = eco.treasury / Math.max(1, n);
+			prosperity = (float) (employment * 25 + mean(m, Member::skill) * 0.2f + Math.min(15, openPlaces * 1.5f) + Math.min(20, foodDays * 0.7)
+					+ Math.min(15, wealth * 1.5) - short_ * 4);
+			why = Math.round(employment * 100) + "% at work, " + Math.round(Math.min(99, foodDays)) + " days of food, "
+					+ Math.round(eco.treasury) + " emeralds" + (short_ > 0 ? ", " + short_ + " short" : "");
+		}
+		out.add(new Stat("Prosperity", clamp(prosperity), why, null));
 
 		out.add(new Stat("Happiness", clamp(mean(m, Member::mood)), "the average mood", spread(m, Member::mood)));
 

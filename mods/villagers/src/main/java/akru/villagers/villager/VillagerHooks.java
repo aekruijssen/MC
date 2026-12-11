@@ -79,28 +79,95 @@ public final class VillagerHooks {
 	/** After vanilla prices are set for a player: apply mood, feelings and greed. */
 	public static void adjustPrices(VillagerEntity villager, PlayerEntity player) {
 		VillagerProfile p = profile(villager);
-		if (p == null || !VillagersConfig.get().moodAffectsPrices) {
+		if (p == null) {
 			return;
 		}
-		Relationship r = p.relationships.get(player.getUuid());
-		float affinity = r == null ? 0f : r.affinity;
-		Skill primary = ProfessionSkills.forProfession(p.profession);
-		JobRank rank = JobRank.of(primary != null, primary == null ? 0 : p.skills.get(primary));
-		double factor = PriceLogic.factor(p.mood, affinity, p.traits, rank);
+		VillagersConfig config = VillagersConfig.get();
+		double factor = 0;
+		if (config.moodAffectsPrices) {
+			Relationship r = p.relationships.get(player.getUuid());
+			float affinity = r == null ? 0f : r.affinity;
+			Skill primary = ProfessionSkills.forProfession(p.profession);
+			JobRank rank = JobRank.of(primary != null, primary == null ? 0 : p.skills.get(primary));
+			factor = PriceLogic.factor(p.mood, affinity, p.traits, rank);
+		}
+		akru.villagers.village.Village village = config.villageEconomy ? WorldData.get(villager.getServer()).village(p.villageId) : null;
+		var economy = village == null ? null : village.economy;
+		if (!config.moodAffectsPrices && economy == null) {
+			return;
+		}
 		for (TradeOffer offer : villager.getOffers()) {
+			double f = factor;
+			if (economy != null) {
+				f += supplyFactor(economy, offer);
+			}
+			f = Math.max(-PriceLogic.MAX_TOTAL_CHANGE, Math.min(PriceLogic.MAX_TOTAL_CHANGE, f));
 			int base = offer.getAdjustedFirstBuyItem().getCount();
-			int delta = PriceLogic.delta(base, factor);
+			int delta = PriceLogic.delta(base, f);
 			if (delta != 0) {
 				offer.increaseSpecialPrice(delta);
 			}
 		}
 	}
 
+	/** How the village's stores move this offer's price: scarce goods cost more, and the village pays more for what it lacks. */
+	static double supplyFactor(akru.villagers.village.economy.Economy economy, TradeOffer offer) {
+		var cost = offer.getAdjustedFirstBuyItem();
+		var sell = offer.getSellItem();
+		if (cost.isOf(net.minecraft.item.Items.EMERALD)) {
+			var g = akru.villagers.village.economy.Good.ofItem(net.minecraft.registry.Registries.ITEM.getId(sell.getItem()).toString());
+			return g == null ? 0 : PriceLogic.supplyFactor(economy.price(g), true);
+		}
+		var g = akru.villagers.village.economy.Good.ofItem(net.minecraft.registry.Registries.ITEM.getId(cost.getItem()).toString());
+		return g == null ? 0 : PriceLogic.supplyFactor(economy.price(g), false);
+	}
+
+	/** Goods traded with a player go into (or out of) the village stores, and emeralds into (or out of) its treasury. */
+	static void tradeStores(VillagerEntity villager, VillagerProfile p, TradeOffer offer) {
+		if (!VillagersConfig.get().villageEconomy) {
+			return;
+		}
+		akru.villagers.village.Village v = WorldData.get(villager.getServer()).village(p.villageId);
+		if (v == null || v.economy == null) {
+			return;
+		}
+		var e = v.economy;
+		for (var paid : new net.minecraft.item.ItemStack[]{offer.getAdjustedFirstBuyItem(), offer.getSecondBuyItem()}) {
+			if (paid.isEmpty()) {
+				continue;
+			}
+			if (paid.isOf(net.minecraft.item.Items.EMERALD)) {
+				e.treasury += paid.getCount();
+			} else {
+				var g = akru.villagers.village.economy.Good.ofItem(net.minecraft.registry.Registries.ITEM.getId(paid.getItem()).toString());
+				if (g != null) {
+					e.add(g, paid.getCount());
+				}
+			}
+		}
+		var sold = offer.getSellItem();
+		if (sold.isOf(net.minecraft.item.Items.EMERALD)) {
+			e.treasury = Math.max(0, e.treasury - sold.getCount());
+		} else {
+			var g = akru.villagers.village.economy.Good.ofItem(net.minecraft.registry.Registries.ITEM.getId(sold.getItem()).toString());
+			if (g != null) {
+				e.take(g, sold.getCount());
+			}
+		}
+	}
+
 	/** A trade with a player: they get to know each other, it builds skill and respect. */
 	public static void onTrade(VillagerEntity villager, @Nullable PlayerEntity player) {
+		onTrade(villager, player, null);
+	}
+
+	public static void onTrade(VillagerEntity villager, @Nullable PlayerEntity player, @Nullable TradeOffer offer) {
 		VillagerProfile p = profile(villager);
 		if (p == null || player == null) {
 			return;
+		}
+		if (offer != null) {
+			tradeStores(villager, p, offer);
 		}
 		WorldData data = WorldData.get(villager.getServer());
 		p.playerTrades++;

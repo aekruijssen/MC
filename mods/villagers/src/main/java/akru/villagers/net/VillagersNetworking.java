@@ -83,6 +83,10 @@ public final class VillagersNetworking {
 				Village v = data.village(Integer.parseInt(target));
 				return v == null ? null : Views.village(server, v);
 			}
+			case NOTICE_BOARD -> {
+				Village v = data.village(Integer.parseInt(target));
+				return v == null ? null : EconomyViews.noticeBoard(server, v);
+			}
 			case VILLAGE_HERE -> {
 				Village v = VillageDetector.nearest(data, world.getRegistryKey().getValue().toString(), player.getBlockPos(), VillagersConfig.get().villageRadius);
 				return v == null ? null : Views.village(server, v);

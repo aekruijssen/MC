@@ -201,6 +201,7 @@ public final class Views {
 		vm.kv("First recorded", date(v.recordedOn));
 		vm.kv("Centre", v.center.toShortString() + " (" + prettyId(v.dimension) + ")");
 		vm.kv("Bells", String.valueOf(v.bells.size()));
+		EconomyViews.overview(vm, v);
 		vm.header("Today");
 		vm.kv("Date", date(now) + "  (" + dateLong(now) + ")");
 		vm.kv("Season length", SeasonService.seasonLength(server.getOverworld()) + " days"
@@ -261,8 +262,8 @@ public final class Views {
 		familiesTab(vm, v, data);
 
 		SocietyViews.tabs(vm, v, data, now);
-		vm.tab("Economy").todo("Stockpile, production chains, supply and demand, prices: Phase 2");
-		vm.tab("Environment").todo("Biome profile, native resources, season effects: Phase 2");
+		EconomyViews.economyTab(vm, v);
+		EconomyViews.environmentTab(vm, v, now);
 		vm.tab("Relations").todo("Relations with other villages: Phase 3");
 
 		vm.tab("Chronicle");

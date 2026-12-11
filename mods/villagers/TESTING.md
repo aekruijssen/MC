@@ -120,6 +120,25 @@ Holidays: the next date, festivals running into the new year, and short seasons.
 
 Live societies (`VillageStatsTest`, `SocietyGeneratorTest`): an average can hide a miserable few (the spread shows them); a militia and an iron golem make a village safer and violent deaths less so; feuds weaken cohesion; stats stay in 0–100; legitimacy follows the village's mood; a society recorded for a village seen for the first time has no invented founding, nothing dated in the future, a leader and a faith for everyone.
 
+### Phase 2: the village as a working place
+
+Unit:
+- `EnvironmentProfileTest`: climates come from temperature and rain; plains by a river are fertile, flood-prone farmland with coal; deserts are dry and bare; snowy coasts fish, freeze and storm; hills are rugged and stony; yields never go negative and follow the seasons; no samples gives defaults.
+- `EconomyDayTest`: farmers feed a village; with no food and no trade people go hungry and food gets dear; traders sell food if there's money; surplus is sold only when trade is open; plenty is cheap and scarcity dear; smiths need ore; cold winters burn wood; feasts eat into the stores and granaries slow spoilage. **The Phase 2 exit check**: villages with the same people on plains, desert and snowy coast grow measurably different economies over three years (grain, fish, firewood, prices, wealth, food). A randomised run of 400 days with any mix of jobs, lands and policies never gives negative, infinite or out-of-range stocks, prices or treasury, and survives a save and load.
+- `GoodsAndPricesTest`: items count as goods (modded items with familiar names too); every profession has a trade; scarce goods cost more and the village pays more for what it lacks.
+- `HeraldryAndMigrationTest`: arms are reproducible, show what the village values, never hide a layer against the field, and add waves by water; style comes from the village or culture; thriving villages draw newcomers but only with free beds; unhappiness drives people away unless family, friends or office hold them, and never children alone.
+- `BuildingPlansTest`: plans stay in their footprint; houses have a front door and the right furniture; turning a plan keeps it in its turned footprint with the front facing the right way; sites are free, flat and face the centre; none on steep or crowded land.
+- `VillageStatsTest`: prosperity reflects the stores when there are some.
+
+In-game (`VillagersVillageGameTests`, +7, 39 total):
+- the stores feed a village: new villages get stores and arms, farmers work, a day counts once, villagers get meals and eat from the stores but no more than their share;
+- trades with players fill the stores and treasury, and prices follow supply both ways;
+- a notice board goes up on free land with six waxed notices, is found by its blocks, is noted in the chronicle and shows notices, market, laws and ledger;
+- a storehouse goes up with barrels, counts as the granary and is never built over itself;
+- a newcomer arrives in the flesh and remembers coming; a leader who moves away is gone from the world, their office passes on and the chronicle notes it;
+- the land can be surveyed and the arms carried on a real banner;
+- a friend wins someone over to a faction, but only with a friend inside and not every day.
+
 In-game (`VillagersSocietyGameTests`, +4, 32 total):
 - a new village gets a recorded society with a leader from among its people and a faith for everyone, and `generate` then replaces it without needing `replace`;
 - elections are held when their date comes round, and the next is scheduled;
@@ -133,5 +152,6 @@ In-game (+2, 28 total):
 - export then load restores a society exactly;
 - hand-written societies bind their keys to real villagers.
 
-Not yet covered: the Serene Seasons bridge (needs Serene Seasons in the test environment) and the
-client screens (manual check: press **I** in game).
+Not yet covered: the Serene Seasons bridge (needs Serene Seasons in the test environment), the
+client screens (manual check: press **I** in game, right-click a notice board), and building in a
+real generated village (manual check: visit a village for a few days, or `/villagers village build`).

@@ -123,6 +123,28 @@ The village screen's **Governance**, **Politics**, **Guilds & Groups**, **Cultur
 
 **Family trees.** The villager screen has a **Family Tree** tab: ancestors up to great-grandparents, partner, siblings and half-siblings, and descendants, each with their lifespan and a link. The village screen has a **Families** tab listing each family, how many generations it spans, and who's alive. Life History shows "Before we knew them", the Chronicle shows "Earlier history", and Population charts the population over the years.
 
+## What Phase 2 adds: the village as a working place
+
+**The land.** When the area around a village is loaded, the mod surveys it: climate (frozen, cold, temperate, tropical, hot and dry), rainfall, water (wells only, ponds, a river, the sea), woods, soil, pasture, fish, stone and ores near the surface, which biomes and animals are there, which crops grow, and its hazards (floods, droughts, harsh winters, wildfires, storms, rockfalls, night raiders). Everything comes from biome data and tags, never biome names, so modded biomes work too. The village screen's **Environment** tab shows it, along with what the current season means for crops and fuel.
+
+**The stores.** Each village keeps stores of grain, vegetables and fruit, meat, fish, wood, stone, ore and coal, tools, arms and armour, wool, leather, paper and herbs, plus a treasury of emeralds. Every day:
+- villagers work: what they make depends on their trade, skill, mood, the land and the season (farmers feed about eight people on good land, fewer on sand or snow, and little grows in a frozen winter); smiths turn ore and wood into tools and arms; the jobless cut wood, quarry and dig, and tend gardens when food runs low; without tools, work goes slower;
+- the stores feed people (a mix of what's there), warm homes in the cold, clothe people and heal the old; food spoils, more slowly in a granary or storehouse;
+- surplus is sold to passing traders and shortages bought, if there's money and the village is open to trade;
+- prices follow supply. Villagers' trade prices follow them too: they charge more for what's scarce and pay more for what the village needs. Goods players sell go into the stores and the emeralds they pay go into the treasury.
+
+A hungry villager with nothing in their pockets eats from the stores (up to three meals a day, fewer when food is short). Lean stores leave the village hungry, cold homes in winter cost warmth, and a shortage is noted in the chronicle. Policies matter: the stores levy decides how much is kept back, openness to trade how much is bought and sold, festival spending how much a feast eats, defence how many arms the militia uses. The **Economy** tab shows the stores, how long they'll last, prices, and what was made, used, sold, bought and spoiled this season and last. Prosperity now comes from the stores and treasury as well as work.
+
+**Moving in and out.** Thriving, happy, safe villages with free beds that welcome outsiders draw newcomers, who arrive at the bell. Villagers who stay stressed or miserable for ten days or more may leave for distant lands; family, friends and holding office make them likelier to stay. Their record stays, their offices pass on, and their friends remember them going.
+
+**Arms.** Each village has arms drawn from its culture's colours and what it values most (a cross for faith, a saltire for strength, a roundel for community, a lozenge for wealth, waves for a river or sea village), described on the overview. `/villagers village banner` gives you one.
+
+**Civic buildings.** Generated villages get a **notice board**, then a **storehouse** (it counts as the village granary) and a **town hall** (with the village banner inside), built a few days apart in the village's style (plains, desert, savanna, taiga, snowy, jungle, swamp) on free, flat land near the centre. They're only built on natural ground with nothing standing on it, never over houses, paths, farms or trees. Settlements players build themselves never get buildings unless an op uses `/villagers village build`.
+
+**The notice board.** Right-click it to read the village's notices: who leads, the next election and holiday, what the village is arguing about and the latest news; the market (what the village pays well for and what's going cheap); its laws; and its ledger. The lectern in the town hall opens the village's records.
+
+**Factions** now also recruit through friendship: someone who leans their way and has a good friend inside may be won over.
+
 ## Controls & commands
 
 | Input | What it does |
@@ -134,6 +156,10 @@ The village screen's **Governance**, **Politics**, **Guilds & Groups**, **Cultur
 | `/villagers list` | List recorded villages. |
 | `/villagers date` | Today's date and season. |
 | `/villagers state generate\|export\|load\|list` | (op) Pre-seed history; see above. |
+| `/villagers village build notice_board\|storehouse\|town_hall` | (op) Build one now in the village you're in (any village, including your own settlements). |
+| `/villagers village banner` | (op) Get a banner with the arms of the village you're in. |
+| `/villagers village survey` | (op) Survey the land around the village you're in again. |
+| **Right-click** a notice board | Read it. The town hall's lectern opens the village screen. |
 | `/villagers debug scan` | (op) Update all loaded villagers now. |
 | `/villagers debug advance <days>` | (op) Move the calendar forward. Disabled while Serene Seasons controls the date. |
 | `/villagers debug events [count]` | (op) Show the most recent world events. |
@@ -163,6 +189,9 @@ On a screen, click blue links to jump to villagers or villages. Use **Back** to 
 | `villagerRequests` | true | Villagers ask players for items; sneak + right-click to talk, give and gift. If off, sneak + right-click trades as in vanilla. |
 | `villagerGossip` | true | Villagers pass on rumours, places and techniques in conversation |
 | `seekJustice` | true | Villagers whose loved ones are killed seek justice |
+| `villageEconomy` | true | Villages keep stores; work fills them, they feed and warm the village, prices follow supply |
+| `migration` | true | Newcomers move to thriving villages with free beds; long-unhappy villagers move away |
+| `placeCivicBuildings` | true | Generated villages get a notice board, storehouse and town hall (player-built settlements never do on their own) |
 | `villageSocieties` | true | Record a society for villages that have none, and run societies day by day (elections, holidays, guilds, militia, legitimacy) |
 
 ## Data packs
@@ -192,7 +221,11 @@ src/main/java/akru/villagers
 │   ├── goals/       life goals, goal actions, requests, justice
 │   ├── knowledge/   places, rumours, techniques, gossip
 │   └── ai/          decisions, price logic
-├── village/        villages, detection, naming
+├── village/        villages, detection, naming, stats, daily life (SocietyLife, VillageLife), migration, arms
+│   ├── society/     customs, faiths, government, groups, places, holidays, events (plain data)
+│   ├── environment/ climate, land survey, resources, hazards
+│   ├── economy/     goods, trades, stores, the day's economy (pure logic)
+│   └── build/       civic building plans, site finding, styles, the builder
 ├── net/            screen data (built on the server) and networking
 ├── command/        /villagers
 └── mixin/          births, breeding, prices, trades

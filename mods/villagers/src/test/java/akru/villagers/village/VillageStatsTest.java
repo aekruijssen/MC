@@ -79,6 +79,21 @@ class VillageStatsTest {
 	}
 
 	@Test
+	void prosperityReflectsTheStores() {
+		List<VillageStats.Member> m = List.of(member(60, 50, 1), member(60, 50, 1), member(60, 50, 1));
+		akru.villagers.village.economy.Economy rich = akru.villagers.village.economy.Economy.starting(3, 0.6);
+		rich.treasury = 50;
+		rich.demand.put(akru.villagers.village.economy.Good.GRAIN, 1.0);
+		akru.villagers.village.economy.Economy poor = new akru.villagers.village.economy.Economy();
+		poor.demand.put(akru.villagers.village.economy.Good.GRAIN, 1.0);
+		poor.met.put(akru.villagers.village.economy.Good.GRAIN, 0.2);
+		float r = stat(VillageStats.compute(new VillageStats.Inputs(m, null, 0, 5, false, rich)), "Prosperity");
+		float p = stat(VillageStats.compute(new VillageStats.Inputs(m, null, 0, 5, false, poor)), "Prosperity");
+		assertTrue(r > p + 20, "full stores and a treasury: " + r + " vs " + p);
+		assertTrue(get(VillageStats.compute(new VillageStats.Inputs(m, null, 0, 5, false, poor)), "Prosperity").why().contains("short"));
+	}
+
+		@Test
 	void legitimacyFollowsTheMood() {
 		float l = 50;
 		for (int i = 0; i < 200; i++) {

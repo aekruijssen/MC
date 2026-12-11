@@ -315,8 +315,10 @@ public final class SocietyLife {
 				boolean belongs = belongs(o, p, s);
 				if (belongs && !member && (o.kind != Organization.Kind.MILITIA || o.members.size() < Math.max(3, adults.size() / 4))) {
 					o.members.add(SocietyUpkeep.ref(p));
-				} else if (!belongs && member && (o.kind == Organization.Kind.GUILD || o.kind == Organization.Kind.FACTION)) {
+				} else if (!belongs && member && (o.kind == Organization.Kind.GUILD || o.kind == Organization.Kind.FACTION && leaning(o, p) < -0.1f)) {
 					o.members.removeIf(r -> r.is(id));
+				} else if (!member && o.kind == Organization.Kind.FACTION) {
+					recruit(data, s, o, p, random.nextDouble(), lines);
 				}
 			}
 			if (o.leader == null || o.members.stream().noneMatch(r -> r.equals(o.leader) || (o.leader.id != null && r.is(o.leader.id)))) {
@@ -403,6 +405,58 @@ public final class SocietyLife {
 			case MILITIA -> p.personality.get(Axis.BOLDNESS) > 0.3f;
 			default -> false; // societies keep their members and don't recruit by rule
 		};
+	}
+
+	/** Chance per day that a friend wins someone over to a faction they lean towards. */
+	public static final double RECRUIT_CHANCE = 0.03;
+
+	/**
+	 * Factions recruit through friendship as well as conviction: someone who leans the faction's way,
+	 * with a good friend inside it and not in its rival, may be won over.
+	 *
+	 * @param roll 0..1 random draw; they join if it's under {@link #RECRUIT_CHANCE}
+	 * @return true if they joined
+	 */
+	public static boolean recruit(WorldData data, Society s, Organization o, VillagerProfile p, double roll, List<String> lines) {
+		String id = p.profileId.toString();
+		if (o.kind != Organization.Kind.FACTION || !o.active() || o.members.stream().anyMatch(r -> r.is(id)) || leaning(o, p) <= 0f
+				|| roll >= RECRUIT_CHANCE) {
+			return false;
+		}
+		VillagerProfile friend = friendIn(data, o, p);
+		if (friend == null || inRivalFaction(s, o, id)) {
+			return false;
+		}
+		o.members.add(SocietyUpkeep.ref(p));
+		lines.add(p.displayName() + " joined " + o.name + ", won over by " + friend.displayName() + ".");
+		return true;
+	}
+
+	/** How far a villager leans towards a faction's side (-1..1). */
+	static float leaning(Organization o, VillagerProfile p) {
+		Axis axis = axis(o.axis);
+		return axis == null ? 0f : p.personality.get(axis) * o.side;
+	}
+
+	/** A good friend of theirs who's already a member, if any. */
+	@Nullable
+	static VillagerProfile friendIn(WorldData data, Organization o, VillagerProfile p) {
+		for (Ref r : o.members) {
+			VillagerProfile m = profile(data, r);
+			if (m == null) {
+				continue;
+			}
+			var rel = p.relationships.get(m.profileId);
+			if (rel != null && rel.affinity > 40) {
+				return m;
+			}
+		}
+		return null;
+	}
+
+	private static boolean inRivalFaction(Society s, Organization o, String id) {
+		return s.organizations.stream().anyMatch(x -> x != o && x.active() && x.kind == Organization.Kind.FACTION && o.axis != null
+				&& o.axis.equals(x.axis) && x.members.stream().anyMatch(r -> r.is(id)));
 	}
 
 	private static double leadScore(Organization o, VillagerProfile p, Society s, CalendarInstant now) {
@@ -613,7 +667,7 @@ public final class SocietyLife {
 		return o;
 	}
 
-	private static void event(Society s, String today, HistoricalEvent.Kind kind, String title, @Nullable VillagerProfile who) {
+	static void event(Society s, String today, HistoricalEvent.Kind kind, String title, @Nullable VillagerProfile who) {
 		HistoricalEvent e = new HistoricalEvent(today, kind, title);
 		if (who != null) {
 			e.people.add(SocietyUpkeep.ref(who));
@@ -621,7 +675,7 @@ public final class SocietyLife {
 		s.events.add(e);
 	}
 
-	private static List<VillagerProfile> living(WorldData data, Village v) {
+	static List<VillagerProfile> living(WorldData data, Village v) {
 		List<VillagerProfile> out = new ArrayList<>();
 		for (UUID id : v.members) {
 			VillagerProfile p = data.profile(id);

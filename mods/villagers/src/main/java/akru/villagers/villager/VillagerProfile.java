@@ -101,6 +101,10 @@ public final class VillagerProfile {
 	/** Recently eaten food item ids (newest last), for diet variety. */
 	public final List<String> recentFoods = new ArrayList<>();
 	public int playerTrades;
+	/** Days in a row spent stressed or miserable (drives leaving the village). */
+	public int unhappyDays;
+	/** Meals the village stores still owe them today. */
+	public float storesMeals;
 	/** Chunks visited (packed ChunkPos), for the Explore goal. */
 	public final Set<Long> placesVisited = new LinkedHashSet<>();
 	/** World time (ticks) of the last simulation update; -1 = never. */
@@ -272,6 +276,8 @@ public final class VillagerProfile {
 			}
 			mind.put("foods", foods);
 			mind.putInt("playerTrades", playerTrades);
+			mind.putInt("unhappyDays", unhappyDays);
+			mind.putFloat("storesMeals", storesMeals);
 			mind.putLongArray("places", placesVisited.stream().mapToLong(Long::longValue).toArray());
 			mind.putLong("lastSimTick", lastSimTick);
 			if (lastSlowUpdate != null) {
@@ -338,6 +344,8 @@ public final class VillagerProfile {
 				p.recentFoods.add(e.asString());
 			}
 			p.playerTrades = mind.getInt("playerTrades");
+			p.unhappyDays = mind.getInt("unhappyDays");
+			p.storesMeals = mind.getFloat("storesMeals");
 			for (long l : mind.getLongArray("places")) {
 				p.placesVisited.add(l);
 			}

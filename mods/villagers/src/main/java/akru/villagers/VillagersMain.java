@@ -52,6 +52,12 @@ public final class VillagersMain implements ModInitializer {
 		net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player, world, hand, entity, hit) ->
 				entity instanceof VillagerEntity villager ? akru.villagers.villager.VillagerHooks.onInteract(player, villager, hand)
 						: net.minecraft.util.ActionResult.PASS);
+		net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
+			if (world.isClient() || hand != net.minecraft.util.Hand.MAIN_HAND || !(player instanceof net.minecraft.server.network.ServerPlayerEntity sp)) {
+				return net.minecraft.util.ActionResult.PASS;
+			}
+			return akru.villagers.village.VillageLife.onUseBlock(sp, hit.getBlockPos());
+		});
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
 			if (entity instanceof VillagerEntity villager) {
 				VillagerHooks.onDamaged(villager, source, amount);
@@ -70,18 +76,20 @@ public final class VillagersMain implements ModInitializer {
 
 	private static void tick(MinecraftServer server) {
 		WorldData data = WorldData.get(server);
-		SeasonService.tick(server.getOverworld(), data.calendar, calendarListener(data));
+		SeasonService.tick(server.getOverworld(), data.calendar, calendarListener(server, data));
 		VillagerTracker.tick(server);
 		if (server.getTicks() % 200 == 0) {
 			akru.villagers.village.SocietyLife.ensureAll(data);
+			akru.villagers.village.VillageLife.ensureAll(server, data);
 		}
 	}
 
 	/** Posts season/year change events as the calendar moves. */
-	public static CalendarState.DayListener calendarListener(WorldData data) {
+	public static CalendarState.DayListener calendarListener(MinecraftServer server, WorldData data) {
 		return (before, after) -> {
 			data.markDirty();
 			akru.villagers.village.SocietyLife.daily(data);
+			akru.villagers.village.VillageLife.daily(server, data);
 			if (after.seasonIndex() != before.seasonIndex()) {
 				int startingYear = VillagersConfig.get().startingYear;
 				if (after.year(startingYear) != before.year(startingYear)) {

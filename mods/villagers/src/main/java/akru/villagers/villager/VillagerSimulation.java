@@ -195,7 +195,7 @@ public final class VillagerSimulation {
 
 		// --- decide and act ---
 		DecisionContext ctx = new DecisionContext(p.needs, weights, p.traits, p.personality, stage, p.goals.active(),
-				hasFood(villager), s.night, s.raining, s.coldness > 0.5f, s.sheltered, s.hostiles, s.home != null, s.atHome,
+				hasFood(villager) || p.storesMeals >= 1, s.night, s.raining, s.coldness > 0.5f, s.sheltered, s.hostiles, s.home != null, s.atHome,
 				employed, s.companyTarget != null)
 				.withFocus(plan.goal(), plan.progress(), plan.action() == null ? "" : plan.action().displayName()
 						+ (plan.targetName() != null ? " (" + plan.targetName() + ")" : ""), plan.possible())
@@ -674,6 +674,16 @@ public final class VillagerSimulation {
 			float gain = stack.getItem().getFoodComponent().getHunger() * NeedsUpdate.FOOD_VALUE_PER_HUNGER_POINT;
 			p.ateFood(Registries.ITEM.getId(stack.getItem()).toString());
 			inv.removeStack(i, 1);
+			p.needs.add(Need.HUNGER, gain);
+			world.playSound(null, v.getBlockPos(), SoundEvents.ENTITY_GENERIC_EAT, SoundCategory.NEUTRAL, 0.6f, 1f);
+			return gain;
+		}
+		// nothing in their pockets: a meal from the village stores, if they still have one today
+		WorldData data = WorldData.get(world.getServer());
+		String meal = akru.villagers.village.VillageLife.mealFromStores(data.village(p.villageId), p, new Random(world.getTime() ^ p.profileId.hashCode()));
+		if (meal != null) {
+			float gain = 5 * NeedsUpdate.FOOD_VALUE_PER_HUNGER_POINT;
+			p.ateFood(meal);
 			p.needs.add(Need.HUNGER, gain);
 			world.playSound(null, v.getBlockPos(), SoundEvents.ENTITY_GENERIC_EAT, SoundCategory.NEUTRAL, 0.6f, 1f);
 			return gain;

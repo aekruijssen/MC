@@ -35,6 +35,7 @@ import java.util.List;
  * /villagers village [id]         open the village screen (by id, or the one you're in)
  * /villagers list                 list recorded villages
  * /villagers date                 today's date and season
+ * /villagers village build|banner|survey   (ops) civic buildings, the village banner, re-survey the land
  * /villagers debug ...            (ops) scan, advance calendar, show recent events
  */
 public final class VillagersCommand {
@@ -57,7 +58,13 @@ public final class VillagersCommand {
 									VillagersNetworking.openView(ctx.getSource().getPlayerOrThrow(), ViewKind.VILLAGE,
 											String.valueOf(IntegerArgumentType.getInteger(ctx, "id")));
 									return 1;
-								})))
+								}))
+						.then(CommandManager.literal("build").requires(src -> src.hasPermissionLevel(2))
+								.then(CommandManager.literal("notice_board").executes(ctx -> build(ctx, akru.villagers.village.build.BuildingKind.NOTICE_BOARD)))
+								.then(CommandManager.literal("storehouse").executes(ctx -> build(ctx, akru.villagers.village.build.BuildingKind.STOREHOUSE)))
+								.then(CommandManager.literal("town_hall").executes(ctx -> build(ctx, akru.villagers.village.build.BuildingKind.TOWN_HALL))))
+						.then(CommandManager.literal("banner").requires(src -> src.hasPermissionLevel(2)).executes(VillagersCommand::banner))
+						.then(CommandManager.literal("survey").requires(src -> src.hasPermissionLevel(2)).executes(VillagersCommand::survey)))
 				.then(CommandManager.literal("list").executes(VillagersCommand::list))
 				.then(StateCommand.build())
 				.then(CommandManager.literal("date").executes(VillagersCommand::date))
@@ -95,6 +102,65 @@ public final class VillagersCommand {
 			return 0;
 		}
 		VillagersNetworking.openView(player, ViewKind.VILLAGER_ENTITY, String.valueOf(entity.getId()));
+		return 1;
+	}
+
+	/** The village the command's player is standing in, or an error. */
+	private static Village here(CommandContext<ServerCommandSource> ctx) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+		ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+		WorldData data = WorldData.get(ctx.getSource().getServer());
+		Village v = akru.villagers.village.VillageDetector.nearest(data, player.getServerWorld().getRegistryKey().getValue().toString(), player.getBlockPos(),
+				VillagersConfig.get().villageRadius);
+		if (v == null) {
+			ctx.getSource().sendError(Text.literal("You're not in a recorded village."));
+		}
+		return v;
+	}
+
+	private static int build(CommandContext<ServerCommandSource> ctx, akru.villagers.village.build.BuildingKind kind) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+		Village v = here(ctx);
+		if (v == null) {
+			return 0;
+		}
+		WorldData data = WorldData.get(ctx.getSource().getServer());
+		var b = akru.villagers.village.VillageLife.build(ctx.getSource().getPlayerOrThrow().getServerWorld(), data, v, kind, data.calendar.now());
+		if (b == null) {
+			ctx.getSource().sendError(Text.literal("No free, flat land for a " + kind.displayName().toLowerCase() + " within "
+					+ akru.villagers.village.build.SiteFinder.MAX_DISTANCE + " blocks of the centre of " + v.name + "."));
+			return 0;
+		}
+		ctx.getSource().sendFeedback(() -> Text.literal("Built a " + kind.displayName().toLowerCase() + " in " + v.name + " at " + b.x + " " + b.y + " " + b.z + "."), true);
+		return 1;
+	}
+
+	private static int banner(CommandContext<ServerCommandSource> ctx) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+		Village v = here(ctx);
+		if (v == null) {
+			return 0;
+		}
+		if (v.heraldry == null) {
+			v.heraldry = akru.villagers.village.VillageLife.arms(v, ctx.getSource().getServer().getOverworld().getSeed());
+		}
+		var stack = akru.villagers.village.build.Builder.bannerItem(v.heraldry);
+		stack.setCustomName(Text.literal("Arms of " + v.name));
+		ctx.getSource().getPlayerOrThrow().giveItemStack(stack);
+		ctx.getSource().sendFeedback(() -> Text.literal("The arms of " + v.name + ": " + v.heraldry.blazon + "."), false);
+		return 1;
+	}
+
+	private static int survey(CommandContext<ServerCommandSource> ctx) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+		Village v = here(ctx);
+		if (v == null) {
+			return 0;
+		}
+		var e = akru.villagers.village.environment.EnvironmentSampler.survey(ctx.getSource().getPlayerOrThrow().getServerWorld(), v.center);
+		if (e == null) {
+			ctx.getSource().sendError(Text.literal("Too little of the land around " + v.name + " is loaded to survey it."));
+			return 0;
+		}
+		v.environment = e;
+		WorldData.get(ctx.getSource().getServer()).markDirty();
+		ctx.getSource().sendFeedback(() -> Text.literal(v.name + ": " + e.describe() + ".").formatted(Formatting.GOLD), false);
 		return 1;
 	}
 
@@ -136,7 +202,7 @@ public final class VillagersCommand {
 		}
 		int days = IntegerArgumentType.getInteger(ctx, "days");
 		WorldData data = WorldData.get(server);
-		data.calendar.advanceDays(days, VillagersConfig.get().seasonLengthDays, VillagersMain.calendarListener(data));
+		data.calendar.advanceDays(days, VillagersConfig.get().seasonLengthDays, VillagersMain.calendarListener(server, data));
 		data.markDirty();
 		ctx.getSource().sendFeedback(() -> Text.literal("Calendar advanced " + days + " days to " + Views.date(data.calendar.now()) + "."), true);
 		return 1;
