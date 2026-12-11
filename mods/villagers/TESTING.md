@@ -93,5 +93,37 @@ In-game (+3, 26 total): generating gives villages families and a past (and refus
 unless told to replace it, without doubling up); exporting then loading restores the state; hand-written
 states bind to real villagers.
 
+### Village societies
+
+Unit: generated societies checked over 70 seeds across all seven cultures (and 3,000 when tuning):
+- every person referred to exists;
+- leaders, founders, lawgivers and councillors were alive and grown at the time;
+- terms follow one another and end by the holder's death;
+- members, keepers and heads of faith are alive now;
+- faith shares add up and every villager's faith exists;
+- holidays have valid dates that fit the season;
+- events are in order, in the past, and start with the founding;
+- a society saves and loads unchanged.
+
+Also covered:
+- deadly raids lead to a militia and a day of remembrance;
+- long histories are rich;
+- the same seed gives the same society;
+- cultures shape their villages.
+
+Succession rules:
+- eldest child, then grandchildren, then a sibling's line, then a new line;
+- councils choose an elder, theocracies their clergy, guild councils a guildmaster, strongmen the boldest;
+- popular mayors are usually re-elected.
+
+Holidays: the next date, festivals running into the new year, and short seasons. Hand-written society files are read leniently. A death vacates every role; roles are listed; person keys are remapped. Every bundled culture has a complete society section, and the example states' societies refer only to real people, places and groups.
+
+In-game (+2, 28 total):
+- generated villages have a society whose people all exist, and that is saved with the world;
+- the village screen shows its tabs;
+- when a leader dies, the office passes on and the chronicle records it;
+- export then load restores a society exactly;
+- hand-written societies bind their keys to real villagers.
+
 Not yet covered: the Serene Seasons bridge (needs Serene Seasons in the test environment) and the
 client screens (manual check: press **I** in game).

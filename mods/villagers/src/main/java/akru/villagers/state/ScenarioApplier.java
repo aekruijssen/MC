@@ -68,6 +68,7 @@ public final class ScenarioApplier {
 		Map<String, VillagerProfile> byKey = new HashMap<>();
 		Map<VillagerProfile, Scenario.Person> touched = new HashMap<>();
 		Map<VillagerProfile, Village> homeOf = new HashMap<>();
+		Map<Village, Scenario.ScenarioVillage> societies = new java.util.LinkedHashMap<>();
 
 		// pass 1: villages and who is who
 		for (Scenario.ScenarioVillage sv : s.villages) {
@@ -79,6 +80,9 @@ public final class ScenarioApplier {
 			usedVillages.add(v.id);
 			counts[0]++;
 			villageFields(v, sv, data);
+			if (sv.society != null) {
+				societies.put(v, sv);
+			}
 			Set<UUID> boundHere = new HashSet<>();
 			for (Scenario.Person person : sv.people) {
 				VillagerProfile p = bindPerson(world, data, v, person, boundHere, spawnMissing, counts, notes);
@@ -89,6 +93,23 @@ public final class ScenarioApplier {
 					boundHere.add(p.profileId);
 				}
 			}
+		}
+
+		// societies: person keys become profile ids
+		for (Map.Entry<Village, Scenario.ScenarioVillage> e : societies.entrySet()) {
+			akru.villagers.village.society.Society society = e.getValue().society.copy();
+			society.remap(key -> {
+				VillagerProfile p = byKey.get(key);
+				if (p != null) {
+					return p.profileId.toString();
+				}
+				try {
+					return UUID.fromString(key).toString();
+				} catch (IllegalArgumentException ex) {
+					return null;
+				}
+			});
+			e.getKey().society = society;
 		}
 
 		// pass 2: everything about each person (parents first, so inheritance works)
@@ -263,6 +284,9 @@ public final class ScenarioApplier {
 		}
 		if (person.specialisation != null) {
 			p.specialisation = person.specialisation;
+		}
+		if (person.faith != null) {
+			p.faith = person.faith.isBlank() ? null : person.faith;
 		}
 
 		// the mind: given values, else inherited/generated

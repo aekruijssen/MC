@@ -43,6 +43,9 @@ public final class Village {
 	public CalendarInstant founded;
 	/** Living population at the start of each year (year number -> people), from history and observation. */
 	public final java.util.TreeMap<Integer, Integer> populationHistory = new java.util.TreeMap<>();
+	/** Customs, faiths, government, groups, places, holidays, events and politics (null until generated or loaded). */
+	@Nullable
+	public akru.villagers.village.society.Society society;
 
 	public Village(int id) {
 		this.id = id;
@@ -97,6 +100,9 @@ public final class Village {
 		NbtCompound pop = new NbtCompound();
 		populationHistory.forEach((year, n) -> pop.putInt(String.valueOf(year), n));
 		t.put("population", pop);
+		if (society != null) {
+			t.putString("society", society.toJson());
+		}
 		return t;
 	}
 
@@ -133,6 +139,13 @@ public final class Village {
 				v.populationHistory.put(Integer.parseInt(k), pop.getInt(k));
 			} catch (NumberFormatException ignored) {
 				// skip
+			}
+		}
+		if (t.contains("society")) {
+			try {
+				v.society = akru.villagers.village.society.Society.fromJson(t.getString("society"));
+			} catch (RuntimeException e) {
+				akru.villagers.Villagers.LOGGER.error("Couldn't read the society of village {}", v.id, e);
 			}
 		}
 		return v;

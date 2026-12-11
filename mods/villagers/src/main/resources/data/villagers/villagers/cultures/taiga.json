@@ -87,5 +87,170 @@
     "brave": 1.4,
     "homebody": 1.3,
     "grudge_holder": 1.3
+  },
+  "society": {
+    "values": {
+      "honour": 0.7,
+      "tradition": 0.7,
+      "martial": 0.6,
+      "nature": 0.6,
+      "community": 0.6,
+      "piety": 0.5,
+      "freedom": 0.45,
+      "knowledge": 0.4,
+      "wealth": 0.35
+    },
+    "attitudes": {
+      "outsiders": -0.1,
+      "trade": 0.3,
+      "violence": 0.1
+    },
+    "governments": {
+      "hereditary_chief": 3,
+      "elder_council": 2,
+      "strongman": 1.5,
+      "elected_mayor": 1,
+      "theocracy": 0.6,
+      "guild_oligarchy": 0.5
+    },
+    "leader_titles": {
+      "hereditary_chief": "Chieftain",
+      "elder_council": "Greybeard",
+      "strongman": "Warlord",
+      "elected_mayor": "Headwoodsman"
+    },
+    "council_name": "Longhouse Council",
+    "customs": {
+      "marriage": "Partners exchange carved wooden rings and swear before the longhouse.",
+      "funeral": "The dead are burned on pyres of spruce; their names are carved into the longhouse beams.",
+      "inheritance": "The eldest child inherits the axe and the house.",
+      "coming_of_age": "Teenagers fell their first tree alone and carve their mark in it.",
+      "greeting": "A clasp of the forearm.",
+      "dress": "Leather and fur, with carved wooden toggles.",
+      "foods": [
+        "sweet berries",
+        "roast pork",
+        "mushroom stew",
+        "rye bread"
+      ],
+      "taboos": [
+        "Felling a tree without thanking the forest.",
+        "Breaking an oath sworn on the longhouse beam."
+      ],
+      "sayings": [
+        "An oath is a root: it holds.",
+        "The forest gives, the forest keeps.",
+        "Sharpen the axe before the winter."
+      ]
+    },
+    "faiths": [
+      {
+        "name": "The Deep Forest",
+        "focus": "nature",
+        "clergy_title": "Woodspeaker",
+        "symbol": "an antler crown",
+        "description": "The forest is older than any village; it watches and it remembers.",
+        "worship": "Offerings left at the old trees at dusk.",
+        "tenets": [
+          "Thank the forest for every tree you take.",
+          "Keep your oaths as the roots keep the soil."
+        ],
+        "taboos": [
+          "Felling the oldest tree."
+        ]
+      },
+      {
+        "name": "The Ancestors' Beams",
+        "focus": "ancestors",
+        "clergy_title": "Carver",
+        "symbol": "a carved beam with names",
+        "description": "The ancestors live on in the longhouse beams that bear their names.",
+        "worship": "The names are read aloud on holy days.",
+        "tenets": [
+          "Honour your family's name.",
+          "Carve the truth, not the flattery."
+        ],
+        "taboos": [
+          "Scraping a name from the beams."
+        ]
+      }
+    ],
+    "festivals": [
+      {
+        "name": "Oathday",
+        "kind": "holy_day",
+        "when": "Sp8",
+        "days": 1,
+        "description": "Oaths are renewed before the longhouse beams.",
+        "customs": [
+          "every household renews its oaths"
+        ],
+        "faith": "The Ancestors' Beams"
+      },
+      {
+        "name": "Berry Moon",
+        "kind": "harvest",
+        "when": "Su20",
+        "days": 2,
+        "description": "The whole village goes berry-picking and feasts.",
+        "customs": [
+          "berry wine is shared"
+        ]
+      },
+      {
+        "name": "First Snow",
+        "kind": "seasonal",
+        "when": "Fa28",
+        "days": 1,
+        "description": "The first snow is greeted with a hunt and a feast.",
+        "customs": [
+          "the hunt's best is given to the eldest"
+        ]
+      },
+      {
+        "name": "Longest Night",
+        "kind": "midwinter",
+        "when": "Wi15",
+        "days": 1,
+        "description": "Spruce boughs are burned to keep the dark away.",
+        "customs": [
+          "spruce smoke at every door"
+        ],
+        "faith": "The Deep Forest"
+      }
+    ],
+    "hazards": [
+      "harsh_winter",
+      "fire",
+      "famine",
+      "storm",
+      "sickness"
+    ],
+    "laws": [
+      {
+        "name": "Forest Law",
+        "text": "No tree may be felled within the sacred grove."
+      },
+      {
+        "name": "Oath Law",
+        "text": "An oath sworn on the beam is answered before the council."
+      },
+      {
+        "name": "Blood Price",
+        "text": "A wrong is settled with a price, not a feud."
+      },
+      {
+        "name": "Common Hunt",
+        "text": "The great hunts are shared by all households."
+      }
+    ],
+    "tavern_words": [
+      "Antler",
+      "Boar",
+      "Axe",
+      "Spruce",
+      "Wolf",
+      "Mead Hall"
+    ]
   }
 }

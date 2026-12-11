@@ -78,5 +78,171 @@
     "night_owl": 1.6,
     "schemer": 1.4,
     "grudge_holder": 1.3
+  },
+  "society": {
+    "values": {
+      "freedom": 0.7,
+      "knowledge": 0.6,
+      "tradition": 0.55,
+      "nature": 0.55,
+      "piety": 0.5,
+      "wealth": 0.5,
+      "community": 0.45,
+      "honour": 0.35,
+      "martial": 0.4
+    },
+    "attitudes": {
+      "outsiders": -0.4,
+      "trade": 0.2,
+      "violence": 0.1
+    },
+    "governments": {
+      "hereditary_chief": 2,
+      "elder_council": 2,
+      "strongman": 1.5,
+      "theocracy": 1.5,
+      "guild_oligarchy": 1,
+      "elected_mayor": 0.8
+    },
+    "leader_titles": {
+      "hereditary_chief": "Bog-lord",
+      "elder_council": "Old Mother",
+      "strongman": "Boss",
+      "theocracy": "Lantern-bearer",
+      "elected_mayor": "Mayor of the Mire"
+    },
+    "council_name": "Murmur of the Mire",
+    "customs": {
+      "marriage": "Partners light a lantern together and float it into the reeds.",
+      "funeral": "The dead are laid in the peat, where the bog keeps them for ever.",
+      "inheritance": "Secrets and recipes pass to the child who keeps them best.",
+      "coming_of_age": "Teenagers cross the deep bog alone by night with a single lantern.",
+      "greeting": "A nod and a whisper: \"Mind the mire.\"",
+      "dress": "Waxed cloth in mossy greens and browns.",
+      "foods": [
+        "mushroom stew",
+        "baked fish",
+        "beetroot",
+        "slime jelly"
+      ],
+      "taboos": [
+        "Speaking the names of the drowned after dark.",
+        "Stepping on a bog lantern's light."
+      ],
+      "sayings": [
+        "Still water hides deep secrets.",
+        "Keep your lantern lit and your mouth shut.",
+        "The mire takes, the mire keeps."
+      ]
+    },
+    "faiths": [
+      {
+        "name": "The Lantern Folk",
+        "focus": "ancestors",
+        "clergy_title": "Lantern-keeper",
+        "symbol": "a green glass lantern",
+        "description": "The lights over the bog are the dead, guiding those who respect them and drowning those who don't.",
+        "worship": "Lanterns left burning on the bog edge.",
+        "tenets": [
+          "Light a lantern for the lost.",
+          "Never follow a light you did not kindle."
+        ],
+        "taboos": [
+          "Mocking the bog lights."
+        ]
+      },
+      {
+        "name": "The Witch-Moss",
+        "focus": "nature",
+        "clergy_title": "Moss-wise",
+        "symbol": "a sprig of grey moss",
+        "description": "Old knowledge grows slowly, like moss, in the dark and damp.",
+        "worship": "Brewing and quiet study.",
+        "tenets": [
+          "Knowledge must be earned, not given.",
+          "Every poison is also a cure."
+        ],
+        "taboos": [
+          "Giving a remedy to someone who mocks the moss."
+        ]
+      }
+    ],
+    "festivals": [
+      {
+        "name": "Night of Lanterns",
+        "kind": "holy_day",
+        "when": "Fa30",
+        "days": 1,
+        "description": "Every household sets a lantern on the bog for its dead.",
+        "customs": [
+          "a lantern for every name"
+        ],
+        "faith": "The Lantern Folk"
+      },
+      {
+        "name": "Frog Chorus",
+        "kind": "seasonal",
+        "when": "Sp20",
+        "days": 1,
+        "description": "The frogs' spring song is welcomed with music.",
+        "customs": [
+          "reed pipes"
+        ]
+      },
+      {
+        "name": "Mist Market",
+        "kind": "fair",
+        "when": "Su25",
+        "days": 2,
+        "description": "A secretive market in the morning mists.",
+        "customs": [
+          "masks are worn to haggle"
+        ]
+      },
+      {
+        "name": "Brewing Night",
+        "kind": "midwinter",
+        "when": "Wi8",
+        "days": 1,
+        "description": "The year's remedies are brewed together.",
+        "customs": [
+          "the oldest recipe is spoken aloud"
+        ],
+        "faith": "The Witch-Moss"
+      }
+    ],
+    "hazards": [
+      "sickness",
+      "sickness",
+      "flood",
+      "storm",
+      "famine"
+    ],
+    "laws": [
+      {
+        "name": "Lantern Law",
+        "text": "No one crosses the deep bog without a lantern."
+      },
+      {
+        "name": "Keep Counsel",
+        "text": "A villager's secrets are their own."
+      },
+      {
+        "name": "Drowned Ground",
+        "text": "No house may be built on the sinking ground."
+      },
+      {
+        "name": "Brewer's Licence",
+        "text": "Only the moss-wise may sell remedies."
+      }
+    ],
+    "tavern_words": [
+      "Toad",
+      "Lantern",
+      "Heron",
+      "Lily Pad",
+      "Mire",
+      "Witch's Kettle"
+    ]
   }
 }

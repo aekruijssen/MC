@@ -39,7 +39,7 @@ public final class StateService {
 			if (villageId != null && v.id != villageId) {
 				continue;
 			}
-			if (!v.past.isEmpty() && !replace) {
+			if ((!v.past.isEmpty() || v.society != null) && !replace) {
 				lines.add(v.name + " already has a history; add 'replace' to make a new one.");
 				continue;
 			}
@@ -65,7 +65,8 @@ public final class StateService {
 					living.add(new HistoryGenerator.Living(p.profileId.toString(), p.birth, p.givenName, p.familyName, p.profession));
 				}
 			}
-			inputs.add(new HistoryGenerator.VillageInput(v.id, v.name, culture.givenNames(), culture.familyNames(), culture.traitBias(), living));
+			inputs.add(new HistoryGenerator.VillageInput(v.id, v.name, culture.givenNames(), culture.familyNames(), culture.traitBias(), living,
+					culture.society()));
 		}
 		List<String> professions = new ArrayList<>(ProfessionSkills.all().keySet());
 		professions.sort(String::compareTo);
@@ -128,6 +129,7 @@ public final class StateService {
 			v.past.clear();
 			v.founded = null;
 			v.populationHistory.clear();
+			v.society = null;
 		}
 		Set<UUID> removed = new HashSet<>();
 		for (VillagerProfile p : new ArrayList<>(data.profiles())) {

@@ -12,6 +12,11 @@ import akru.villagers.villager.ProfileStatus;
 import akru.villagers.villager.VillagerProfile;
 import akru.villagers.villager.VillagerTracker;
 import akru.villagers.villager.social.RelationTag;
+import akru.villagers.village.society.GovernmentType;
+import akru.villagers.village.society.Governance;
+import akru.villagers.village.society.Ref;
+import akru.villagers.village.society.Society;
+import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.passive.VillagerEntity;
@@ -101,6 +106,61 @@ public class VillagersStateGameTests implements FabricGameTest {
 		ctx.complete();
 	}
 
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_state_society")
+	public void generatedVillagesHaveASociety(TestContext ctx) {
+		WorldData data = WorldData.get(ctx.getWorld().getServer());
+		List<VillagerProfile> living = new ArrayList<>();
+		Village v = village(ctx, 10, living);
+		StateService.generate(ctx.getWorld(), 40, v.id, false, 21L);
+		Society s = v.society;
+		check(s != null, "the village has a society");
+		check(!s.faiths.isEmpty() && !s.festivals.isEmpty() && !s.events.isEmpty() && !s.establishments.isEmpty(), "faith, holidays, events and places");
+		for (Ref r : s.refs()) {
+			check(r.id != null && data.profile(UUID.fromString(r.id)) != null, "every person in the society exists: " + r.name);
+		}
+		if (s.governance.leader != null) {
+			VillagerProfile leader = data.profile(UUID.fromString(s.governance.leader.id));
+			check(leader.isAlive() && v.members.contains(leader.profileId), "the leader lives here");
+		}
+		for (VillagerProfile p : living) {
+			check(s.faith(p.faith) != null, p.displayName() + " follows a faith of the village");
+		}
+		// it survives saving
+		Village copy = Village.fromNbt(v.toNbt());
+		check(copy.society != null && copy.society.toJson().equals(s.toJson()), "saved and loaded with the world");
+		// and the screens show it
+		var view = akru.villagers.net.Views.village(ctx.getWorld().getServer(), v).build();
+		List<String> tabs = new ArrayList<>();
+		view.getList("tabs", 10).forEach(t -> tabs.add(((net.minecraft.nbt.NbtCompound) t).getString("name")));
+		for (String tab : List.of("Governance", "Politics", "Guilds & Groups", "Culture", "Faith", "Holidays", "Establishments", "Chronicle")) {
+			check(tabs.contains(tab), "village screen has " + tab + ": " + tabs);
+		}
+		ctx.complete();
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_state_succession")
+	public void aLeadersDeathPassesTheOffice(TestContext ctx) {
+		WorldData data = WorldData.get(ctx.getWorld().getServer());
+		List<VillagerProfile> living = new ArrayList<>();
+		Village v = village(ctx, 10, living);
+		// grown-ups only, so there is always someone to take over
+		for (VillagerProfile p : living) {
+			p.birth = data.calendar.now().minusSeasons(12 + living.indexOf(p));
+		}
+		StateService.generate(ctx.getWorld(), 30, v.id, false, 5L);
+		Governance g = v.society.governance;
+		check(g.leader != null, "there is a leader");
+		VillagerProfile old = data.profile(UUID.fromString(g.leader.id));
+		int terms = g.terms.size();
+		VillagerTracker.recordDeath(data, old, old.displayName() + " fell from a roof", old.lastKnownPos);
+		check(g.leader != null && !g.leader.is(old.profileId.toString()), "someone else leads now");
+		check(data.profile(UUID.fromString(g.leader.id)).isAlive(), "the new leader is alive");
+		check(g.terms.size() == terms + 1 && "died".equals(g.terms.get(terms - 1).ended), "the old term ended with the death");
+		check(v.chronicle.stream().anyMatch(l -> l.contains("became " + g.title())), "the chronicle records the succession: " + v.chronicle);
+		check(v.society.rolesOf(old.profileId.toString()).stream().noneMatch(r -> r.startsWith(g.title() + " (")), "the dead hold no office");
+		ctx.complete();
+	}
+
 	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_state_roundtrip")
 	public void exportThenLoadRestoresTheState(TestContext ctx) {
 		WorldData data = WorldData.get(ctx.getWorld().getServer());
@@ -109,18 +169,24 @@ public class VillagersStateGameTests implements FabricGameTest {
 		StateService.generate(ctx.getWorld(), 15, v.id, false, 7L);
 		Scenario saved = ScenarioIO.fromJson(ScenarioIO.toJson(ScenarioExporter.export(data, "t", v.id)));
 
+		String society = v.society.toJson();
 		VillagerProfile p = living.get(0);
+		String faith = p.faith;
 		String name = p.givenName;
 		int parents = p.parents.size();
 		String villageName = v.name;
 		p.givenName = "Changed";
 		p.parents.clear();
 		v.name = "Elsewhere";
+		v.society = null;
+		p.faith = null;
 
 		ScenarioApplier.apply(ctx.getWorld(), saved, ctx.getAbsolutePos(BlockPos.ORIGIN), false);
 		check(p.givenName.equals(name), "name restored");
 		check(p.parents.size() == parents, "parents restored");
 		check(v.name.equals(villageName), "village name restored");
+		check(v.society != null && v.society.toJson().equals(society), "society restored exactly");
+		check(java.util.Objects.equals(p.faith, faith), "faith restored");
 		ctx.complete();
 	}
 
@@ -136,10 +202,18 @@ public class VillagersStateGameTests implements FabricGameTest {
 				    {"key": "alva", "given": "Alva", "family": "Stone", "born": "1Sp1", "status": "dead", "died": "7Sp1",
 				     "deathCause": "Alva Stone passed away peacefully of old age", "profession": "minecraft:mason"},
 				    {"key": "bo", "given": "Bo", "family": "Stone", "born": "5Su2", "status": "moved_away", "died": "8Fa1", "parents": ["alva"]},
-				    {"key": "cy", "given": "Cy", "family": "Stone", "born": "6Sp3", "parents": ["alva"], "traits": ["brave"],
+				    {"key": "cy", "given": "Cy", "family": "Stone", "born": "6Sp3", "parents": ["alva"], "traits": ["brave"], "faith": "stone",
 				     "nickname": "Little Cy", "past": ["6Sp3  Born in Testholm."],
 				     "knowledge": [{"kind": "LORE", "key": "lore:test", "text": "Alva built the first house", "date": "8Sp1"}]}
-				  ]}]}""".formatted(v.id));
+				  ],
+				  "society": {
+				    "faiths": [{"key": "stone", "name": "The Standing Stone", "focus": "ancestors", "tenets": ["Build to last."], "head": {"id": "cy", "name": "Cy"}}],
+				    "governance": {"type": "Hereditary Chief", "leaderTitle": "Stonewarden", "leader": {"id": "cy", "name": "Cy"},
+				                   "terms": [{"person": {"id": "alva", "name": "Alva"}, "title": "Stonewarden", "from": "1Sp1", "to": "7Sp1", "ended": "died"},
+				                             {"person": {"id": "cy", "name": "Cy"}, "title": "Stonewarden", "from": "7Sp2"}]},
+				    "festivals": [{"name": "Stone Day", "kind": "founding", "when": "Sp1"}],
+				    "events": [{"date": "1Sp1", "kind": "founding", "title": "Alva Stone founded Testholm."}]
+				  }}]}""".formatted(v.id));
 		ScenarioApplier.Result r = ScenarioApplier.apply(ctx.getWorld(), s, ctx.getAbsolutePos(BlockPos.ORIGIN), false);
 		VillagerProfile cy = living.get(0);
 		check(r.bound() == 1 && r.created() == 2, "bound 1, created 2: " + r);
@@ -152,6 +226,13 @@ public class VillagersStateGameTests implements FabricGameTest {
 		check(data.profiles().stream().anyMatch(p -> p.givenName.equals("Bo") && p.status == ProfileStatus.MOVED_AWAY), "Bo moved away");
 		check(cy.knowledge.knows("lore:test"), "lore loaded");
 		check(cy.traits.contains(akru.villagers.villager.personality.Trait.BRAVE), "traits loaded");
+		Society society = v.society;
+		check(society != null, "the society loaded");
+		check(society.governance.type == GovernmentType.HEREDITARY_CHIEF && "Stonewarden".equals(society.governance.title()), "its government");
+		check(society.governance.leader.is(cy.profileId.toString()), "Cy leads (keys became profile ids)");
+		check(society.governance.terms.get(0).person.is(alva.profileId.toString()), "Alva led before");
+		check("stone".equals(cy.faith) && society.faith("stone").head.is(cy.profileId.toString()), "Cy keeps the faith");
+		check(society.rolesOf(cy.profileId.toString()).stream().anyMatch(x -> x.startsWith("Stonewarden")), "Cy's roles");
 		ctx.complete();
 	}
 }

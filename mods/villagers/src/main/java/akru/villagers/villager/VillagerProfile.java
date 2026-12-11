@@ -80,6 +80,9 @@ public final class VillagerProfile {
 	public final List<String> past = new ArrayList<>();
 	/** Invented by the history generator or a loaded state (no real villager ever had this life). */
 	public boolean generated;
+	/** Key of the faith they follow in their village's society, if any. */
+	@org.jetbrains.annotations.Nullable
+	public String faith;
 
 	// --- Phase 1: the person ---
 	/** Null until the villager's mind has been initialised (also null for profiles saved by Phase 0). */
@@ -247,6 +250,9 @@ public final class VillagerProfile {
 		if (generated) {
 			t.putBoolean("generated", true);
 		}
+		if (faith != null) {
+			t.putString("faith", faith);
+		}
 		if (personality != null) {
 			NbtCompound mind = new NbtCompound();
 			mind.put("personality", personality.toNbt());
@@ -311,6 +317,7 @@ public final class VillagerProfile {
 			p.past.add(e.asString());
 		}
 		p.generated = t.getBoolean("generated");
+		p.faith = t.contains("faith") ? t.getString("faith") : null;
 		if (t.contains("mind")) {
 			NbtCompound mind = t.getCompound("mind");
 			p.personality = Personality.fromNbt(mind.getCompound("personality"));

@@ -61,8 +61,8 @@ or distributed; you need your own copy of the game.
 
 To see a lived-in world without waiting for decades of play, generate or load a history.
 
-- **Generate.** `/villagers state generate <years>` gives every recorded village a past of 1–200 years. It works back from today's villagers: parents, grandparents and further ancestors (mostly dead now), siblings, cousins, partners, people who moved away, raids, good and bad years, and how the population changed. The living get memories, relationships, knowledge, skills, ranks and specialisations that fit that past, and their family names follow their parents. `village <id>` limits it to one village. Villages that already have a past are skipped unless you add `replace`. Generated people who were already there are replaced, never doubled up. Generating is reproducible: the same world seed gives the same history.
-- **Export.** `/villagers state export <name> [village <id>]` saves everything (villages, chronicles, people living and dead, families, relationships, memories, knowledge) to `config/villagers/states/<name>.json`.
+- **Generate.** `/villagers state generate <years>` gives every recorded village a past of 1–200 years. It works back from today's villagers: parents, grandparents and further ancestors (mostly dead now), siblings, cousins, partners, people who moved away, raids, and how the population changed. It also gives each village a **society** that grew up over those years (see below). The living get memories, relationships, knowledge, skills, ranks and specialisations that fit that past, and their family names follow their parents. `village <id>` limits it to one village. Villages that already have a past or a society are skipped unless you add `replace`. Generated people who were already there are replaced, never doubled up. Generating is reproducible: the same world seed gives the same history.
+- **Export.** `/villagers state export <name> [village <id>]` saves everything (villages, their societies, chronicles, people living and dead, families, relationships, memories, knowledge, faiths) to `config/villagers/states/<name>.json`.
 - **Load.** `/villagers state load <name> [spawn]` applies a saved or hand-written state. Villages bind by id, or else to the nearest village. Living people bind to existing villagers of a similar age; with `spawn`, missing ones are spawned. The dead and moved away are recorded as history. The bundled example `millbrook` (three generations of the Miller, Reed and Cooper families) works in any world with a village.
 - **List.** `/villagers state list` shows saved states and bundled examples.
 
@@ -95,7 +95,22 @@ A state file is plain JSON. A minimal example:
 }
 ```
 
-Leave any field out to keep what's there. `world` is reserved for regional state (kingdoms, wars, trade routes, culture) in Phase 3. See `src/main/resources/villagers/example_states/millbrook.json` for every field in use.
+Add a `"society"` object to a village to give it customs, faiths, government, groups, places, holidays, events and politics. People in it are `{"id": "<person key>", "name": "..."}`. Kinds such as `"elected_mayor"`, `"guild"` or `"tavern"` can be written in any case. Leave any field out to keep what's there. `world` is reserved for regional state (kingdoms, wars, trade routes, culture) in Phase 3. See `src/main/resources/villagers/example_states/millbrook.json` for every field in use, including a full society.
+
+**Village societies.** Every generated or loaded village can have a society, shaped by its culture (each culture file has a `society` section a data pack can change):
+
+- **Culture.** What it holds dear (community, tradition, faith, honour, wealth, knowledge, strength, freedom, the land), its attitudes to outsiders, trade and violence, and its customs: greetings, partnerships, funerals, inheritance, coming of age, dress, foods, taboos and sayings.
+- **Faith.** One or more invented faiths, with tenets, taboos, a symbol, a head of the faith, and how devout people are. Long histories can see a schism, where a newer teaching splits off. Each villager follows one.
+- **Government.** Elder council, elected mayor, hereditary chief, guild council, theocracy or strongman, with culture-flavoured titles ("Reeve", "Jarl", "Emir of the Wells"). There's a leader, a council, legitimacy, policies, laws and every past leader: how they came to power (heir, vote, the council's choice, a coup) and how their term ended. A village may reform its government once, or rise up if things go badly.
+- **Politics.** Factions (for example "The Old Ways" and "The New Furrow"), alliances, rivalries, family feuds that may end in reconciliation, and the questions the village is arguing about now.
+- **Guilds and groups.** Guilds form when enough villagers share a trade, a militia forms after raids, plus religious orders and societies. Each has a founder, a leader, members, influence and a motto.
+- **Establishments.** The well, shrine or temple, burial ground, market, tavern, town hall, school, library, mill, granary, watchtower, healer's house, guild halls and family workshops. Each has a founder and a keeper, and some burn down and are rebuilt. These are records for now; Phase 2 puts buildings in the world.
+- **Holidays.** Seasonal festivals, holy days, the village's founding day, days of remembrance after deadly raids, and fairs. Each has a date, its customs and how it began. The village overview shows the next holiday, and today's if one is on.
+- **Events.** Founding, raids, fires, floods, famines, fevers, hard winters, droughts, good harvests, visitors and discoveries, elections, successions, coups, reforms, new laws, new groups, feuds and schisms. Events have consequences: a famine leads to a granary and a tithe law, a deadly raid to a militia, a watchtower and a day of remembrance.
+
+It's all consistent with the people: every leader, founder, member and keeper was alive and grown at the time. Villagers' life histories mention their part, the living know some of the lore, and feuding families think less of each other. When a leader dies in the game, the office passes on by the village's own rules: an heir, an early election, the council's choice. Groups get new leaders, and family or the same trade takes over the places they kept.
+
+The village screen's **Governance**, **Politics**, **Guilds & Groups**, **Culture**, **Faith**, **Holidays** and **Establishments** tabs show all of this. A villager's **Allegiances** tab shows their faith and roles, and the **Chronicle** merges these events into the village's history.
 
 **Family trees.** The villager screen has a **Family Tree** tab: ancestors up to great-grandparents, partner, siblings and half-siblings, and descendants, each with their lifespan and a link. The village screen has a **Families** tab listing each family, how many generations it spans, and who's alive. Life History shows "Before we knew them", the Chronicle shows "Earlier history", and Population charts the population over the years.
 
@@ -148,6 +163,8 @@ Professions map to skills in `data/<namespace>/villagers/professions/*.json` (`{
 
 Specialisations live in `data/<namespace>/villagers/specialisations/*.json`, e.g. `{ "minecraft:farmer": ["Orchardist", { "name": "Herbalist", "traits": ["green_thumb"] }] }`. Listed traits make that specialisation likelier.
 
+
+A culture's optional `society` section sets how its villages organise themselves: `values`, `attitudes`, government weights (`governments`) and `leader_titles`, `customs`, invented `faiths`, `festivals` (a festival's `faith` names one of its faiths), the `hazards` its villages face, traditional `laws` and `tavern_words`. Anything left out comes from a built-in default. See `data/villagers/villagers/cultures/plains.json`.
 ## Code layout
 
 ```

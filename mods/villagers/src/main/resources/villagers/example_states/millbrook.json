@@ -1,81 +1,843 @@
 {
   "version": 1,
   "name": "millbrook",
-  "description": "A hand-written example: three generations of the Miller and Reed families. Load it near a village with at least three villagers.",
+  "description": "A hand-written example: three generations of the Miller and Reed families, with the village's customs, faith, leaders, groups, places, holidays and politics. Load it near a village with at least three villagers.",
   "villages": [
     {
       "key": "millbrook",
       "name": "Millbrook",
       "founded": "1Sp1",
       "past": [
-        "1Sp1  Millbrook was founded by Oswin Miller and Hild Reed.",
-        "3Su4  A bountiful harvest filled the stores.",
-        "4Wi20  A hard winter; firewood ran short.",
-        "6Fa2  Zombies raided Millbrook; 1 villager was killed.",
         "6Fa2  Edda Miller was killed by zombies in a raid.",
         "7Sp1  Oswin Miller passed away peacefully of old age."
       ],
-      "population": { "1": 2, "3": 5, "5": 7, "7": 6, "9": 6 },
+      "population": {
+        "1": 2,
+        "3": 5,
+        "5": 7,
+        "7": 6,
+        "9": 6
+      },
       "people": [
         {
-          "key": "oswin", "given": "Oswin", "family": "Miller", "status": "dead",
-          "born": "0Sp1", "died": "7Sp1", "deathCause": "Oswin Miller passed away peacefully of old age",
-          "profession": "minecraft:farmer", "specialisation": "Orchardist", "partner": "hild",
-          "traits": ["green_thumb", "homebody"],
-          "past": ["1Sp1  Founded Millbrook with Hild Reed.", "2Su1  Became a master farmer."]
+          "key": "oswin",
+          "given": "Oswin",
+          "family": "Miller",
+          "status": "dead",
+          "born": "0Sp1",
+          "died": "7Sp1",
+          "deathCause": "Oswin Miller passed away peacefully of old age",
+          "profession": "minecraft:farmer",
+          "specialisation": "Orchardist",
+          "partner": "hild",
+          "traits": [
+            "green_thumb",
+            "homebody"
+          ],
+          "past": [
+            "1Sp1  Founded Millbrook with Hild Reed.",
+            "2Su1  Became a master farmer."
+          ],
+          "faith": "hearth"
         },
         {
-          "key": "hild", "given": "Hild", "family": "Reed", "status": "dead",
-          "born": "0Su3", "died": "7Su2", "deathCause": "Hild Reed died in a fall",
-          "profession": "minecraft:librarian", "partner": "oswin", "traits": ["honest"]
+          "key": "hild",
+          "given": "Hild",
+          "family": "Reed",
+          "status": "dead",
+          "born": "0Su3",
+          "died": "7Su2",
+          "deathCause": "Hild Reed died in a fall",
+          "profession": "minecraft:librarian",
+          "partner": "oswin",
+          "traits": [
+            "honest"
+          ],
+          "faith": "hearth"
         },
         {
-          "key": "edda", "given": "Edda", "family": "Miller", "status": "dead", "parents": ["oswin", "hild"],
-          "born": "2Sp5", "died": "6Fa2", "deathCause": "Edda Miller was killed by zombies in a raid",
-          "profession": "minecraft:armorer", "traits": ["brave"]
+          "key": "edda",
+          "given": "Edda",
+          "family": "Miller",
+          "status": "dead",
+          "parents": [
+            "oswin",
+            "hild"
+          ],
+          "born": "2Sp5",
+          "died": "6Fa2",
+          "deathCause": "Edda Miller was killed by zombies in a raid",
+          "profession": "minecraft:armorer",
+          "traits": [
+            "brave"
+          ],
+          "faith": "hearth"
         },
         {
-          "key": "bram", "given": "Bram", "family": "Miller", "status": "moved_away", "parents": ["oswin", "hild"],
-          "born": "2Wi9", "died": "5Sp1", "deathCause": "Bram left to seek a life in distant lands",
-          "traits": ["wanderer"]
+          "key": "bram",
+          "given": "Bram",
+          "family": "Miller",
+          "status": "moved_away",
+          "parents": [
+            "oswin",
+            "hild"
+          ],
+          "born": "2Wi9",
+          "died": "5Sp1",
+          "deathCause": "Bram left to seek a life in distant lands",
+          "traits": [
+            "wanderer"
+          ],
+          "faith": "hearth"
         },
         {
-          "key": "cora", "given": "Cora", "family": "Miller", "parents": ["edda"],
-          "born": "4Sp10", "profession": "minecraft:armorer",
-          "traits": ["brave", "ambitious"],
-          "personality": { "boldness": 0.7, "warmth": 0.2, "diligence": 0.6, "curiosity": 0.1, "temper": -0.2 },
-          "skills": { "smithing": 52 },
-          "goals": ["MASTER_CRAFT", "EARN_RESPECT"],
+          "key": "cora",
+          "given": "Cora",
+          "family": "Miller",
+          "parents": [
+            "edda"
+          ],
+          "born": "4Sp10",
+          "profession": "minecraft:armorer",
+          "traits": [
+            "brave",
+            "ambitious"
+          ],
+          "personality": {
+            "boldness": 0.7,
+            "warmth": 0.2,
+            "diligence": 0.6,
+            "curiosity": 0.1,
+            "temper": -0.2
+          },
+          "skills": {
+            "smithing": 52
+          },
+          "goals": [
+            "MASTER_CRAFT",
+            "EARN_RESPECT"
+          ],
           "partner": "finn",
           "relationships": [
-            { "to": "dain", "affinity": -45, "trust": 15, "familiarity": 70 }
+            {
+              "to": "dain",
+              "affinity": -45,
+              "trust": 15,
+              "familiarity": 70
+            }
           ],
           "memories": [
-            { "type": "RELATIVE_DIED", "about": "edda", "date": "6Fa2", "text": "Edda Miller was killed by zombies", "weight": -0.3 },
-            { "type": "FOUND_PARTNER", "about": "finn", "date": "7Su5", "text": "Became partners with Finn Reed" }
+            {
+              "type": "RELATIVE_DIED",
+              "about": "edda",
+              "date": "6Fa2",
+              "text": "Edda Miller was killed by zombies",
+              "weight": -0.3
+            },
+            {
+              "type": "FOUND_PARTNER",
+              "about": "finn",
+              "date": "7Su5",
+              "text": "Became partners with Finn Reed"
+            }
           ],
           "knowledge": [
-            { "kind": "LORE", "key": "lore:founding:millbrook", "text": "Millbrook was founded in 1Sp1 by Oswin Miller and Hild Reed", "date": "5Sp1", "heardFrom": "Oswin Miller" },
-            { "kind": "LORE", "key": "lore:raid:6Fa2", "text": "The zombie raid on Millbrook in 6Fa2", "date": "6Fa2" },
-            { "kind": "TECHNIQUE", "key": "technique:smithing:journeyman", "text": "Journeyman techniques of smithing", "date": "7Sp3" }
+            {
+              "kind": "LORE",
+              "key": "lore:founding:millbrook",
+              "text": "Millbrook was founded in 1Sp1 by Oswin Miller and Hild Reed",
+              "date": "5Sp1",
+              "heardFrom": "Oswin Miller"
+            },
+            {
+              "kind": "LORE",
+              "key": "lore:raid:6Fa2",
+              "text": "The zombie raid on Millbrook in 6Fa2",
+              "date": "6Fa2"
+            },
+            {
+              "kind": "TECHNIQUE",
+              "key": "technique:smithing:journeyman",
+              "text": "Journeyman techniques of smithing",
+              "date": "7Sp3"
+            }
           ],
-          "past": ["4Sp10  Born to Edda Miller in Millbrook.", "6Fa2  Lost their mother in the zombie raid.", "7Su5  Became partners with Finn Reed."]
+          "past": [
+            "4Sp10  Born to Edda Miller in Millbrook.",
+            "6Fa2  Lost their mother in the zombie raid.",
+            "7Su5  Became partners with Finn Reed."
+          ],
+          "faith": "hearth"
         },
         {
-          "key": "finn", "given": "Finn", "family": "Reed",
-          "born": "4Fa3", "profession": "minecraft:fisherman", "traits": ["romantic", "forgiving"],
+          "key": "finn",
+          "given": "Finn",
+          "family": "Reed",
+          "born": "4Fa3",
+          "profession": "minecraft:fisherman",
+          "traits": [
+            "romantic",
+            "forgiving"
+          ],
           "partner": "cora",
-          "past": ["4Fa3  Born in Millbrook.", "7Su5  Became partners with Cora Miller."]
+          "past": [
+            "4Fa3  Born in Millbrook.",
+            "7Su5  Became partners with Cora Miller."
+          ],
+          "faith": "hearth"
         },
         {
-          "key": "dain", "given": "Dain", "family": "Cooper",
-          "born": "5Sp2", "traits": ["schemer", "greedy"],
-          "relationships": [
-            { "to": "cora", "affinity": -50, "trust": 10, "familiarity": 70 }
+          "key": "dain",
+          "given": "Dain",
+          "family": "Cooper",
+          "born": "5Sp2",
+          "traits": [
+            "schemer",
+            "greedy"
           ],
-          "past": ["5Sp2  Born in Millbrook.", "8Su1  Quarrelled with Cora Miller over a debt."]
+          "relationships": [
+            {
+              "to": "cora",
+              "affinity": -50,
+              "trust": 10,
+              "familiarity": 70
+            }
+          ],
+          "past": [
+            "5Sp2  Born in Millbrook.",
+            "8Su1  Quarrelled with Cora Miller over a debt."
+          ],
+          "faith": "turning"
         }
-      ]
+      ],
+      "society": {
+        "customs": {
+          "values": {
+            "community": 0.8,
+            "tradition": 0.55,
+            "nature": 0.6,
+            "honour": 0.6,
+            "piety": 0.5,
+            "wealth": 0.35,
+            "knowledge": 0.5,
+            "martial": 0.45,
+            "freedom": 0.55
+          },
+          "outsiders": 0.2,
+          "trade": 0.4,
+          "violence": -0.3,
+          "marriage": "Partners jump the hearth fire together, watched by both families.",
+          "funeral": "The dead are buried under an apple tree planted in their name.",
+          "inheritance": "The mill and fields go to whichever child stays to work them.",
+          "comingOfAge": "At the first harvest after their apprenticeship, teenagers cut their own sheaf.",
+          "greeting": "\"Fair fields to you.\"",
+          "dress": "Undyed wool, with a green ribbon at festivals.",
+          "foods": [
+            "bread",
+            "apple pie",
+            "baked fish"
+          ],
+          "taboos": [
+            "Moving a boundary stone."
+          ],
+          "sayings": [
+            "A full store is a quiet winter.",
+            "The brook remembers who fished it."
+          ]
+        },
+        "faiths": [
+          {
+            "key": "hearth",
+            "name": "The Old Hearth",
+            "focus": "ancestors",
+            "description": "The ancestors watch over the living from the hearth fire.",
+            "tenets": [
+              "Remember the dead by name.",
+              "Keep a place at the hearth for the stranger."
+            ],
+            "taboos": [
+              "Letting the shrine fire go out."
+            ],
+            "clergyTitle": "Hearth-keeper",
+            "symbol": "an ember in a clay bowl",
+            "worship": "A fire kept burning at the shrine.",
+            "share": 0.85,
+            "devotion": 60,
+            "founded": "1Sp1",
+            "head": {
+              "id": "finn",
+              "name": "Finn Reed"
+            }
+          },
+          {
+            "key": "turning",
+            "name": "The Turning Way",
+            "focus": "balance",
+            "description": "Every season gives and takes; a good life keeps the balance.",
+            "tenets": [
+              "Take only what the season can spare."
+            ],
+            "taboos": [
+              "Hoarding food in a lean year."
+            ],
+            "clergyTitle": "Turner",
+            "symbol": "a wheel of four spokes",
+            "share": 0.15,
+            "devotion": 70,
+            "founded": "7Wi1",
+            "founder": {
+              "id": "dain",
+              "name": "Dain Cooper"
+            },
+            "head": {
+              "id": "dain",
+              "name": "Dain Cooper"
+            },
+            "splitFrom": "hearth"
+          }
+        ],
+        "governance": {
+          "type": "elected_mayor",
+          "leaderTitle": "Reeve",
+          "leader": {
+            "id": "cora",
+            "name": "Cora Miller"
+          },
+          "since": "7Fa1",
+          "councilName": "Village Moot",
+          "council": [
+            {
+              "id": "cora",
+              "name": "Cora Miller"
+            },
+            {
+              "id": "finn",
+              "name": "Finn Reed"
+            },
+            {
+              "id": "dain",
+              "name": "Dain Cooper"
+            }
+          ],
+          "legitimacy": 62,
+          "policies": {
+            "taxes": 40,
+            "trade": 55,
+            "defence": 65,
+            "festivals": 55,
+            "building": 45,
+            "outsiders": 55
+          },
+          "termYears": 2,
+          "terms": [
+            {
+              "person": {
+                "id": "oswin",
+                "name": "Oswin Miller"
+              },
+              "title": "Eldest",
+              "type": "elder_council",
+              "from": "1Sp1",
+              "to": "7Sp1",
+              "ended": "died"
+            },
+            {
+              "person": {
+                "id": "hild",
+                "name": "Hild Reed"
+              },
+              "title": "Eldest",
+              "type": "elder_council",
+              "from": "7Sp1",
+              "to": "7Su2",
+              "ended": "died"
+            },
+            {
+              "person": {
+                "id": "cora",
+                "name": "Cora Miller"
+              },
+              "title": "Reeve",
+              "type": "elected_mayor",
+              "from": "7Fa1"
+            }
+          ],
+          "laws": [
+            {
+              "name": "Guest Right",
+              "text": "A traveller may stay three nights before asking the Reeve's leave.",
+              "enacted": "2Sp1",
+              "by": {
+                "id": "oswin",
+                "name": "Oswin Miller"
+              }
+            },
+            {
+              "name": "The Night Watch",
+              "text": "Every able adult takes a turn on the night watch.",
+              "enacted": "6Fa10",
+              "by": {
+                "id": "oswin",
+                "name": "Oswin Miller"
+              },
+              "why": "after the raid of 6Fa2"
+            }
+          ]
+        },
+        "organizations": [
+          {
+            "key": "watch",
+            "name": "The Millbrook Watch",
+            "kind": "militia",
+            "purpose": "Keeps watch at night and stands between the village and harm.",
+            "motto": "We watch so others sleep.",
+            "founded": "6Fa5",
+            "founder": {
+              "id": "cora",
+              "name": "Cora Miller"
+            },
+            "leader": {
+              "id": "cora",
+              "name": "Cora Miller"
+            },
+            "members": [
+              {
+                "id": "cora",
+                "name": "Cora Miller"
+              },
+              {
+                "id": "finn",
+                "name": "Finn Reed"
+              }
+            ],
+            "influence": 55,
+            "hall": "tower"
+          },
+          {
+            "key": "table",
+            "name": "The Long Table",
+            "kind": "society",
+            "purpose": "Neighbours who share a meal every week, whatever the season.",
+            "founded": "3Sp1",
+            "founder": {
+              "id": "hild",
+              "name": "Hild Reed"
+            },
+            "leader": {
+              "id": "finn",
+              "name": "Finn Reed"
+            },
+            "members": [
+              {
+                "id": "finn",
+                "name": "Finn Reed"
+              },
+              {
+                "id": "dain",
+                "name": "Dain Cooper"
+              }
+            ],
+            "influence": 30,
+            "hall": "goose"
+          },
+          {
+            "key": "gate",
+            "name": "The Open Gate",
+            "kind": "faction",
+            "purpose": "Welcome newcomers and trade, and the village will grow strong.",
+            "founded": "8Sp1",
+            "founder": {
+              "id": "finn",
+              "name": "Finn Reed"
+            },
+            "leader": {
+              "id": "finn",
+              "name": "Finn Reed"
+            },
+            "members": [
+              {
+                "id": "finn",
+                "name": "Finn Reed"
+              }
+            ],
+            "influence": 35
+          },
+          {
+            "key": "hearthguard",
+            "name": "The Hearthguard",
+            "kind": "faction",
+            "purpose": "The village should look after its own first.",
+            "founded": "8Sp1",
+            "founder": {
+              "id": "dain",
+              "name": "Dain Cooper"
+            },
+            "leader": {
+              "id": "dain",
+              "name": "Dain Cooper"
+            },
+            "members": [
+              {
+                "id": "dain",
+                "name": "Dain Cooper"
+              },
+              {
+                "id": "cora",
+                "name": "Cora Miller"
+              }
+            ],
+            "influence": 40
+          }
+        ],
+        "establishments": [
+          {
+            "key": "well",
+            "name": "The Village Well",
+            "kind": "well",
+            "description": "Dug by Oswin and Hild in the first season.",
+            "founded": "1Sp1",
+            "founder": {
+              "id": "oswin",
+              "name": "Oswin Miller"
+            }
+          },
+          {
+            "key": "shrine",
+            "name": "Millbrook Shrine",
+            "kind": "shrine",
+            "description": "A small shrine of the Old Hearth, marked with an ember in a clay bowl.",
+            "founded": "1Sp5",
+            "founder": {
+              "id": "hild",
+              "name": "Hild Reed"
+            },
+            "keeper": {
+              "id": "finn",
+              "name": "Finn Reed"
+            },
+            "faith": "hearth"
+          },
+          {
+            "key": "library",
+            "name": "Hild's Library",
+            "kind": "library",
+            "description": "Hild's books and the village ledger.",
+            "founded": "2Sp1",
+            "founder": {
+              "id": "hild",
+              "name": "Hild Reed"
+            },
+            "status": "closed",
+            "closed": "7Su2"
+          },
+          {
+            "key": "armoury",
+            "name": "Miller's Armoury",
+            "kind": "workshop",
+            "description": "Edda's armoury, now Cora's.",
+            "founded": "3Sp1",
+            "founder": {
+              "id": "edda",
+              "name": "Edda Miller"
+            },
+            "keeper": {
+              "id": "cora",
+              "name": "Cora Miller"
+            }
+          },
+          {
+            "key": "goose",
+            "name": "The Sleeping Goose",
+            "kind": "tavern",
+            "description": "Where the village drinks, gossips and settles its quarrels.",
+            "founded": "4Sp1",
+            "founder": {
+              "id": "hild",
+              "name": "Hild Reed"
+            },
+            "keeper": {
+              "id": "dain",
+              "name": "Dain Cooper"
+            }
+          },
+          {
+            "key": "graves",
+            "name": "The Quiet Field",
+            "kind": "cemetery",
+            "description": "Where Millbrook buries its dead. Edda Miller was the first laid to rest here.",
+            "founded": "6Fa3",
+            "keeper": {
+              "id": "finn",
+              "name": "Finn Reed"
+            }
+          },
+          {
+            "key": "tower",
+            "name": "The Watchtower",
+            "kind": "watchtower",
+            "description": "Built after the raid of 6Fa2 to watch the dark.",
+            "founded": "6Fa20",
+            "founder": {
+              "id": "cora",
+              "name": "Cora Miller"
+            },
+            "keeper": {
+              "id": "cora",
+              "name": "Cora Miller"
+            },
+            "organization": "watch"
+          },
+          {
+            "key": "jetty",
+            "name": "Millbrook Jetty",
+            "kind": "dock",
+            "description": "Finn's boats tie up here.",
+            "founded": "8Sp1",
+            "founder": {
+              "id": "finn",
+              "name": "Finn Reed"
+            },
+            "keeper": {
+              "id": "finn",
+              "name": "Finn Reed"
+            }
+          }
+        ],
+        "festivals": [
+          {
+            "key": "blossom",
+            "name": "Millbrook Day",
+            "kind": "founding",
+            "when": "Sp1",
+            "days": 1,
+            "description": "The founding is remembered with a feast; the founders' names are read out.",
+            "customs": [
+              "the founders' names are read aloud"
+            ],
+            "origin": "First held on the first anniversary of the founding.",
+            "since": "2Sp1"
+          },
+          {
+            "key": "harvest",
+            "name": "Harvest Home",
+            "kind": "harvest",
+            "when": "Fa20",
+            "days": 2,
+            "description": "The last sheaf is carried in and the whole village eats together.",
+            "customs": [
+              "a long table in the square"
+            ],
+            "since": "1Fa20"
+          },
+          {
+            "key": "lanterns",
+            "name": "Night of Lanterns",
+            "kind": "remembrance",
+            "when": "Fa2",
+            "days": 1,
+            "description": "A candle is set out for Edda and everyone lost since.",
+            "customs": [
+              "a candle for every name"
+            ],
+            "origin": "In memory of Edda Miller, killed in the raid of 6Fa2.",
+            "since": "7Fa2"
+          },
+          {
+            "key": "longnight",
+            "name": "Longest Night",
+            "kind": "midwinter",
+            "when": "Wi15",
+            "days": 1,
+            "description": "Lanterns are lit and kept burning until dawn.",
+            "customs": [
+              "lanterns in every window"
+            ],
+            "faith": "hearth",
+            "since": "1Wi15"
+          }
+        ],
+        "events": [
+          {
+            "date": "1Sp1",
+            "kind": "founding",
+            "title": "Millbrook was founded by Oswin Miller and Hild Reed.",
+            "text": "They brought with them the Old Hearth.",
+            "people": [
+              {
+                "id": "oswin",
+                "name": "Oswin Miller"
+              },
+              {
+                "id": "hild",
+                "name": "Hild Reed"
+              }
+            ]
+          },
+          {
+            "date": "3Su4",
+            "kind": "good_harvest",
+            "title": "A bountiful harvest filled the stores."
+          },
+          {
+            "date": "4Wi20",
+            "kind": "harsh_winter",
+            "title": "A hard winter; firewood ran short."
+          },
+          {
+            "date": "6Fa2",
+            "kind": "raid",
+            "title": "Zombies raided Millbrook; 1 villager was killed.",
+            "text": "Afterwards, the villagers formed the Millbrook Watch and raised a watchtower.",
+            "people": [
+              {
+                "id": "edda",
+                "name": "Edda Miller"
+              }
+            ],
+            "deaths": 1
+          },
+          {
+            "date": "6Fa5",
+            "kind": "organization",
+            "title": "Cora Miller founded the Millbrook Watch.",
+            "people": [
+              {
+                "id": "cora",
+                "name": "Cora Miller"
+              }
+            ]
+          },
+          {
+            "date": "6Fa10",
+            "kind": "law",
+            "title": "Oswin Miller proclaimed The Night Watch: Every able adult takes a turn on the night watch.",
+            "text": "It came after the raid of 6Fa2.",
+            "people": [
+              {
+                "id": "oswin",
+                "name": "Oswin Miller"
+              }
+            ]
+          },
+          {
+            "date": "7Sp1",
+            "kind": "succession",
+            "title": "Hild Reed became Eldest, chosen by the council.",
+            "people": [
+              {
+                "id": "hild",
+                "name": "Hild Reed"
+              }
+            ]
+          },
+          {
+            "date": "7Fa1",
+            "kind": "reform",
+            "title": "The elder council gave way to an elected mayor.",
+            "text": "With both founders gone, the village chose to vote for its leaders."
+          },
+          {
+            "date": "7Fa1",
+            "kind": "election",
+            "title": "Cora Miller was elected Reeve, ahead of Dain Cooper.",
+            "people": [
+              {
+                "id": "cora",
+                "name": "Cora Miller"
+              },
+              {
+                "id": "dain",
+                "name": "Dain Cooper"
+              }
+            ]
+          },
+          {
+            "date": "7Wi1",
+            "kind": "schism",
+            "title": "Dain Cooper began to teach the Turning Way, and some of the village followed.",
+            "text": "The followers of the Old Hearth called it a betrayal of the founders.",
+            "people": [
+              {
+                "id": "dain",
+                "name": "Dain Cooper"
+              }
+            ]
+          },
+          {
+            "date": "8Su1",
+            "kind": "feud",
+            "title": "A feud began between the Miller and Cooper families over a disputed boundary stone.",
+            "people": [
+              {
+                "id": "cora",
+                "name": "Cora Miller"
+              },
+              {
+                "id": "dain",
+                "name": "Dain Cooper"
+              }
+            ]
+          }
+        ],
+        "ties": [
+          {
+            "a": "gate",
+            "aName": "The Open Gate",
+            "b": "hearthguard",
+            "bName": "The Hearthguard",
+            "kind": "rivalry",
+            "about": "whether to welcome outsiders",
+            "since": "8Sp1",
+            "strength": 55
+          },
+          {
+            "a": "family:Miller",
+            "aName": "Miller",
+            "b": "family:Cooper",
+            "bName": "Cooper",
+            "kind": "feud",
+            "about": "a disputed boundary stone",
+            "since": "8Su1",
+            "strength": 45
+          },
+          {
+            "a": "hearth",
+            "aName": "The Old Hearth",
+            "b": "turning",
+            "bName": "The Turning Way",
+            "kind": "rivalry",
+            "about": "the true teaching",
+            "since": "7Wi1",
+            "strength": 40
+          }
+        ],
+        "issues": [
+          {
+            "title": "A palisade",
+            "text": "Whether to raise a wooden wall around the village, and who pays for the timber.",
+            "since": "7Su1",
+            "supporters": [
+              "watch"
+            ],
+            "opponents": [
+              "family:Cooper"
+            ],
+            "heat": 60
+          },
+          {
+            "title": "The new teaching",
+            "text": "Whether followers of the Turning Way may keep their own holy days at the shrine.",
+            "since": "8Sp1",
+            "supporters": [
+              "turning"
+            ],
+            "opponents": [
+              "hearth"
+            ],
+            "heat": 45
+          }
+        ]
+      }
     }
   ]
 }

@@ -78,5 +78,171 @@
     "brave": 1.5,
     "forgiving": 1.3,
     "homebody": 1.3
+  },
+  "society": {
+    "values": {
+      "community": 0.85,
+      "honour": 0.65,
+      "tradition": 0.6,
+      "martial": 0.55,
+      "piety": 0.5,
+      "nature": 0.5,
+      "knowledge": 0.4,
+      "freedom": 0.4,
+      "wealth": 0.3
+    },
+    "attitudes": {
+      "outsiders": 0.2,
+      "trade": 0.3,
+      "violence": -0.2
+    },
+    "governments": {
+      "elder_council": 3,
+      "hereditary_chief": 2,
+      "elected_mayor": 1.5,
+      "strongman": 1,
+      "theocracy": 0.6,
+      "guild_oligarchy": 0.4
+    },
+    "leader_titles": {
+      "elder_council": "Winterwise",
+      "hereditary_chief": "Jarl",
+      "elected_mayor": "Lawspeaker",
+      "strongman": "Bear"
+    },
+    "council_name": "Fireside Council",
+    "customs": {
+      "marriage": "Partners build a snow-house together and spend the first night in it.",
+      "funeral": "The dead are laid under cairns of stone so the cold keeps them.",
+      "inheritance": "Everything is shared by the household; the eldest speaks for it.",
+      "coming_of_age": "Teenagers spend a winter night alone on the ice.",
+      "greeting": "Foreheads touched: \"Warm hearth.\"",
+      "dress": "Furs and thick felt in white and grey, with red stitching.",
+      "foods": [
+        "fish stew",
+        "dried cod",
+        "beetroot soup",
+        "honey cake"
+      ],
+      "taboos": [
+        "Letting a neighbour's fire go out.",
+        "Hunting during the deep winter vigil."
+      ],
+      "sayings": [
+        "Winter tests; neighbours answer.",
+        "Share the fire or freeze alone.",
+        "The ice remembers footprints."
+      ]
+    },
+    "faiths": [
+      {
+        "name": "The Long Watch",
+        "focus": "stars",
+        "clergy_title": "Starwarden",
+        "symbol": "a silver star on blue",
+        "description": "The stars are the hearth-fires of the departed, watching through the long night.",
+        "worship": "Night vigils under the open sky.",
+        "tenets": [
+          "Keep faith through the dark; dawn returns.",
+          "No one freezes while a neighbour has wood."
+        ],
+        "taboos": [
+          "Turning away someone from your fire in winter."
+        ]
+      },
+      {
+        "name": "The Mother of Ice",
+        "focus": "nature",
+        "clergy_title": "Ice-singer",
+        "symbol": "a carved white bear",
+        "description": "The ice is a mother: hard, but she feeds those who respect her.",
+        "worship": "Songs on the frozen lake.",
+        "tenets": [
+          "Take from the ice only what you need.",
+          "Honour the bear and the seal."
+        ],
+        "taboos": [
+          "Wasting meat."
+        ]
+      }
+    ],
+    "festivals": [
+      {
+        "name": "Midwinter Fires",
+        "kind": "midwinter",
+        "when": "Wi15",
+        "days": 3,
+        "description": "Great fires are lit to call back the sun.",
+        "customs": [
+          "a log from every household",
+          "the long sagas"
+        ],
+        "faith": "The Long Watch"
+      },
+      {
+        "name": "Thaw",
+        "kind": "seasonal",
+        "when": "Sp5",
+        "days": 1,
+        "description": "The first meltwater is celebrated with races across the snow.",
+        "customs": [
+          "sled races"
+        ]
+      },
+      {
+        "name": "Midnight Sun",
+        "kind": "seasonal",
+        "when": "Su15",
+        "days": 1,
+        "description": "Nobody sleeps on the brightest night.",
+        "customs": [
+          "fishing all night"
+        ]
+      },
+      {
+        "name": "First Ice",
+        "kind": "holy_day",
+        "when": "Fa25",
+        "days": 1,
+        "description": "The first ice on the lake is blessed before anyone walks on it.",
+        "customs": [
+          "a song to the ice"
+        ],
+        "faith": "The Mother of Ice"
+      }
+    ],
+    "hazards": [
+      "harsh_winter",
+      "harsh_winter",
+      "famine",
+      "sickness",
+      "storm"
+    ],
+    "laws": [
+      {
+        "name": "Fire Right",
+        "text": "Every house keeps fuel enough for a neighbour in need."
+      },
+      {
+        "name": "The Thaw Moot",
+        "text": "Disputes wait until the thaw, when tempers cool."
+      },
+      {
+        "name": "Hunting Shares",
+        "text": "The catch of every hunt is shared with the old and the sick."
+      },
+      {
+        "name": "The Ledger",
+        "text": "Every birth and death is carved on the moot stone."
+      }
+    ],
+    "tavern_words": [
+      "Hearth",
+      "Walrus",
+      "Sled",
+      "Snow Fox",
+      "Mead Horn",
+      "Polar Bear"
+    ]
   }
 }

@@ -260,6 +260,7 @@ public final class VillagerTracker {
 		}
 		data.markDirty();
 		HistoryRecorder.post(data, VillagersEventType.VILLAGER_DIED, List.of(p.profileId), p.villageId, cause + ".");
+		akru.villagers.village.SocietyUpkeep.onDeath(data, p, "died");
 		grieve(data, p, p.displayName() + " died");
 		// the village hears the news
 		akru.villagers.villager.knowledge.Fact news = akru.villagers.villager.knowledge.Rumours.rumour("death:" + p.profileId, cause, data.calendar.now());

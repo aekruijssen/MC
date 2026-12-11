@@ -45,6 +45,12 @@ public final class Scenario {
 		public List<String> chronicle = new ArrayList<>();
 		/** Year number -> living population at the start of that year. */
 		public Map<String, Integer> population = new LinkedHashMap<>();
+		/**
+		 * Customs, faiths, government and its history, laws, guilds and factions, establishments,
+		 * holidays, the events that shaped the village, and its politics. People are person keys.
+		 * Replaces the village's society on load if present.
+		 */
+		public akru.villagers.village.society.Society society;
 		public List<Person> people = new ArrayList<>();
 	}
 
@@ -62,6 +68,8 @@ public final class Scenario {
 		public String deathCause;
 		public String profession;
 		public String specialisation;
+		/** Key of the faith they follow (in their village's society). */
+		public String faith;
 		/** Keys of their parents (up to two). Family ties are derived from these. */
 		public List<String> parents = new ArrayList<>();
 		/** Key of their partner, if any. Co-parents are partners unless this says otherwise. */
