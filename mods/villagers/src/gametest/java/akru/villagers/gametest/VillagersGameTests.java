@@ -128,6 +128,13 @@ public class VillagersGameTests implements FabricGameTest {
 		BlockPos bellRel = new BlockPos(4, 2, 4);
 		ctx.setBlockState(bellRel, Blocks.BELL);
 		BlockPos bell = ctx.getAbsolutePos(bellRel);
+		// earlier batches reuse this plot: forget villages they left here, so the bell founds a new one
+		String dim = world.getRegistryKey().getValue().toString();
+		for (Village old : new java.util.ArrayList<>(data.villages())) {
+			if (old.isNear(dim, bell, 64)) {
+				data.removeVillage(old.id);
+			}
+		}
 		GlobalPos meeting = GlobalPos.create(world.getRegistryKey(), bell);
 
 		VillagerEntity a = villager(ctx, 1, 1);

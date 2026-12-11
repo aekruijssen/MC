@@ -231,7 +231,8 @@ public class VillagersGoalsGameTests implements FabricGameTest {
 		pa.knowledge.learn(Rumours.aboutPlayer("killed:test", "Grim killed Alva", player, "Grim", -1f, data(ctx).calendar.now()));
 		Relationship r = pa.relationships.getOrCreate(pb.profileId, pb.displayName());
 		// chance is involved: keep them talking, tick after tick, until it's passed on
-		ctx.addFinalTask(() -> {
+		// (addInstantFinalTask retries every tick until it passes; addFinalTask insists on the first tick)
+		ctx.addInstantFinalTask(() -> {
 			if (!pb.knowledge.knows("killed:test")) {
 				r.familiarity = 60;
 				r.trust = 80;

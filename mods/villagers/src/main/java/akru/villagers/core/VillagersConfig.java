@@ -81,6 +81,22 @@ public final class VillagersConfig {
 	 */
 	public boolean placeCivicBuildings = true;
 
+	// --- The world (Phase 3) ---
+	/**
+	 * How far quarrels between villages may go: {@code peaceful} (insults and embargoes only),
+	 * {@code skirmishes} (raids, no wars), {@code conquest} (wars; the beaten may become vassals) or
+	 * {@code total} (raids kill, and the beaten may be sacked).
+	 */
+	public String conflict = "conquest";
+	/** Raiding parties you can see: when a village near you is raided, raiders (pillagers) come for it. */
+	public boolean liveRaids = true;
+	/** Live raids may break blocks (a ravager comes too, in total war only). */
+	public boolean conflictBlockDamage = false;
+	/** Settlements players built themselves can be raided in the flesh too (their stores are raided either way). */
+	public boolean conflictInvolvesPlayerBuilds = false;
+	/** Caravans you can see: a trader and llamas walk into a village near you when a trade route brings goods. */
+	public boolean caravans = true;
+
 	// --- Events / history ---
 	/** Max entries kept in the world event log (older ones are dropped; village chronicles are kept separately). */
 	public int maxWorldEvents = 5000;
@@ -115,6 +131,9 @@ public final class VillagersConfig {
 		villageRadius = Math.max(16, villageRadius);
 		maxWorldEvents = Math.max(100, maxWorldEvents);
 		maxRelationships = Math.max(5, maxRelationships);
+		if (conflict == null) {
+			conflict = "conquest";
+		}
 		if (extraVillageStructures == null) {
 			extraVillageStructures = new ArrayList<>();
 		}

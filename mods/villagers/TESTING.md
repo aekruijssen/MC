@@ -27,15 +27,21 @@ CI (`.github/workflows/villagers.yml`) runs the same on every push and pull requ
    headlessly and assert the world stays plausible (villages don't all die out, etc.).
 6. **Bugs get a test first**: reproduce it in a failing test, then fix.
 7. In-game tests share one test world and run in parallel, so don't assert on global counts
-   (e.g. "there is exactly one village"); assert on the things your test created.
+   (e.g. "there is exactly one village"); assert on the things your test created. Each
+   `runGametest` starts from a fresh world, but batches run one after another **on the same
+   plots**, so a village an earlier batch recorded may still be where your test runs. A test that
+   needs its plot to itself clears leftover villages first (`WorldData.removeVillage`), and tests
+   that place villages away from their plot put them far off (the world tests use 6000 blocks
+   north) so they never land on another test's plot.
 8. **Check Yarn names against the bytecode when a mixin targets vanilla.** Names can mislead: in
    1.20.1 `VillagerEntity.canBreed()` means "has too little food"; the real breeding check is
    `isReadyToBreed()`. An in-game test caught this in Phase 1.
 9. In-game tests start on a fresh server whose clock is near tick 0, so `world.getTime() - N` can be
    negative. Code must accept that: `lastSimTick == -1` alone means "never simulated".
 10. Random outcomes in the simulation are seeded by world tick, so retrying in the same tick gives the
-    same result. For chance-based behaviour, retry across ticks with `ctx.addFinalTask` (Yarn's name
-    for "succeed when").
+    same result. For chance-based behaviour, retry across ticks with `ctx.addInstantFinalTask`
+    (Yarn's name for "succeed when"). Despite the names, `ctx.addFinalTask` insists on passing on
+    the very first tick and fails with "Succeeded in invalid tick" if it passes later.
 
 ## Current coverage
 
@@ -157,6 +163,38 @@ In-game (+2, 28 total):
 - export then load restores a society exactly;
 - hand-written societies bind their keys to real villagers.
 
+### Phase 3, part 1: the world
+
+Unit (`world` package):
+- `TravelCostTest`: flat land costs its length; mountains cost several times more and are named as the route; travelling along a river is cheap but crossing one isn't; the open sea cuts off land routes, but villages on the coast go by boat; a narrow strait can be crossed; forests and swamps are slower, steep ground costs more; terrain is classified from biome tags and height (high ground is mountain whatever the biome).
+- `RegionsTest`: mountains and the sea divide regions; regions are named for their biggest village and their land ("the Brookhollow Valley", "the Kestrel Coast"); they keep their id and name as villages join; two regions never share a name.
+- `NewsTest`: news travels along known ways a day's journey at a time, is dated where it happened and where it was heard, never goes back to where it started, fades after three hops, and doesn't cross ways nobody knows.
+- `DiplomacyAndTradeTest`: alike villages think better of each other; memories colour opinion and fade (but are kept); friendly neighbours with goods to swap make a trade agreement; hostile neighbours with a hot-tempered leader grow tense; goods flow from plenty to need with money flowing back (none made or lost, and nothing without money); word spreads through neighbours and travellers (only once); trading partners' cultures grow alike and strangers' drift apart; the world saves and loads, unknown values fall back, and a lost village is forgotten.
+- `WorldHarnessTest` (**the Phase 3 exit check**, part 1): a hundred years of a made-up world (a river valley of farmers, a desert of smiths beyond a mountain ridge, an island of raiders across the sea) with each village's real daily economy. Three regions form along the mountains and the sea; trade runs along the river; villages find each other over time (explorers cross the mountains, a sailor reaches the island); the valley and the desert, which share an ancestor culture, drift apart; friends ally and the raiders feud; news gets around; and every number stays in range. Takes about a second.
+
+### Phase 3, part 2: conflict, caravans, state files
+
+Unit:
+- `ConflictTest`: peaceful villages never fight (and a war stops when the setting changes); bitter neighbours raid but skirmishes never become war; at conquest, raiding turns to war and wars end, with nobody killed; no fighting during a truce; a pact of peace holds back an honourable village better than a faithless one; the stronger side usually wins and plunder only moves goods and emeralds; total war kills; allies strengthen a side and resent the attacker; vassals pay tribute and rebel when strong; the setting is read from config text; wars save and load.
+- `WorldSectionTest`: relations, wars, vassals, truces, memories, region names and the world chronicle go through a state file into a world where the villages have other ids; unknown villages and odd values are skipped safely.
+- `WorldHarnessTest` now also checks for at least one conflict (raids, a war, and the war ending), with the allied valley never fighting itself. `./gradlew test -PharnessSeed=N` runs it with another seed; seeds 1–8 all pass.
+
+In-game (`VillagersWorldGameTests`, +7, 54 total):
+- a raiding party (three pillagers and a beast) turns up at the edge of the village, named for where it comes from;
+- a caravan walks in with two pack llamas on leads;
+- total war kills only villagers who are away (those nearby fight in the flesh), and the dead leave the village;
+- the export carries the world section;
+- generating history invents the world's past, not twice without `replace`, and leaves today's world day alone;
+- a villager who died while their land was unloaded is removed when it loads;
+- the conflict setting is read.
+
+In-game (`VillagersWorldGameTests`, part 1, +5, 47 total):
+- villages go on the map with ways between them, near neighbours know each other at once, and the Relations tab and world screen show them;
+- the land is read from the world generator without loading chunks;
+- a village's fire is news (a dull law isn't), and its neighbour hears it;
+- a player who walks from one village to another within ten days carries word between them, but not after a longer journey;
+- the world map is saved with the world.
+
 Not yet covered: the Serene Seasons bridge (needs Serene Seasons in the test environment), the
-client screens (manual check: press **I** in game, right-click a notice board), and building in a
+client screens (manual check: press **I** in game, right-click a notice board, `/villagers world`), and building in a
 real generated village (manual check: visit a village for a few days, or `/villagers village build`).

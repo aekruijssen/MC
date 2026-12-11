@@ -264,7 +264,7 @@ public final class Views {
 		SocietyViews.tabs(vm, v, data, now);
 		EconomyViews.economyTab(vm, v);
 		EconomyViews.environmentTab(vm, v, now);
-		vm.tab("Relations").todo("Relations with other villages: Phase 3");
+		WorldViews.relationsTab(vm, v, data);
 
 		vm.tab("Chronicle");
 		List<String> earlier = SocietyViews.earlierHistory(v);
@@ -466,7 +466,7 @@ public final class Views {
 			}
 		}
 		vm.text("Knowledge passes between villagers when they talk. Gossips share the most.");
-		vm.todo("News travelling between villages with traders and travellers: Phase 3");
+		vm.text("News from other villages reaches the whole village along the roads: see the village's Chronicle.");
 	}
 
 	private static String lifespan(VillagerProfile p) {

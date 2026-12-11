@@ -82,11 +82,22 @@ java {
 
 test {
 	useJUnitPlatform()
+	// ./gradlew test -PharnessSeed=7 runs the world harness with another seed
+	if (project.hasProperty("harnessSeed")) {
+		systemProperty "villagers.harnessSeed", project.property("harnessSeed")
+	}
 }
 
 // ./gradlew check runs the unit tests and the in-game tests
 tasks.named("check") {
 	dependsOn "runGametest"
+}
+
+// Every in-game test run starts from a fresh world, so tests never depend on what earlier runs left behind
+tasks.named("runGametest") {
+	doFirst {
+		delete(layout.buildDirectory.dir("gametest/world"))
+	}
 }
 
 jar {
