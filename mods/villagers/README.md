@@ -184,7 +184,13 @@ A hungry villager with nothing in their pockets eats from the stores (up to thre
 
 **Requests.** Each week a village looks at its stores and posts up to four requests on its notice board: food or materials it's running short of, what its building project still needs, a hunt when monsters have been at it, and a letter to carry to a neighbour (a letter of peace to one it has fallen out with). Rewards are paid from the treasury at a fair price, and a village never promises more than half of what it has. Sneak + right-click a villager (or sneak on the notice board) with the goods to hand them in; it takes only what's still wanted and pays as you go. Talk to a villager with an empty hand to be told what the village needs, or be given its letter. A letter is a written book: hand it to anyone in the village it's addressed to. A letter of peace may end the tension between them.
 
-**Screens.** The village screen has **Requests** and **Standing** tabs (your standing there and what it does to prices, what the village remembers of you, how its guilds and factions see you, and how other travellers stand). The notice board shows the requests too.
+**Citizenship.** Live in a village long enough and earn its welcome, and you can become one of its people (`/villagers citizenship apply` while you're there; a villager will mention it once you can). How long and how well liked depends on the village: open villages ask a few days, closed ones a couple of weeks; elders take longer, a Warden less, and chiefs and priests take in only friends. You can belong to one village at a time. A citizen counts for more at home, and other villages see you through your home's eyes: at war with it, they distrust you; allied to it, they warm to you. Fall too far in a village's eyes and it casts you out.
+
+**Elections.** In a village with an elected mayor (or reeve...), the candidates are named a week before each election: the most respected villagers, the one in office, and citizens who stand (`/villagers citizenship stand`, if the village counts you a friend). Every grown villager votes, for whoever they rate highest and like best, and so does every citizen who uses `/villagers vote <name>`. The count goes in the chronicle ("elected Reeve with 9 votes to 6").
+
+**Holding office.** A citizen who wins leads the village. `/villagers office` shows how it's run. Each season you can move each policy by up to 25 (`/villagers office policy taxes 30`); people mind a higher levy and enjoy festival spending, which moves the government's legitimacy, and a government that loses it may be overthrown. You can make one law a season from the village's tradition, or undo one (`/villagers office law enact|repeal <law>`), or step down (`/villagers office resign`). You leave office if you lose the next election, give up your citizenship, or fall out of favour with the village.
+
+**Screens.** The village screen has **Requests** and **Standing** tabs (your standing there and what it does to prices, what the village remembers of you, how its guilds and factions see you, citizenship and the coming election, and how other travellers stand). The notice board shows the requests too.
 
 ## Controls & commands
 
@@ -194,6 +200,9 @@ A hungry villager with nothing in their pockets eats from the stores (up to thre
 | **Sneak + right-click** a villager | Talk (empty hand; you may be told what the village needs or given its letter), hand over what they or the village asked for, deliver a letter, or give a gift. |
 | **Sneak + right-click** a notice board | With goods in hand: hand them in for the village's requests. Empty-handed: take its letter, if there's one to carry. |
 | `/villagers standing` | Your standing in every village that knows you. |
+| `/villagers citizenship [apply\|leave\|stand\|withdraw]` | Where you belong and what the village you're in asks of newcomers; become a citizen of the village you're in, give it up, or stand (or not) at your village's next election. |
+| `/villagers vote [<candidate>]` | See your village's coming election, or vote in it. |
+| `/villagers office [policy <policy> <0-100>\|law enact\|repeal <law>\|resign]` | If you lead a village: how it's run, and running it. |
 | `/villagers inspect [villager]` | Open a villager's screen (the one you're looking at, or a target selector). |
 | `/villagers village [id]` | Open a village's screen (the one you're in, or by id). |
 | `/villagers list` | List recorded villages. |
@@ -213,6 +222,9 @@ A hungry villager with nothing in their pockets eats from the stores (up to thre
 | `/villagers edit here\|<id> relation <other> treaty add\|remove <treaty>` | (op) Agree or break off `trade`, `alliance`, `non_aggression` or `marriage`. Also `truce end`, and `know` to tell both villages the way between them. |
 | `/villagers edit here\|<id> standing <player> [<-100..100>]` | (op) Show or set a player's standing in a village. |
 | `/villagers edit here\|<id> requests [post\|clear]` | (op) Show the village's requests, post this week's now, or take them all down. |
+| `/villagers edit here\|<id> citizen <player> add\|remove` | (op) Make a player a citizen (leaving any other village), or strike them off. |
+| `/villagers edit here\|<id> election open\|hold` | (op) Name the candidates for the coming election now, or count the votes now. Elected mayors only. |
+| `/villagers edit here\|<id> government <type>` | (op) Change how the village is led: `elder_council`, `elected_mayor`, `hereditary_chief`, `guild_oligarchy`, `theocracy`, `strongman`. |
 | `/villagers edit here\|<id> rename <name>` | (op) Rename the village (noted in its chronicle). |
 | `/villagers edit villager <profile id> show\|need\|skill\|personality\|name ...` | (op) Show a villager's needs, skills and personality, or set a need or skill (0–100), a personality trait (-100 to 100, e.g. cautious to bold) or their name. Profile ids are easiest picked in the debug screen. |
 | `/villagers debug ui` | (op) Open the debug screen: every command above as a button, with dropdowns for which village or villager and how, and boxes for amounts. Its output shows in the screen. You can also bind a key to it (Controls → Villagers → Debug screen; unbound by default). |
@@ -257,6 +269,7 @@ On a screen, click blue links to jump to villagers or villages. Use **Back** to 
 | `caravans` | true | Caravans you can see walk into villages near you when a trade route brings goods |
 | `reputation` | true | Villages remember what each player has done there; standing moves prices and can stop trade |
 | `villageRequests` | true | Villages post requests (supplies, building materials, hunts, letters) and pay for them from their treasury |
+| `citizenship` | true | Players can become citizens of a village, vote in its elections, stand, and lead it (needs `reputation`) |
 | `villageSocieties` | true | Record a society for villages that have none, and run societies day by day (elections, holidays, guilds, militia, legitimacy) |
 
 ## Data packs
@@ -291,7 +304,7 @@ src/main/java/akru/villagers
 │   ├── environment/ climate, land survey, resources, hazards
 │   ├── economy/     goods, trades, stores, the day's economy (pure logic)
 │   └── build/       civic building plans, site finding, styles, the builder
-├── player/         players' standing in villages, word of deeds, village requests and letters
+├── player/         players' standing in villages, word of deeds, requests and letters, citizenship, elections and office
 ├── world/          the world map, travel costs from terrain, regions, relations, trade routes, news, culture drift
 │                   (WorldSim and friends are pure logic; TerrainProbe and WorldLife connect them to the game)
 ├── net/            screen data (built on the server) and networking

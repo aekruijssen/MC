@@ -226,6 +226,20 @@ In-game (`VillagersPlayerGameTests`, +5, 65 total):
 - killing monsters in a village counts towards its hunt, which pays when done; kills far from any village don't count.
 - Found by these tests: a letter's payment lands in the hand the letter was in (that's fine, but the test assumed an empty hand), and `getSlotWithStack` doesn't find items with NBT.
 
+### Phase 4, part 2: citizenship, elections and office
+
+Unit:
+- `CitizenshipTest`: open villages ask fewer days of newcomers, elders more, the Warden fewer, and chiefs and theocracies ask for friends; who may become a citizen (standing, days lived, one village at a time, not from an enemy in wartime); belonging adds at home, and war, raiding, embargo and alliance between your home and another village colour how it sees you; players' refs are never taken for villagers'.
+- `BallotTest`: every villager votes once and the respected usually win; candidates vote for themselves; voters' feelings tip them; citizens' votes count (others' don't) and can decide a close race; an unpopular government hurts the incumbent and a popular one helps; a well-liked citizen can win; nobody standing, nobody wins; candidates are found by id or name.
+- `OfficeTest`: a policy moves at most 25 a season, each policy once a season, within 0–100; a higher levy costs legitimacy and a lower one gains less, festival spending pleases; one law a season.
+- `VillageTest.citizensBallotsAndOfficeSurviveSaving`. The existing society tests pass with elections now counted vote by vote.
+
+In-game (`VillagersPlayerGameTests`, +2, 67 total):
+- through the real commands: a village turned to an elected mayor; days lived count once a day; a player who's lived there long enough and is welcome becomes a citizen; once a friend they stand, are on the ballot with villagers, vote, and win when the village loves them; the count is in the chronicle and the village's history; as mayor they raise the levy one step (legitimacy falls), can't change it again that season, and make a law; the village's own day leaves them in office; giving up citizenship gives up office;
+- a citizen of a village at war is distrusted by the enemy and can't change sides, but is one of their own at home.
+
+Manual check: load `millbrook` with `spawn`, `/villagers edit <id> citizen <you> add`, `/villagers edit <id> standing <you> 60`, `/villagers citizenship stand`, `/villagers edit <id> election open`, `/villagers vote <you>`, `/villagers edit <id> election hold`; then the village screen's Standing tab and `/villagers office`.
+
 ### Test states and debug commands
 
 - `ExampleStatesTest` also checks every bundled state: its world section refers to its own villages, wars and overlords are one of the pair, and the test states give every village a place, at least 200 blocks from the others.

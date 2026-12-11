@@ -206,6 +206,13 @@ public final class DebugActions {
 		out.add(a(PLAYERS, "Show requests", e + "requests", "What the village is asking players for.", village()));
 		out.add(a(PLAYERS, "Post requests now", e + "requests post", "Looks over the village's needs now instead of at the week's end.", village()));
 		out.add(a(PLAYERS, "Clear requests", e + "requests clear", "Takes down every request.", village()));
+		out.add(a(PLAYERS, "Citizen", e + "citizen {player} {how}", "Make a player a citizen of the village (leaving any other), or strike them off.", village(),
+				new Param("player", "Player", "choice", "player", null, 0, 0, "", false), options("how", "How", "add", "Make a citizen", "remove", "Strike off")));
+		out.add(a(PLAYERS, "My citizenship", "villagers citizenship", "Where you belong, and what the village you're in asks of newcomers."));
+		out.add(a(PLAYERS, "Open election", e + "election open", "Names the candidates for the coming election now (elected mayors only).", village()));
+		out.add(a(PLAYERS, "Hold election", e + "election hold", "Counts the votes now, citizens' included.", village()));
+		out.add(a(PLAYERS, "Government", e + "government {type}", "How the village is led. Elections only happen under an elected mayor.", village(),
+				enumParam("type", "Government", akru.villagers.village.society.GovernmentType.class, akru.villagers.village.society.GovernmentType::displayName)));
 		// world
 		out.add(a(WORLD, "World screen", "villagers world", "Regions, routes, relations, news and the chronicle."));
 		out.add(a(WORLD, "List villages", "villagers list", "Every recorded village with its id."));

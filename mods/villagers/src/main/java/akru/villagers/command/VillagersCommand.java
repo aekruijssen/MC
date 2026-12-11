@@ -47,6 +47,9 @@ public final class VillagersCommand {
 	}
 
 	public static void register(CommandDispatcher<ServerCommandSource> dispatcher) {
+		for (var civic : CivicCommand.build()) {
+			dispatcher.register(CommandManager.literal("villagers").then(civic));
+		}
 		dispatcher.register(CommandManager.literal("villagers")
 				.then(CommandManager.literal("inspect")
 						.executes(ctx -> inspectLooking(ctx.getSource().getPlayerOrThrow()))

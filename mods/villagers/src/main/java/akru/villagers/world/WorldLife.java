@@ -183,6 +183,9 @@ public final class WorldLife {
 				}
 			}
 			VillagerProfile leader = SocietyLife.profile(data, society.governance.leader);
+			if (leader == null && akru.villagers.player.Citizenship.isPlayer(society.governance.leader)) {
+				s.leader = society.governance.title() + " " + society.governance.leader.name;
+			}
 			if (leader != null) {
 				s.leader = society.governance.title() + " " + leader.displayName();
 				if (leader.hasMind()) {
@@ -544,6 +547,9 @@ public final class WorldLife {
 		for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
 			Village here = VillageDetector.nearest(data, player.getServerWorld().getRegistryKey().getValue().toString(), player.getBlockPos(),
 					VillagersConfig.get().villageRadius);
+			if (here != null && akru.villagers.player.CivicLife.on()) {
+				akru.villagers.player.CivicLife.present(data, here, player);
+			}
 			if (here == null || !data.world.nodes.containsKey(here.id)) {
 				continue;
 			}

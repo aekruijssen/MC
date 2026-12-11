@@ -324,6 +324,21 @@ public final class VillagerHooks {
 		if (!akru.villagers.player.PlayerLife.tier(data, home, player.getUuid()).trusted()) {
 			return;
 		}
+		if (akru.villagers.player.CivicLife.on()) {
+			String id = player.getUuidAsString();
+			var ballot = home.players.ballot;
+			if (ballot != null && home.players.citizens.containsKey(id) && !ballot.votes.containsKey(id)) {
+				say(player, p, "There's an election on " + ballot.date + ". You'll vote, won't you? (/villagers vote)");
+				return;
+			}
+			var standing = home.players.standing.get(id);
+			if (standing != null && !standing.offered && akru.villagers.player.CivicLife.verdict(data, home, player.getUuid()).ok()) {
+				standing.offered = true;
+				data.markDirty();
+				say(player, p, "You've been with us a while now. You could be one of us, you know. (/villagers citizenship apply)");
+				return;
+			}
+		}
 		for (akru.villagers.player.Quest q : home.players.quests) {
 			if (!q.complete() && q.kind != akru.villagers.player.Quest.Kind.LETTER) {
 				say(player, p, switch (q.kind) {

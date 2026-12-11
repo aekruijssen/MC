@@ -35,6 +35,21 @@ public final class Standing {
 
 	public String name = "";
 	public List<Deed> deeds = new ArrayList<>();
+	/** Days the player has been seen in the village, and the last of them. */
+	public int days;
+	public long lastDay = -1;
+	/** Told they could ask to become a citizen. */
+	public boolean offered;
+
+	/** Counts today as a day lived here (once). Returns true if it's a new day. */
+	public boolean seen(long day) {
+		if (day == lastDay) {
+			return false;
+		}
+		lastDay = day;
+		days++;
+		return true;
+	}
 
 	public Standing() {
 	}

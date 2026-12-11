@@ -100,7 +100,20 @@ public final class PlayerLife {
 
 	public static double score(WorldData data, Village v, UUID player) {
 		Standing s = v.players.standing.get(player.toString());
-		return Reputation.score(s, today(data), feelings(data, v, player));
+		double score = Reputation.score(s, today(data), feelings(data, v, player)) + belonging(data, v, player);
+		return Math.max(-100, Math.min(100, score));
+	}
+
+	/** How being a citizen (here, or of a village this one is at war or allied with) shifts standing. */
+	public static double belonging(WorldData data, Village v, UUID player) {
+		if (!CivicLife.on()) {
+			return 0;
+		}
+		Village home = CivicLife.home(data, player);
+		if (home == null) {
+			return 0;
+		}
+		return Citizenship.adjust(home == v, home == v ? null : data.world.relation(home.id, v.id));
 	}
 
 	public static Reputation.Tier tier(WorldData data, @Nullable Village v, UUID player) {
@@ -377,7 +390,11 @@ public final class PlayerLife {
 
 	/** Each day: word of players' deeds reaches other villages. */
 	public static void daily(MinecraftServer server, WorldData data) {
-		if (!on() || data.world.word.isEmpty()) {
+		if (!on()) {
+			return;
+		}
+		CivicLife.daily(server, data, new Random(data.calendar.now().seasonIndex() * 31 + today(data)));
+		if (data.world.word.isEmpty()) {
 			return;
 		}
 		long day = today(data);

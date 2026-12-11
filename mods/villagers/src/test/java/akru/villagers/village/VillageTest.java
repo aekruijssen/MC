@@ -73,6 +73,33 @@ class VillageTest {
 	}
 
 	@Test
+	void citizensBallotsAndOfficeSurviveSaving() {
+		Village v = sample(3, new BlockPos(0, 64, 0));
+		UUID alex = UUID.randomUUID();
+		v.players.of(alex.toString(), "Alex").seen(40);
+		v.players.citizens.put(alex.toString(), new akru.villagers.player.VillagePlayers.Citizen("Alex", "3Sp1"));
+		v.players.citizens.get(alex.toString()).stands = true;
+		akru.villagers.player.Ballot b = new akru.villagers.player.Ballot();
+		b.date = "1Su1";
+		b.day = 90;
+		b.candidates.add(new akru.villagers.player.Ballot.Candidate("player:" + alex, "Alex", true, 1.5));
+		b.votes.put(alex.toString(), "player:" + alex);
+		v.players.ballot = b;
+		v.players.office.changed.put("taxes", 7L);
+		v.players.office.lawSeason = 7;
+		Village w = Village.fromNbt(v.toNbt());
+		assertEquals(1, w.players.standing.get(alex.toString()).days);
+		assertEquals(40, w.players.standing.get(alex.toString()).lastDay);
+		assertTrue(w.players.citizens.get(alex.toString()).stands);
+		assertEquals("3Sp1", w.players.citizens.get(alex.toString()).since);
+		assertEquals("Alex", w.players.ballot.candidates.get(0).name);
+		assertTrue(w.players.ballot.candidates.get(0).player);
+		assertEquals("player:" + alex, w.players.ballot.votes.get(alex.toString()));
+		assertEquals(7L, w.players.office.changed.get("taxes"));
+		assertEquals(7, w.players.office.lawSeason);
+	}
+
+	@Test
 	void playerBuiltHasNoStructure() {
 		Village v = sample(1, BlockPos.ORIGIN);
 		v.origin = VillageOrigin.PLAYER_BUILT;

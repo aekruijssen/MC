@@ -154,7 +154,7 @@ public final class Village {
 		if (project != null) {
 			t.putString("project", GSON.toJson(project));
 		}
-		if (!players.standing.isEmpty() || !players.quests.isEmpty() || players.nextQuest > 1) {
+		if (players.busy()) {
 			akru.villagers.core.LongStrings.put(t, "players", GSON.toJson(players));
 		}
 		return t;
@@ -222,6 +222,12 @@ public final class Village {
 				akru.villagers.player.VillagePlayers vp = GSON.fromJson(akru.villagers.core.LongStrings.get(t, "players"), akru.villagers.player.VillagePlayers.class);
 				if (vp != null) {
 					vp.quests.removeIf(q -> q == null || q.kind == null);
+					if (vp.citizens == null) {
+						vp.citizens = new java.util.LinkedHashMap<>();
+					}
+					if (vp.office == null) {
+						vp.office = new akru.villagers.player.Office();
+					}
 					v.players = vp;
 				}
 			}

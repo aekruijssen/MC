@@ -102,6 +102,8 @@ public final class VillagersConfig {
 	public boolean reputation = true;
 	/** Villages post requests from what they really need (supplies, materials, hunts, letters), paid from their treasury. */
 	public boolean villageRequests = true;
+	/** Players can become citizens of a village (with standing and days lived there), vote in its elections, stand, and lead it. */
+	public boolean citizenship = true;
 
 	// --- Events / history ---
 	/** Max entries kept in the world event log (older ones are dropped; village chronicles are kept separately). */

@@ -169,11 +169,16 @@ public final class VillageEdits {
 	 * that makes up the difference. How people feel isn't changed, so it lands near, not exactly.
 	 */
 	public static String standing(akru.villagers.player.Standing s, long day, String date, double target, List<Float> feelings) {
-		double before = akru.villagers.player.Reputation.score(s, day, feelings);
+		return standing(s, day, date, target, feelings, 0);
+	}
+
+	/** As above, where {@code extra} is added to the score on top of deeds and feelings (citizenship). */
+	public static String standing(akru.villagers.player.Standing s, long day, String date, double target, List<Float> feelings, double extra) {
+		double before = Math.max(-100, Math.min(100, akru.villagers.player.Reputation.score(s, day, feelings) + extra));
 		double people = feelings.isEmpty() ? 0 : (1 - akru.villagers.player.Reputation.DEEDS_SHARE) * Math.min(1, feelings.size() / 5.0);
-		double wanted = (Math.max(-100, Math.min(100, target)) - before) / (1 - people);
+		double wanted = (Math.max(-100, Math.min(100, target)) - extra - akru.villagers.player.Reputation.score(s, day, feelings)) / (1 - people);
 		s.add(date, day, "An op's command", (float) wanted, false);
-		double after = akru.villagers.player.Reputation.score(s, day, feelings);
+		double after = Math.max(-100, Math.min(100, akru.villagers.player.Reputation.score(s, day, feelings) + extra));
 		return s.name + ": " + akru.villagers.player.Reputation.Tier.of(before).displayName() + " (" + n(before) + ") → "
 				+ akru.villagers.player.Reputation.Tier.of(after).displayName() + " (" + n(after) + ").";
 	}

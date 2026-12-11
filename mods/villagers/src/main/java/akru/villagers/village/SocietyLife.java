@@ -168,7 +168,13 @@ public final class SocietyLife {
 			Random random, List<String> lines) {
 		Governance g = s.governance;
 		VillagerProfile leader = g.leader == null ? null : profile(data, g.leader);
-		if (g.leader != null && (leader == null || !leader.isAlive() || leader.villageId != v.id)) {
+		if (akru.villagers.player.Citizenship.isPlayer(g.leader)) {
+			// a citizen in office keeps it while they belong to the village
+			java.util.UUID player = akru.villagers.player.Citizenship.player(g.leader);
+			if (player == null || !v.players.citizens.containsKey(player.toString())) {
+				lines.addAll(s.vacate(g.leader.id, today, "gave up their citizenship"));
+			}
+		} else if (g.leader != null && (leader == null || !leader.isAlive() || leader.villageId != v.id)) {
 			lines.addAll(s.vacate(g.leader.id, today, leader != null && leader.isAlive() ? "left the village" : "died"));
 			leader = null;
 		}
@@ -188,32 +194,48 @@ public final class SocietyLife {
 			if (g.nextElection == null) {
 				g.nextElection = date(now.plusSeasons(Math.max(1, g.termYears) * 4.0));
 			} else if (!after(parse(g.nextElection, now), now)) {
-				Result r = election(s, adults, leader, now, random);
-				g.nextElection = date(now.plusSeasons(Math.max(1, g.termYears) * 4.0));
-				if (r.leader == null) {
-					return;
-				}
-				if (r.leader == leader) {
-					g.legitimacy = Math.min(90f, g.legitimacy + 8f);
-					lines.add(leader.displayName() + " was re-elected " + g.title() + (r.runnerUp != null ? ", ahead of " + r.runnerUp.displayName() : "") + ".");
-					event(s, today, HistoricalEvent.Kind.ELECTION, leader.displayName() + " was re-elected " + g.title() + ".", leader);
-				} else {
-					Governance.Term t = g.currentTerm();
-					if (t != null) {
-						t.to = today;
-						t.ended = "lost the election to " + r.leader.displayName();
-					}
-					if (leader != null) {
-						leader.addHistory(today + "  Lost the election to " + r.leader.displayName() + ".");
-					}
-					install(s, r.leader, today);
-					g.legitimacy = 60f + random.nextFloat() * 15f;
-					String text = r.leader.displayName() + " was elected " + g.title() + (leader != null ? ", unseating " + leader.displayName() : "") + ".";
-					lines.add(text);
-					event(s, today, HistoricalEvent.Kind.ELECTION, text, r.leader);
-					r.leader.addHistory(today + "  Elected " + g.title() + " of " + v.name + ".");
-				}
+				holdElection(data, v, s, adults, now, today, random, lines);
 			}
+		}
+	}
+
+	/** Election day: the votes of the village's adults and its citizens are counted. */
+	public static void holdElection(WorldData data, Village v, Society s, List<VillagerProfile> adults, CalendarInstant now, String today,
+			Random random, List<String> lines) {
+		Governance g = s.governance;
+		Ref was = g.leader;
+		VillagerProfile leader = was == null ? null : profile(data, was);
+		akru.villagers.player.CivicLife.Held h = akru.villagers.player.CivicLife.hold(data, v, adults, now, random);
+		g.nextElection = date(now.plusSeasons(Math.max(1, g.termYears) * 4.0));
+		if (h.winner() == null) {
+			return;
+		}
+		String text = akru.villagers.player.CivicLife.result(h, g.title(), was);
+		VillagerProfile winner = profile(data, h.winner());
+		if (was != null && h.winner().id != null && h.winner().id.equals(was.id)) {
+			g.legitimacy = Math.min(90f, g.legitimacy + 8f);
+			lines.add(text);
+			event(s, today, HistoricalEvent.Kind.ELECTION, text, winner);
+		} else {
+			Governance.Term t = g.currentTerm();
+			if (t != null) {
+				t.to = today;
+				t.ended = "lost the election to " + h.winner().name;
+			}
+			if (leader != null) {
+				leader.addHistory(today + "  Lost the election to " + h.winner().name + ".");
+			}
+			install(s, h.winner(), today);
+			g.legitimacy = 60f + random.nextFloat() * 15f;
+			lines.add(text);
+			event(s, today, HistoricalEvent.Kind.ELECTION, text, winner);
+			if (winner != null) {
+				winner.addHistory(today + "  Elected " + g.title() + " of " + v.name + ".");
+			}
+		}
+		v.players.office = new akru.villagers.player.Office();
+		if (!v.players.citizens.isEmpty()) {
+			v.players.announce = text;
 		}
 	}
 
@@ -249,17 +271,21 @@ public final class SocietyLife {
 	}
 
 	private static void install(Society s, VillagerProfile p, String today) {
+		install(s, SocietyUpkeep.ref(p), today);
+	}
+
+	private static void install(Society s, Ref person, String today) {
 		Governance g = s.governance;
 		Governance.Term t = new Governance.Term();
-		t.person = SocietyUpkeep.ref(p);
+		t.person = person;
 		t.title = g.title();
 		t.type = g.type;
 		t.from = today;
 		g.terms.add(t);
-		g.leader = SocietyUpkeep.ref(p);
+		g.leader = person;
 		g.since = today;
-		if (g.council.stream().noneMatch(r -> r.is(p.profileId.toString()))) {
-			g.council.add(0, SocietyUpkeep.ref(p));
+		if (g.council.stream().noneMatch(r -> r.is(person.id))) {
+			g.council.add(0, person);
 		}
 	}
 
@@ -710,6 +736,10 @@ public final class SocietyLife {
 			}
 		}
 		return best;
+	}
+
+	public static String dateOf(CalendarInstant i) {
+		return date(i);
 	}
 
 	static String date(CalendarInstant i) {

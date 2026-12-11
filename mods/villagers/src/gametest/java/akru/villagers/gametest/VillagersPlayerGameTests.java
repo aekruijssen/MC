@@ -2,6 +2,7 @@ package akru.villagers.gametest;
 
 import akru.villagers.content.CultureRegistry;
 import akru.villagers.core.WorldData;
+import akru.villagers.player.CivicLife;
 import akru.villagers.player.PlayerLife;
 import akru.villagers.player.Quest;
 import akru.villagers.player.Reputation;
@@ -285,6 +286,110 @@ public class VillagersPlayerGameTests implements FabricGameTest {
 		check(q.done == 3, "far from any village, nothing");
 		check(PlayerLife.score(data, v, alex.getUuid()) > 0, "defending the village is remembered");
 		data.removeVillage(v.id);
+		ctx.complete();
+	}
+
+	private static void run(TestContext ctx, net.minecraft.server.command.ServerCommandSource source, String cmd) {
+		try {
+			check(ctx.getWorld().getServer().getCommandManager().getDispatcher().execute(cmd, source) == 1, "ran: " + cmd);
+		} catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+			throw new GameTestException(cmd + ": " + e.getMessage());
+		}
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_player_citizen")
+	public void aCitizenStandsWinsAndLeads(TestContext ctx) {
+		var server = ctx.getWorld().getServer();
+		WorldData data = WorldData.get(server);
+		List<VillagerEntity> people = new ArrayList<>();
+		Village v = village(ctx, "Voteby", 8, people);
+		var op = server.getCommandSource().withSilent();
+		String me = "villagers edit " + v.id + " ";
+		FakePlayer alex = player(ctx);
+		var mine = alex.getCommandSource().withSilent();
+		try {
+			run(ctx, op, me + "government elected_mayor");
+			check(v.society.governance.type == akru.villagers.village.society.GovernmentType.ELECTED_MAYOR, "elections now");
+			// living there: once a day, however often you're seen
+			CivicLife.present(data, v, alex);
+			CivicLife.present(data, v, alex);
+			check(v.players.standing.get(alex.getUuidAsString()).days == 1, "a day counts once");
+			PlayerLife.deed(data, v, alex.getUuid(), "Tester", "Helped a lot", 30);
+			check(!CivicLife.verdict(data, v, alex.getUuid()).ok() && CivicLife.verdict(data, v, alex.getUuid()).reason().contains("more day"),
+					"not after one day: " + CivicLife.verdict(data, v, alex.getUuid()).reason());
+			v.players.standing.get(alex.getUuidAsString()).days = 30;
+			String welcome = CivicLife.apply(data, v, alex);
+			check(v.players.citizens.containsKey(alex.getUuidAsString()), "a citizen: " + welcome);
+			check(PlayerLife.belonging(data, v, alex.getUuid()) == akru.villagers.player.Citizenship.BELONGING, "and counted as one of them");
+			// standing for office: liked by all, honoured by the village
+			check(CivicLife.stand(data, alex, true).contains("don't know you well enough") || PlayerLife.score(data, v, alex.getUuid()) >= CivicLife.TO_STAND,
+					"only a friend may stand");
+			PlayerLife.deed(data, v, alex.getUuid(), "Tester", "Saved the harvest", 60);
+			for (VillagerEntity e : people) {
+				var r = data.profileByEntity(e.getUuid()).relationships.getOrCreate(alex.getUuid(), "Tester");
+				r.affinity = 100;
+				r.familiarity = 50;
+			}
+			check(CivicLife.stand(data, alex, true).startsWith("You'll stand"), "stands");
+			run(ctx, op, me + "election open");
+			check(v.players.ballot != null && v.players.ballot.stands("player:" + alex.getUuid()), "on the ballot: "
+					+ (v.players.ballot == null ? "none" : v.players.ballot.candidates.stream().map(c -> c.name).toList()));
+			check(v.players.ballot.candidates.stream().filter(c -> !c.player).count() >= 1, "with villagers too");
+			run(ctx, mine, "villagers vote Tester");
+			check(("player:" + alex.getUuid()).equals(v.players.ballot.votes.get(alex.getUuidAsString())), "voted");
+			run(ctx, op, me + "election hold");
+			check(alex.getUuid().equals(akru.villagers.player.Citizenship.player(v.society.governance.leader)),
+					"elected: " + v.society.governance.leader + " / " + v.chronicle.subList(Math.max(0, v.chronicle.size() - 3), v.chronicle.size()));
+			check(v.players.ballot == null, "the ballot's counted");
+			check(v.chronicle.stream().anyMatch(l -> l.contains("Tester was elected " + v.society.governance.title()) && l.contains("votes")), "the count in the chronicle: " + v.chronicle);
+			check(v.society.events.stream().anyMatch(e -> e.title.contains("Tester was elected")), "and in the village's history");
+			// in office
+			float levy = v.society.governance.policy(akru.villagers.village.society.Governance.Policy.TAXES);
+			float trust = v.society.governance.legitimacy;
+			run(ctx, mine, "villagers office policy taxes 100");
+			float raised = v.society.governance.policy(akru.villagers.village.society.Governance.Policy.TAXES);
+			check(Math.abs(raised - Math.min(100, levy + akru.villagers.player.Office.MAX_STEP)) < 0.01, "the levy rose a step: " + levy + " -> " + raised);
+			check(v.society.governance.legitimacy < trust, "and people grumble");
+			run(ctx, mine, "villagers office policy taxes 0");
+			check(v.society.governance.policy(akru.villagers.village.society.Governance.Policy.TAXES) == raised, "only once a season");
+			var laws = CivicLife.laws(v);
+			if (!laws.isEmpty()) {
+				run(ctx, mine, "villagers office law enact " + laws.get(0).name);
+				check(v.society.governance.laws.stream().anyMatch(l -> l.name.equals(laws.get(0).name) && l.repealed == null
+						&& akru.villagers.player.Citizenship.isPlayer(l.by)), "a law made by the mayor");
+			}
+			// the village's own leadership step leaves a sitting citizen alone
+			akru.villagers.village.SocietyLife.daily(data);
+			check(alex.getUuid().equals(akru.villagers.player.Citizenship.player(v.society.governance.leader)), "still in office the next day");
+			run(ctx, mine, "villagers citizenship leave");
+			check(v.society.governance.leader == null || !akru.villagers.player.Citizenship.isPlayer(v.society.governance.leader), "leaving the village leaves office");
+			check(!v.players.citizens.containsKey(alex.getUuidAsString()), "and the roll");
+		} finally {
+			data.removeVillage(v.id);
+		}
+		ctx.complete();
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_player_enemy")
+	public void aCitizenOfTheEnemyIsDistrusted(TestContext ctx) {
+		WorldData data = WorldData.get(ctx.getWorld().getServer());
+		Village here = village(ctx, "Warby", 1, new ArrayList<>());
+		Village there = far(ctx, "Foeholm");
+		UUID alex = UUID.randomUUID();
+		try {
+			there.players.citizens.put(alex.toString(), new akru.villagers.player.VillagePlayers.Citizen("Tester", "1Sp1"));
+			check(PlayerLife.score(data, here, alex) == 0, "strangers at first");
+			Relation rel = data.world.relationOrNew(here.id, there.id, "1Sp1");
+			rel.status = Relation.Status.WAR;
+			check(PlayerLife.score(data, here, alex) == akru.villagers.player.Citizenship.AT_WAR, "one of the enemy: " + PlayerLife.score(data, here, alex));
+			check(PlayerLife.tier(data, here, alex) == Reputation.Tier.DISTRUSTED, "distrusted");
+			check(PlayerLife.score(data, there, alex) == akru.villagers.player.Citizenship.BELONGING, "but at home, one of us");
+			check(CivicLife.verdict(data, here, alex).reason().contains("at war with Foeholm"), "and can't change sides in wartime");
+		} finally {
+			data.world.relations.removeIf(r -> (r.a == here.id && r.b == there.id) || (r.a == there.id && r.b == here.id));
+			data.removeVillage(here.id);
+			data.removeVillage(there.id);
+		}
 		ctx.complete();
 	}
 }

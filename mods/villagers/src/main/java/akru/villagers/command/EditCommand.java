@@ -136,7 +136,8 @@ public final class EditCommand {
 					java.util.UUID id = playerId(ctx, d, name);
 					var s = v.players.of(id.toString(), name);
 					return List.of(VillageEdits.standing(s, akru.villagers.player.PlayerLife.today(d), Views.date(d.calendar.now()),
-							FloatArgumentType.getFloat(ctx, "level"), akru.villagers.player.PlayerLife.feelings(d, v, id)));
+							FloatArgumentType.getFloat(ctx, "level"), akru.villagers.player.PlayerLife.feelings(d, v, id),
+							akru.villagers.player.PlayerLife.belonging(d, v, id)));
 				})))));
 		root.then(CommandManager.literal("requests").executes(run(target, (ctx, d, v) -> VillageEdits.requests(v.players.quests)))
 				.then(CommandManager.literal("post").executes(run(target, (ctx, d, v) -> {
@@ -151,6 +152,59 @@ public final class EditCommand {
 					int n = v.players.quests.size();
 					v.players.quests.clear();
 					return List.of("Took down " + n + " request" + (n == 1 ? "" : "s") + ".");
+				}))));
+
+		root.then(CommandManager.literal("citizen").then(CommandManager.argument("player", StringArgumentType.word()).suggests(PLAYERS)
+				.then(CommandManager.literal("add").executes(run(target, (ctx, d, v) -> {
+					String name = StringArgumentType.getString(ctx, "player");
+					java.util.UUID id = playerId(ctx, d, name);
+					akru.villagers.player.CivicLife.leave(d, id, "left to join " + v.name);
+					v.players.citizens.put(id.toString(), new akru.villagers.player.VillagePlayers.Citizen(name, Views.date(d.calendar.now())));
+					v.addChronicle(Views.date(d.calendar.now()) + "  " + name + " became a citizen of " + v.name + ".");
+					return List.of(name + " is a citizen of " + v.name + " now.");
+				})))
+				.then(CommandManager.literal("remove").executes(run(target, (ctx, d, v) -> {
+					String name = StringArgumentType.getString(ctx, "player");
+					java.util.UUID id = playerId(ctx, d, name);
+					if (!v.players.citizens.containsKey(id.toString())) {
+						throw new IllegalArgumentException(name + " isn't a citizen of " + v.name + ".");
+					}
+					akru.villagers.player.CivicLife.leave(d, id, "was struck off the roll of citizens");
+					return List.of(name + " is no longer a citizen of " + v.name + ".");
+				})))));
+		root.then(CommandManager.literal("election")
+				.then(CommandManager.literal("open").executes(run(target, (ctx, d, v) -> {
+					var g = mayoral(v);
+					if (g.nextElection == null) {
+						g.nextElection = Views.date(d.calendar.now().plusSeasons((double) akru.villagers.player.Ballot.NOTICE_DAYS / d.calendar.now().seasonLength()));
+					}
+					var b = akru.villagers.player.CivicLife.open(d, v, d.calendar.now(), new java.util.Random());
+					return List.of("The election on " + b.date + ": " + String.join(", ", b.candidates.stream().map(c -> c.name).toList()) + ".");
+				})))
+				.then(CommandManager.literal("hold").executes(run(target, (ctx, d, v) -> {
+					mayoral(v);
+					var now = d.calendar.now();
+					String today = Views.date(now);
+					List<String> lines = new java.util.ArrayList<>();
+					akru.villagers.village.SocietyLife.holdElection(d, v, v.society, akru.villagers.village.SocietyUpkeep.adults(d, v, now), now, today,
+							new java.util.Random(), lines);
+					lines.forEach(l -> v.addChronicle(today + "  " + l));
+					return lines.isEmpty() ? List.of("Nobody stood.") : lines;
+				}))));
+		root.then(CommandManager.literal("government").then(CommandManager.argument("type", StringArgumentType.word())
+				.suggests(suggest(akru.villagers.village.society.GovernmentType.class)).executes(run(target, (ctx, d, v) -> {
+					var type = parse(akru.villagers.village.society.GovernmentType.class, StringArgumentType.getString(ctx, "type"));
+					var g = society(v).governance;
+					var old = g.type;
+					g.type = type;
+					g.leaderTitle = akru.villagers.content.CultureRegistry.get(v.cultureId).society().leaderTitle(type);
+					g.termYears = type == akru.villagers.village.society.GovernmentType.ELECTED_MAYOR ? Math.max(2, g.termYears) : 0;
+					g.nextElection = null;
+					v.players.ballot = null;
+					v.addChronicle(Views.date(d.calendar.now()) + "  " + v.name + " turned from " + old.displayName().toLowerCase() + " to "
+							+ type.displayName().toLowerCase() + ".");
+					return List.of(v.name + " is led by " + type.displayName().toLowerCase() + " now (" + g.title() + "). The current leader stays until the office falls vacant"
+							+ (type == akru.villagers.village.society.GovernmentType.ELECTED_MAYOR ? " or an election is held." : "."));
 				}))));
 
 		// projects
@@ -237,6 +291,15 @@ public final class EditCommand {
 				return 0;
 			}
 		};
+	}
+
+	private static Governance mayoral(Village v) {
+		Governance g = society(v).governance;
+		if (g.type != akru.villagers.village.society.GovernmentType.ELECTED_MAYOR) {
+			throw new IllegalArgumentException(v.name + " doesn't hold elections (it's led by " + g.type.displayName().toLowerCase()
+					+ "). Use: government elected_mayor");
+		}
+		return g;
 	}
 
 	private static akru.villagers.village.society.Society society(Village v) {
