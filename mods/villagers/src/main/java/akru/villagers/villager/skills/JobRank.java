@@ -19,6 +19,11 @@ public enum JobRank {
 		return displayName;
 	}
 
+	/** Primary skill level needed for this rank. */
+	public float threshold() {
+		return minSkill;
+	}
+
 	public static JobRank of(boolean employed, float primarySkill) {
 		if (!employed) {
 			return NONE;

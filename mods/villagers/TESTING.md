@@ -80,5 +80,18 @@ and an apology is accepted only from the killer; monsters slain nearby count tow
 sweethearts become partners; rumours spread second-hand and sour opinions; journeymen specialise and
 learn techniques.
 
+### Pre-seeded state (`/villagers state`)
+
+Unit: generated histories checked over 100 seeds (every parent born before their child and of
+breeding age, no child after a parent's death, partners never close kin, deaths before today, every
+living villager kept and still alive), depth in generations, determinism, bounded size, empty villages,
+JSON round trips, hand-written files; family trees (ancestors, descendants, siblings and half-siblings,
+partners, families, generations, kinship names); the bundled example states stay valid (unique keys,
+known parents, partners and relations, dates that parse).
+
+In-game (+3, 26 total): generating gives villages families and a past (and refuses to overwrite one
+unless told to replace it, without doubling up); exporting then loading restores the state; hand-written
+states bind to real villagers.
+
 Not yet covered: the Serene Seasons bridge (needs Serene Seasons in the test environment) and the
 client screens (manual check: press **I** in game).
