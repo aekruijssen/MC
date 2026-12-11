@@ -1,0 +1,255 @@
+{
+ "version": 1,
+ "name": "trade-league",
+ "description": "A test state: three allied villages that trade with each other. Saltmarsh (here) farms and fishes, Kettlebrook (300 east) works metal, Highfold (260 south) herds and weaves. Load with 'spawn'. Stand in one of them for a few days (/villagers debug advance 3) and caravans walk in from the others; /villagers debug caravan <id> sends one at once.",
+ "villages": [
+  {
+   "key": "saltmarsh",
+   "name": "Saltmarsh",
+   "culture": "villagers:plains",
+   "at": {
+    "x": 0,
+    "z": 0
+   },
+   "past": [],
+   "people": [
+    {
+     "key": "saltmarsh-nell",
+     "given": "Nell",
+     "family": "Saltby",
+     "status": "alive",
+     "born": "3Sp1",
+     "profession": "minecraft:farmer"
+    },
+    {
+     "key": "saltmarsh-oskar",
+     "given": "Oskar",
+     "family": "Reed",
+     "status": "alive",
+     "born": "4Su4",
+     "profession": "minecraft:farmer"
+    },
+    {
+     "key": "saltmarsh-bryn",
+     "given": "Bryn",
+     "family": "Saltby",
+     "status": "alive",
+     "born": "5Fa7",
+     "profession": "minecraft:fisherman"
+    },
+    {
+     "key": "saltmarsh-tilda",
+     "given": "Tilda",
+     "family": "Reed",
+     "status": "alive",
+     "born": "3Wi10",
+     "profession": "minecraft:fisherman"
+    },
+    {
+     "key": "saltmarsh-corwin",
+     "given": "Corwin",
+     "family": "Saltby",
+     "status": "alive",
+     "born": "4Sp13",
+     "profession": "minecraft:farmer"
+    }
+   ],
+   "economy": {
+    "stock": {
+     "GRAIN": 300,
+     "FISH": 120,
+     "PRODUCE": 120,
+     "TOOLS": 0.5
+    },
+    "treasury": 150
+   }
+  },
+  {
+   "key": "kettlebrook",
+   "name": "Kettlebrook",
+   "culture": "villagers:taiga",
+   "at": {
+    "x": 300,
+    "z": 0
+   },
+   "past": [],
+   "people": [
+    {
+     "key": "kettlebrook-gunnar",
+     "given": "Gunnar",
+     "family": "Kettle",
+     "status": "alive",
+     "born": "3Sp1",
+     "profession": "minecraft:toolsmith"
+    },
+    {
+     "key": "kettlebrook-elsa",
+     "given": "Elsa",
+     "family": "Anvil",
+     "status": "alive",
+     "born": "4Su4",
+     "profession": "minecraft:weaponsmith"
+    },
+    {
+     "key": "kettlebrook-brom",
+     "given": "Brom",
+     "family": "Kettle",
+     "status": "alive",
+     "born": "5Fa7",
+     "profession": "minecraft:armorer"
+    },
+    {
+     "key": "kettlebrook-ivo",
+     "given": "Ivo",
+     "family": "Anvil",
+     "status": "alive",
+     "born": "3Wi10",
+     "profession": "minecraft:mason"
+    }
+   ],
+   "economy": {
+    "stock": {
+     "TOOLS": 30,
+     "ARMS": 15,
+     "ORE": 80,
+     "STONE": 100,
+     "GRAIN": 15
+    },
+    "treasury": 150
+   }
+  },
+  {
+   "key": "highfold",
+   "name": "Highfold",
+   "culture": "villagers:plains",
+   "at": {
+    "x": 0,
+    "z": 260
+   },
+   "past": [],
+   "people": [
+    {
+     "key": "highfold-aled",
+     "given": "Aled",
+     "family": "Highfold",
+     "status": "alive",
+     "born": "3Sp1",
+     "profession": "minecraft:shepherd"
+    },
+    {
+     "key": "highfold-morwen",
+     "given": "Morwen",
+     "family": "Highfold",
+     "status": "alive",
+     "born": "4Su4",
+     "profession": "minecraft:shepherd"
+    },
+    {
+     "key": "highfold-teg",
+     "given": "Teg",
+     "family": "Highfold",
+     "status": "alive",
+     "born": "5Fa7",
+     "profession": "minecraft:butcher"
+    },
+    {
+     "key": "highfold-siany",
+     "given": "Siany",
+     "family": "Highfold",
+     "status": "alive",
+     "born": "3Wi10",
+     "profession": "minecraft:leatherworker"
+    }
+   ],
+   "economy": {
+    "stock": {
+     "WOOL": 80,
+     "LEATHER": 40,
+     "MEAT": 90,
+     "GRAIN": 20
+    },
+    "treasury": 150
+   }
+  }
+ ],
+ "world": {
+  "relations": [
+   {
+    "a": "saltmarsh",
+    "b": "kettlebrook",
+    "status": "PEACE",
+    "opinion": 62,
+    "trust": 70,
+    "treaties": [
+     "TRADE",
+     "ALLIANCE",
+     "NON_AGGRESSION"
+    ],
+    "traded": 900,
+    "memories": [
+     {
+      "date": "8Su1",
+      "text": "They swore the League's oath together",
+      "weight": 0.4
+     }
+    ]
+   },
+   {
+    "a": "saltmarsh",
+    "b": "highfold",
+    "status": "PEACE",
+    "opinion": 62,
+    "trust": 70,
+    "treaties": [
+     "TRADE",
+     "ALLIANCE",
+     "NON_AGGRESSION"
+    ],
+    "traded": 900,
+    "memories": [
+     {
+      "date": "8Su1",
+      "text": "They swore the League's oath together",
+      "weight": 0.4
+     }
+    ]
+   },
+   {
+    "a": "kettlebrook",
+    "b": "highfold",
+    "status": "PEACE",
+    "opinion": 62,
+    "trust": 70,
+    "treaties": [
+     "TRADE",
+     "ALLIANCE",
+     "NON_AGGRESSION"
+    ],
+    "traded": 900,
+    "memories": [
+     {
+      "date": "8Su1",
+      "text": "They swore the League's oath together",
+      "weight": 0.4
+     }
+    ]
+   }
+  ],
+  "regions": [
+   {
+    "name": "the League of the Three Fords",
+    "villages": [
+     "saltmarsh",
+     "kettlebrook",
+     "highfold"
+    ],
+    "history": [
+     "8Su1  The three villages swore the League's oath."
+    ]
+   }
+  ],
+  "chronicle": [
+   "8Su1  Saltmarsh, Kettlebrook and Highfold swore the League's oath."
+  ]
+ }
+}
