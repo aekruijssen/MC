@@ -178,9 +178,13 @@ Unit:
 - `ConflictTest`: peaceful villages never fight (and a war stops when the setting changes); bitter neighbours raid but skirmishes never become war; at conquest, raiding turns to war and wars end, with nobody killed; no fighting during a truce; a pact of peace holds back an honourable village better than a faithless one; the stronger side usually wins and plunder only moves goods and emeralds; total war kills; allies strengthen a side and resent the attacker; vassals pay tribute and rebel when strong; the setting is read from config text; wars save and load.
 - `DockTest`: the dock's plan (a deck everywhere, piles only over the water, a light at the far end, barrels on the shore); finding shore for it on any side of the village, with its shore end facing the village; no dock without water, above a cliff or too far away; when coastal villages decide to build one, and what it costs.
 - `HarbourTest`: each dock makes a voyage cheaper; building one cheapens a village's sea routes once; it opens the sea to a village that had no boats; harbours are surveyed as such and saved.
+- `VillageEditsTest`: the ops' edit commands set, raise and lower stores (never below nothing) and the treasury; set food in days keeping its mix; set policies and values within range; start, finish and cancel projects (cancelling refunds); set opinion, trust, status and treaties (no war by status, no treaties while raiding); end truces; tell villages the way; read names in any case.
 - `LongStringsTest`: long JSON (a big world map, an old society) survives saving through real NBT; short strings stay plain so older saves read as before. Minecraft quietly saves an empty string in place of one over 65535 bytes.
 - `WorldSectionTest`: relations, wars, vassals, truces, memories, region names and the world chronicle go through a state file into a world where the villages have other ids; unknown villages and odd values are skipped safely.
 - `WorldHarnessTest` now also checks for at least one conflict (raids, a war, and the war ending), with the allied valley never fighting itself. `./gradlew test -PharnessSeed=N` runs it with another seed; seeds 1–8 all pass.
+
+In-game, edit commands (+1, 59 total):
+- `VillagersVillageGameTests`: `/villagers edit <id> ...` run through the real command dispatcher changes stores, treasury, policy, value, project, relation, status and name, and refuses a village's relation with itself and unknown ids.
 
 In-game, docks (+2, 58 total):
 - `VillagersVillageGameTests`: a dock goes out over a pond from the bank facing the village, level with the bank, with a pile at its far corner driven down through the water, water under its deck and land under its shore end; the village counts it as its jetty.

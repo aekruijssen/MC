@@ -516,7 +516,7 @@ public final class WorldSim {
 		y.chronicle.accept(today + "  " + String.format(pattern, x.name));
 	}
 
-	static float clamp(float v, float lo, float hi) {
+	public static float clamp(float v, float lo, float hi) {
 		return Math.max(lo, Math.min(hi, v));
 	}
 

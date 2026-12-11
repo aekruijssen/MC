@@ -191,6 +191,15 @@ A hungry villager with nothing in their pockets eats from the stores (up to thre
 | `/villagers village build <kind> [again]` | (op) Build one now in the village you're in (any village, including your own settlements): `notice_board`, `storehouse`, `town_hall`, `house`, `watchtower`, `market_stall` or `dock` (on a shore within 64 blocks). A village gets only one of each civic building unless you add `again`; houses and stalls can always repeat. |
 | `/villagers village banner` | (op) Get a banner with the arms of the village you're in. |
 | `/villagers village survey` | (op) Survey the land around the village you're in again. |
+| `/villagers edit here\|<id> stock [<good>\|all set\|add\|take <n>]` | (op) Show the stores, or change one good (`grain`, `fish`, `wood`, `tools`, ...) or all of them. `here` is the village you're in; an id works from anywhere, including command blocks. |
+| `/villagers edit here\|<id> food <days>` | (op) Set the food in store to last that many days, keeping its mix (once the village has eaten a day). `food 0` makes a famine. |
+| `/villagers edit here\|<id> treasury [set\|add\|take <n>]` | (op) Show or change the emeralds in the treasury. |
+| `/villagers edit here\|<id> policy <policy> <0-100>` | (op) Set a policy: `taxes`, `trade`, `defence`, `festivals`, `building`, `outsiders`. |
+| `/villagers edit here\|<id> value <value> <0-100>` | (op) How much the village cares about a value (`martial`, `honour`, `wealth`, ...), which drives its quarrels, trade and leaders. |
+| `/villagers edit here\|<id> project start <kind>\|finish\|cancel` | (op) Start a building project, finish it (it goes up on the village's next day), or give it up (materials go back into the stores). |
+| `/villagers edit here\|<id> relation <other> [opinion <-100..100>\|trust <0..100>\|status <status>]` | (op) Show how two villages stand, or set opinion, trust or status (`peace`, `tension`, `embargo`, `skirmishes`; use `debug war`/`debug peace` for wars). |
+| `/villagers edit here\|<id> relation <other> treaty add\|remove <treaty>` | (op) Agree or break off `trade`, `alliance`, `non_aggression` or `marriage`. Also `truce end`, and `know` to tell both villages the way between them. |
+| `/villagers edit here\|<id> rename <name>` | (op) Rename the village (noted in its chronicle). |
 | **Right-click** a notice board | Read it. The town hall's lectern opens the village screen. |
 | `/villagers debug scan` | (op) Update all loaded villagers now. |
 | `/villagers debug advance <days>` | (op) Move the calendar forward. Disabled while Serene Seasons controls the date. |

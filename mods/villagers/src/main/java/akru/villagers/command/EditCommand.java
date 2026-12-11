@@ -1,0 +1,218 @@
+package akru.villagers.command;
+
+import akru.villagers.core.VillagersConfig;
+import akru.villagers.core.WorldData;
+import akru.villagers.net.Views;
+import akru.villagers.village.Village;
+import akru.villagers.village.VillageDetector;
+import akru.villagers.village.build.BuildingKind;
+import akru.villagers.village.economy.Good;
+import akru.villagers.village.society.CultureValue;
+import akru.villagers.village.society.Governance;
+import akru.villagers.world.Relation;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.arguments.FloatArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.ArgumentBuilder;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import net.minecraft.command.CommandSource;
+import net.minecraft.server.command.CommandManager;
+import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * (ops) /villagers edit here|&lt;id&gt; ...: change a village's data directly, for testing and for
+ * setting up a story.
+ * <pre>
+ *   stock                                  show the stores
+ *   stock &lt;good|all&gt; set|add|take &lt;n&gt;
+ *   food &lt;days&gt;                            food to last this many days
+ *   treasury set|add|take &lt;n&gt;              emeralds
+ *   policy &lt;policy&gt; &lt;0-100&gt;
+ *   value &lt;value&gt; &lt;0-100&gt;                 how much the village cares about it
+ *   project start &lt;kind&gt; | finish | cancel
+ *   relation &lt;id&gt;                          show how they stand
+ *   relation &lt;id&gt; opinion &lt;-100..100&gt; | trust &lt;0..100&gt; | status &lt;status&gt;
+ *   relation &lt;id&gt; treaty add|remove &lt;treaty&gt; | truce end | know
+ *   rename &lt;name&gt;
+ * </pre>
+ */
+public final class EditCommand {
+	private EditCommand() {
+	}
+
+	/** Finds the village an edit is about. */
+	private interface Target {
+		Village get(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException;
+	}
+
+	/** One edit: returns the lines to show the op. */
+	private interface Edit {
+		List<String> run(CommandContext<ServerCommandSource> ctx, WorldData data, Village v) throws CommandSyntaxException;
+	}
+
+	public static LiteralArgumentBuilder<ServerCommandSource> build() {
+		Target here = ctx -> {
+			ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+			WorldData data = WorldData.get(ctx.getSource().getServer());
+			Village v = VillageDetector.nearest(data, player.getServerWorld().getRegistryKey().getValue().toString(), player.getBlockPos(),
+					VillagersConfig.get().villageRadius);
+			if (v == null) {
+				throw new IllegalArgumentException("You're not in a recorded village; name one by its id (see /villagers list).");
+			}
+			return v;
+		};
+		Target byId = ctx -> {
+			Village v = WorldData.get(ctx.getSource().getServer()).village(IntegerArgumentType.getInteger(ctx, "village"));
+			if (v == null) {
+				throw new IllegalArgumentException("No village with that id (see /villagers list).");
+			}
+			return v;
+		};
+		return CommandManager.literal("edit").requires(src -> src.hasPermissionLevel(2))
+				.then(edits(CommandManager.literal("here"), here))
+				.then(edits(CommandManager.argument("village", IntegerArgumentType.integer(1)), byId));
+	}
+
+	private static <T extends ArgumentBuilder<ServerCommandSource, T>> T edits(T root, Target target) {
+		// stores
+		var stock = CommandManager.literal("stock").executes(run(target, (ctx, d, v) -> VillageEdits.stores(v.economy)));
+		var good = CommandManager.argument("good", StringArgumentType.word()).suggests(suggest(Good.class, "all"));
+		for (VillageEdits.Op op : VillageEdits.Op.values()) {
+			good.then(CommandManager.literal(op.name().toLowerCase(Locale.ROOT))
+					.then(CommandManager.argument("amount", DoubleArgumentType.doubleArg(0, 1_000_000)).executes(run(target, (ctx, d, v) -> {
+						String g = StringArgumentType.getString(ctx, "good");
+						double amount = DoubleArgumentType.getDouble(ctx, "amount");
+						return List.of(g.equalsIgnoreCase("all") ? VillageEdits.stockAll(v.economy, op, amount)
+								: VillageEdits.stock(v.economy, parse(Good.class, g), op, amount));
+					}))));
+		}
+		root.then(stock.then(good));
+		root.then(CommandManager.literal("food").then(CommandManager.argument("days", DoubleArgumentType.doubleArg(0, 999))
+				.executes(run(target, (ctx, d, v) -> List.of(VillageEdits.foodDays(v.economy, DoubleArgumentType.getDouble(ctx, "days")))))));
+		var treasury = CommandManager.literal("treasury").executes(run(target, (ctx, d, v) -> List.of(VillageEdits.treasury(v.economy, VillageEdits.Op.ADD, 0))));
+		for (VillageEdits.Op op : VillageEdits.Op.values()) {
+			treasury.then(CommandManager.literal(op.name().toLowerCase(Locale.ROOT))
+					.then(CommandManager.argument("amount", DoubleArgumentType.doubleArg(0, 1_000_000)).executes(run(target,
+							(ctx, d, v) -> List.of(VillageEdits.treasury(v.economy, op, DoubleArgumentType.getDouble(ctx, "amount")))))));
+		}
+		root.then(treasury);
+
+		// society
+		root.then(CommandManager.literal("policy").then(CommandManager.argument("policy", StringArgumentType.word()).suggests(suggest(Governance.Policy.class))
+				.then(CommandManager.argument("level", FloatArgumentType.floatArg(0, 100)).executes(run(target, (ctx, d, v) ->
+						List.of(VillageEdits.policy(society(v).governance, parse(Governance.Policy.class, StringArgumentType.getString(ctx, "policy")),
+								FloatArgumentType.getFloat(ctx, "level"))))))));
+		root.then(CommandManager.literal("value").then(CommandManager.argument("value", StringArgumentType.word()).suggests(suggest(CultureValue.class))
+				.then(CommandManager.argument("level", FloatArgumentType.floatArg(0, 100)).executes(run(target, (ctx, d, v) ->
+						List.of(VillageEdits.value(society(v).customs, parse(CultureValue.class, StringArgumentType.getString(ctx, "value")),
+								FloatArgumentType.getFloat(ctx, "level") / 100f)))))));
+		root.then(CommandManager.literal("rename").then(CommandManager.argument("name", StringArgumentType.greedyString()).executes(run(target, (ctx, d, v) -> {
+			String name = StringArgumentType.getString(ctx, "name").trim();
+			if (name.isEmpty() || name.length() > 40) {
+				throw new IllegalArgumentException("A name of 1 to 40 characters, please.");
+			}
+			String old = v.name;
+			v.name = name;
+			v.addChronicle(Views.date(d.calendar.now()) + "  " + old + " took the name " + name + ".");
+			return List.of(old + " is now called " + name + ".");
+		}))));
+
+		// projects
+		root.then(CommandManager.literal("project")
+				.then(CommandManager.literal("start").then(CommandManager.argument("kind", StringArgumentType.word()).suggests(suggest(BuildingKind.class))
+						.executes(run(target, (ctx, d, v) -> List.of(VillageEdits.startProject(v.project,
+								parse(BuildingKind.class, StringArgumentType.getString(ctx, "kind")), Views.date(d.calendar.now()), p -> v.project = p))))))
+				.then(CommandManager.literal("finish").executes(run(target, (ctx, d, v) -> List.of(VillageEdits.finishProject(v.project)))))
+				.then(CommandManager.literal("cancel").executes(run(target, (ctx, d, v) ->
+						List.of(VillageEdits.cancelProject(v.project, v.economy, () -> v.project = null))))));
+
+		// relations with another village
+		var other = CommandManager.argument("other", IntegerArgumentType.integer(1))
+				.executes(run(target, (ctx, d, v) -> VillageEdits.describe(d.world, v.id, other(ctx, d, v).id)));
+		other.then(CommandManager.literal("opinion").then(CommandManager.argument("level", FloatArgumentType.floatArg(-100, 100)).executes(run(target,
+				(ctx, d, v) -> List.of(VillageEdits.opinion(d.world, v.id, other(ctx, d, v).id, FloatArgumentType.getFloat(ctx, "level"), Views.date(d.calendar.now())))))));
+		other.then(CommandManager.literal("trust").then(CommandManager.argument("level", FloatArgumentType.floatArg(0, 100)).executes(run(target,
+				(ctx, d, v) -> List.of(VillageEdits.trust(d.world, v.id, other(ctx, d, v).id, FloatArgumentType.getFloat(ctx, "level"), Views.date(d.calendar.now())))))));
+		other.then(CommandManager.literal("status").then(CommandManager.argument("status", StringArgumentType.word()).suggests(suggest(Relation.Status.class))
+				.executes(run(target, (ctx, d, v) -> List.of(VillageEdits.status(d.world, v.id, other(ctx, d, v).id,
+						parse(Relation.Status.class, StringArgumentType.getString(ctx, "status")), Views.date(d.calendar.now())))))));
+		for (boolean add : new boolean[]{true, false}) {
+			other.then(CommandManager.literal("treaty").then(CommandManager.literal(add ? "add" : "remove")
+					.then(CommandManager.argument("treaty", StringArgumentType.word()).suggests(suggest(Relation.Treaty.class))
+							.executes(run(target, (ctx, d, v) -> List.of(VillageEdits.treaty(d.world, v.id, other(ctx, d, v).id,
+									parse(Relation.Treaty.class, StringArgumentType.getString(ctx, "treaty")), add, Views.date(d.calendar.now()))))))));
+		}
+		other.then(CommandManager.literal("truce").then(CommandManager.literal("end")
+				.executes(run(target, (ctx, d, v) -> List.of(VillageEdits.endTruce(d.world, v.id, other(ctx, d, v).id))))));
+		other.then(CommandManager.literal("know")
+				.executes(run(target, (ctx, d, v) -> List.of(VillageEdits.know(d.world, v.id, other(ctx, d, v).id, Views.date(d.calendar.now()))))));
+		root.then(CommandManager.literal("relation").then(other));
+		return root;
+	}
+
+	private static akru.villagers.village.society.Society society(Village v) {
+		if (v.society == null) {
+			throw new IllegalArgumentException(v.name + " has no society yet (it's founded on the village's first day).");
+		}
+		return v.society;
+	}
+
+	private static Village other(CommandContext<ServerCommandSource> ctx, WorldData data, Village v) {
+		Village o = data.village(IntegerArgumentType.getInteger(ctx, "other"));
+		if (o == null || o.id == v.id) {
+			throw new IllegalArgumentException("Name another village by its id (see /villagers list).");
+		}
+		return o;
+	}
+
+	private static com.mojang.brigadier.Command<ServerCommandSource> run(Target target, Edit edit) {
+		return ctx -> {
+			WorldData data = WorldData.get(ctx.getSource().getServer());
+			try {
+				Village v = target.get(ctx);
+				List<String> lines = edit.run(ctx, data, v);
+				data.markDirty();
+				ctx.getSource().sendFeedback(() -> Text.literal(v.name + " (#" + v.id + ")").formatted(Formatting.GOLD), false);
+				for (String line : lines) {
+					ctx.getSource().sendFeedback(() -> Text.literal(line), true);
+				}
+				return 1;
+			} catch (IllegalArgumentException e) {
+				ctx.getSource().sendError(Text.literal(e.getMessage()));
+				return 0;
+			}
+		};
+	}
+
+	static <E extends Enum<E>> E parse(Class<E> type, String s) {
+		for (E e : type.getEnumConstants()) {
+			if (e.name().equalsIgnoreCase(s)) {
+				return e;
+			}
+		}
+		throw new IllegalArgumentException("'" + s + "' isn't one of: " + String.join(", ", names(type)) + ".");
+	}
+
+	static <E extends Enum<E>> List<String> names(Class<E> type) {
+		return Arrays.stream(type.getEnumConstants()).map(e -> e.name().toLowerCase(Locale.ROOT)).toList();
+	}
+
+	private static <E extends Enum<E>> SuggestionProvider<ServerCommandSource> suggest(Class<E> type, String... extra) {
+		return (ctx, builder) -> {
+			List<String> all = new java.util.ArrayList<>(names(type));
+			all.addAll(List.of(extra));
+			return CommandSource.suggestMatching(all, builder);
+		};
+	}
+}

@@ -290,6 +290,55 @@ public class VillagersVillageGameTests implements FabricGameTest {
 		ctx.complete();
 	}
 
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_edit")
+	public void opsCanEditAVillagesData(TestContext ctx) throws Exception {
+		var server = ctx.getWorld().getServer();
+		WorldData data = WorldData.get(server);
+		List<VillagerProfile> people = new ArrayList<>();
+		Village v = village(ctx, 2, people);
+		Village other = village(ctx, 1, new ArrayList<>());
+		SocietyLife.found(data, v);
+		VillageLife.ensure(server, data, v);
+		var source = server.getCommandSource().withSilent();
+		var dispatcher = server.getCommandManager().getDispatcher();
+		java.util.function.Consumer<String> run = cmd -> {
+			try {
+				check(dispatcher.execute(cmd, source) == 1, "ran: " + cmd);
+			} catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+				throw new GameTestException(cmd + ": " + e.getMessage());
+			}
+		};
+		String me = "villagers edit " + v.id + " ";
+		run.accept(me + "stock grain set 123");
+		check(Math.abs(v.economy.stock(Good.GRAIN) - 123) < 1e-6, "grain set");
+		run.accept(me + "stock all add 5");
+		check(Math.abs(v.economy.stock(Good.GRAIN) - 128) < 1e-6 && v.economy.stock(Good.WOOL) >= 5, "every good raised");
+		run.accept(me + "treasury set 77");
+		check(Math.abs(v.economy.treasury - 77) < 1e-6, "treasury set");
+		run.accept(me + "policy defence 95");
+		check(v.society.governance.policy(akru.villagers.village.society.Governance.Policy.DEFENCE) == 95, "policy set");
+		run.accept(me + "value martial 90");
+		check(Math.abs(v.society.customs.value(akru.villagers.village.society.CultureValue.MARTIAL) - 0.9f) < 1e-6, "value set");
+		run.accept(me + "project start watchtower");
+		run.accept(me + "project finish");
+		check(v.project != null && v.project.ready(), "project ready");
+		run.accept(me + "project cancel");
+		check(v.project == null, "project cancelled");
+		run.accept(me + "relation " + other.id + " opinion -70");
+		run.accept(me + "relation " + other.id + " treaty add trade");
+		var r = data.world.relation(v.id, other.id);
+		check(r != null && r.opinion == -70 && r.has(akru.villagers.world.Relation.Treaty.TRADE), "relation set");
+		run.accept(me + "relation " + other.id + " status embargo");
+		check(r.status == akru.villagers.world.Relation.Status.EMBARGO, "status set");
+		run.accept(me + "relation " + other.id);
+		run.accept(me + "rename Editham");
+		check(v.name.equals("Editham"), "renamed");
+		check(dispatcher.execute(me + "relation " + v.id + " opinion 5", source) == 0, "a village has no relation with itself");
+		check(dispatcher.execute("villagers edit 99999 stock", source) == 0, "unknown ids are refused");
+		data.removeVillage(other.id);
+		ctx.complete();
+	}
+
 	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_policies")
 	public void leadersReviewPoliciesEachSeason(TestContext ctx) {
 		WorldData data = WorldData.get(ctx.getWorld().getServer());
