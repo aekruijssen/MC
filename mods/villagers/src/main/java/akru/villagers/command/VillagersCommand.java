@@ -59,6 +59,7 @@ public final class VillagersCommand {
 									return 1;
 								})))
 				.then(CommandManager.literal("list").executes(VillagersCommand::list))
+				.then(StateCommand.build())
 				.then(CommandManager.literal("date").executes(VillagersCommand::date))
 				.then(CommandManager.literal("debug")
 						.requires(src -> src.hasPermissionLevel(2))

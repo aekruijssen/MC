@@ -4,7 +4,9 @@ package akru.villagers.villager.knowledge;
 public enum FactKind {
 	PLACE("Places"),
 	RUMOUR("Rumours"),
-	TECHNIQUE("Techniques");
+	TECHNIQUE("Techniques"),
+	/** Stories passed down: how the village was founded, the great raid... */
+	LORE("Lore");
 
 	private final String displayName;
 

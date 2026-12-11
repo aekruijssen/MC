@@ -64,6 +64,13 @@ public final class WorldData extends PersistentState {
 		markDirty();
 	}
 
+	/** Forget a profile entirely (used to replace generated history). */
+	public void removeProfile(VillagerProfile p) {
+		profiles.remove(p.profileId);
+		profileByEntity.remove(p.entityUuid);
+		markDirty();
+	}
+
 	/** The profile now belongs to a different entity (zombie conversion, curing). */
 	public void rekeyProfile(VillagerProfile p, UUID newEntityUuid) {
 		profileByEntity.remove(p.entityUuid);

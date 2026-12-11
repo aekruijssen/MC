@@ -57,6 +57,48 @@ or distributed; you need your own copy of the game.
 - **Prices.** Mood, feelings toward the player, traits and rank move trade prices by up to ±30%.
 - **New screen tabs:** Needs, Personality, Skills, Relationships, Allegiances, Goals (focus, progress bars, justice, open request), Memories, Knowledge and Decisions. The village overview shows a mood distribution.
 
+## Pre-seeded worlds: `/villagers state`
+
+To see a lived-in world without waiting for decades of play, generate or load a history.
+
+- **Generate.** `/villagers state generate <years>` gives every recorded village a past of 1–200 years. It works back from today's villagers: parents, grandparents and further ancestors (mostly dead now), siblings, cousins, partners, people who moved away, raids, good and bad years, and how the population changed. The living get memories, relationships, knowledge, skills, ranks and specialisations that fit that past, and their family names follow their parents. `village <id>` limits it to one village. Villages that already have a past are skipped unless you add `replace`. Generated people who were already there are replaced, never doubled up. Generating is reproducible: the same world seed gives the same history.
+- **Export.** `/villagers state export <name> [village <id>]` saves everything (villages, chronicles, people living and dead, families, relationships, memories, knowledge) to `config/villagers/states/<name>.json`.
+- **Load.** `/villagers state load <name> [spawn]` applies a saved or hand-written state. Villages bind by id, or else to the nearest village. Living people bind to existing villagers of a similar age; with `spawn`, missing ones are spawned. The dead and moved away are recorded as history. The bundled example `millbrook` (three generations of the Miller, Reed and Cooper families) works in any world with a village.
+- **List.** `/villagers state list` shows saved states and bundled examples.
+
+All of these need op (level 2). `generate` and `load` first save a backup of the current state as `backup-<date>-<time>` in the same folder, so you can always go back. Note that `generate` rewrites the living villagers' personalities, traits, family names and pasts.
+
+A state file is plain JSON. A minimal example:
+
+```json
+{
+  "version": 1,
+  "name": "Small hamlet",
+  "date": "40Su3",
+  "villages": [{
+    "key": "home",
+    "name": "Ashford",
+    "founded": "12Sp1",
+    "past": ["The well was dug in the first spring."],
+    "population": { "30": 8, "40": 12 },
+    "people": [
+      { "key": "old_tom", "given": "Tom", "family": "Ash", "status": "dead",
+        "born": "12Sp4", "died": "38Au20", "deathCause": "old age" },
+      { "key": "mara", "given": "Mara", "family": "Ash", "born": "31Wi2",
+        "parents": ["old_tom"], "profession": "minecraft:farmer",
+        "skills": { "farming": 60 }, "traits": ["green_thumb"],
+        "relationships": [{ "to": "old_tom", "affinity": 80 }],
+        "memories": [{ "type": "RELATIVE_DIED", "about": "old_tom", "date": "38Au20" }] }
+    ]
+  }],
+  "world": {}
+}
+```
+
+Leave any field out to keep what's there. `world` is reserved for regional state (kingdoms, wars, trade routes, culture) in Phase 3. See `src/main/resources/villagers/example_states/millbrook.json` for every field in use.
+
+**Family trees.** The villager screen has a **Family Tree** tab: ancestors up to great-grandparents, partner, siblings and half-siblings, and descendants, each with their lifespan and a link. The village screen has a **Families** tab listing each family, how many generations it spans, and who's alive. Life History shows "Before we knew them", the Chronicle shows "Earlier history", and Population charts the population over the years.
+
 ## Controls & commands
 
 | Input | What it does |
@@ -67,6 +109,7 @@ or distributed; you need your own copy of the game.
 | `/villagers village [id]` | Open a village's screen (the one you're in, or by id). |
 | `/villagers list` | List recorded villages. |
 | `/villagers date` | Today's date and season. |
+| `/villagers state generate\|export\|load\|list` | (op) Pre-seed history; see above. |
 | `/villagers debug scan` | (op) Update all loaded villagers now. |
 | `/villagers debug advance <days>` | (op) Move the calendar forward. Disabled while Serene Seasons controls the date. |
 | `/villagers debug events [count]` | (op) Show the most recent world events. |

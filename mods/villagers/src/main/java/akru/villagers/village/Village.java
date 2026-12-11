@@ -36,6 +36,13 @@ public final class Village {
 	public final Set<UUID> members = new LinkedHashSet<>();
 	/** Curated, dated history lines. */
 	public final List<String> chronicle = new ArrayList<>();
+	/** Chronicle of the time before we observed the village (generated or loaded), oldest first. */
+	public final List<String> past = new ArrayList<>();
+	/** When the village was founded, if known (from generated or loaded history). */
+	@org.jetbrains.annotations.Nullable
+	public CalendarInstant founded;
+	/** Living population at the start of each year (year number -> people), from history and observation. */
+	public final java.util.TreeMap<Integer, Integer> populationHistory = new java.util.TreeMap<>();
 
 	public Village(int id) {
 		this.id = id;
@@ -79,6 +86,17 @@ public final class Village {
 			c.add(NbtString.of(line));
 		}
 		t.put("chronicle", c);
+		NbtList pastList = new NbtList();
+		for (String line : past) {
+			pastList.add(NbtString.of(line));
+		}
+		t.put("past", pastList);
+		if (founded != null) {
+			t.put("founded", VillagerProfile.instantToNbt(founded));
+		}
+		NbtCompound pop = new NbtCompound();
+		populationHistory.forEach((year, n) -> pop.putInt(String.valueOf(year), n));
+		t.put("population", pop);
 		return t;
 	}
 
@@ -104,6 +122,18 @@ public final class Village {
 		}
 		for (NbtElement e : t.getList("chronicle", NbtElement.STRING_TYPE)) {
 			v.chronicle.add(e.asString());
+		}
+		for (NbtElement e : t.getList("past", NbtElement.STRING_TYPE)) {
+			v.past.add(e.asString());
+		}
+		v.founded = t.contains("founded") ? VillagerProfile.instantFromNbt(t.getCompound("founded")) : null;
+		NbtCompound pop = t.getCompound("population");
+		for (String k : pop.getKeys()) {
+			try {
+				v.populationHistory.put(Integer.parseInt(k), pop.getInt(k));
+			} catch (NumberFormatException ignored) {
+				// skip
+			}
 		}
 		return v;
 	}

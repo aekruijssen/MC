@@ -8,5 +8,7 @@ public enum ProfileStatus {
 	/** Turned into something else for good (e.g. a witch). */
 	TRANSFORMED,
 	/** Dead. Kept as a historical record. */
-	DEAD
+	DEAD,
+	/** Left for distant lands (no entity in this world). Kept as a historical record. */
+	MOVED_AWAY
 }

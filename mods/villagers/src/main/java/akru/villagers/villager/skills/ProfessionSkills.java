@@ -73,6 +73,11 @@ public final class ProfessionSkills {
 		return !professionId.equals("minecraft:none") && !professionId.equals("minecraft:nitwit") && !professionId.isBlank();
 	}
 
+	/** Professions with a known skill (for generating histories). */
+	public static Map<String, Skill> all() {
+		return Map.copyOf(MAP);
+	}
+
 	/** For tests. */
 	static void putAll(Map<String, Skill> m) {
 		MAP.putAll(m);

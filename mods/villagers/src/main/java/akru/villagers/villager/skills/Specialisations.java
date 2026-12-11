@@ -116,6 +116,10 @@ public final class Specialisations {
 		return options.get(w.length - 1).name();
 	}
 
+	public static Map<String, List<Option>> all() {
+		return Map.copyOf(MAP);
+	}
+
 	/** For tests. */
 	static void putAll(Map<String, List<Option>> m) {
 		MAP.putAll(m);
