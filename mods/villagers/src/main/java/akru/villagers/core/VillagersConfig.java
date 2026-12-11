@@ -92,6 +92,8 @@ public final class VillagersConfig {
 	public boolean liveRaids = true;
 	/** Live raids may break blocks (a ravager comes too, in total war only). */
 	public boolean conflictBlockDamage = false;
+	/** Players' offences in villages are judged (fines, outlawry, golems), and villagers steal and brawl and are punished. */
+	public boolean justice = true;
 	/** Villages suffer disasters from their land and the season: fires, floods, droughts, harsh winters, storms, rockfalls, sickness. */
 	public boolean disasters = true;
 	/** How often disasters strike: 1 as designed, 0.5 half as often, 2 twice. */

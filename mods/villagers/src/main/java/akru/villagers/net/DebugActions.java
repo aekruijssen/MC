@@ -213,6 +213,13 @@ public final class DebugActions {
 		out.add(a(PLAYERS, "Clear requests", e + "requests clear", "Takes down every request.", village()));
 		out.add(a(PLAYERS, "Citizen", e + "citizen {player} {how}", "Make a player a citizen of the village (leaving any other), or strike them off.", village(),
 				new Param("player", "Player", "choice", "player", null, 0, 0, "", false), options("how", "How", "add", "Make a citizen", "remove", "Strike off")));
+		out.add(a(PLAYERS, "Justice", e + "justice", "Fines owed, outlaws and recent cases in the village.", village()));
+		out.add(a(PLAYERS, "Charge a player", e + "justice {player} charge {offence}", "As if the village saw them do it: a fine, a warning or outlawry.",
+				village(), new Param("player", "Player", "choice", "player", null, 0, 0, "", false),
+				enumParam("offence", "Offence", akru.villagers.village.justice.Justice.Offence.class, akru.villagers.village.justice.Justice.Offence::displayName)));
+		out.add(a(PLAYERS, "Pardon", e + "justice {player} pardon", "Clears what the player owes the village, and outlawry.", village(),
+				new Param("player", "Player", "choice", "player", null, 0, 0, "", false)));
+		out.add(a(PLAYERS, "What I owe", "villagers justice", "Fines you owe and where you're an outlaw."));
 		out.add(a(PLAYERS, "My citizenship", "villagers citizenship", "Where you belong, and what the village you're in asks of newcomers."));
 		out.add(a(PLAYERS, "Open election", e + "election open", "Names the candidates for the coming election now (elected mayors only).", village()));
 		out.add(a(PLAYERS, "Hold election", e + "election hold", "Counts the votes now, citizens' included.", village()));

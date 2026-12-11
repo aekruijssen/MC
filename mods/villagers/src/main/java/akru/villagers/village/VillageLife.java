@@ -138,6 +138,7 @@ public final class VillageLife {
 				List<VillagerProfile> members = SocietyLife.living(data, v);
 				moods(members);
 				akru.villagers.village.disaster.DisasterLife.daily(server, data, v, members, new Random(v.id * 7_919L + dayIndex(now) * 31));
+				akru.villagers.village.justice.JusticeLife.daily(server, data, v, members, new Random(v.id * 104_729L + dayIndex(now) * 17));
 				if (config.villageEconomy && v.economy != null) {
 					economy(data, v, members, now);
 				}
@@ -380,7 +381,12 @@ public final class VillageLife {
 	/** A villager leaves for distant lands: their entity goes, their record stays. */
 	public static void leave(ServerWorld world, WorldData data, Village v, VillagerProfile p, @Nullable VillagerEntity villager, String today,
 			CalendarInstant now) {
-		String reason = p.moodReasons.isEmpty() ? "unhappy" : "unhappy (" + p.moodReasons.get(0).toLowerCase() + ")";
+		leave(world, data, v, p, villager, today, now, p.moodReasons.isEmpty() ? "unhappy" : "unhappy (" + p.moodReasons.get(0).toLowerCase() + ")");
+	}
+
+	/** As above, for a given reason ("unhappy", "exiled for theft"). */
+	public static void leave(ServerWorld world, WorldData data, Village v, VillagerProfile p, @Nullable VillagerEntity villager, String today,
+			CalendarInstant now, String reason) {
 		p.addHistory(today + "  Left " + v.name + " for distant lands, " + reason + ".");
 		p.status = ProfileStatus.MOVED_AWAY;
 		v.members.remove(p.profileId);

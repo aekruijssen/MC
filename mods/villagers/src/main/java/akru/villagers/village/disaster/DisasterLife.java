@@ -66,7 +66,7 @@ public final class DisasterLife {
 		double food = v.economy.foodDays();
 		double hunger = food < 5 ? 1 - food / 5 : 0;
 		Disasters.Odds odds = new Disasters.Odds(VillageLife.environment(v).hazards, data.calendar.now().season(), data.calendar.now().seasonLength(),
-				crowding, hunger, config.disasterRate);
+				crowding, hunger, config.disasterRate, laws(v));
 		Disaster d = Disasters.roll(v.disasters, odds, today, date, random);
 		if (d != null) {
 			strike(server, data, v, members, d);
@@ -141,7 +141,11 @@ public final class DisasterLife {
 
 	/** How the disasters under way weigh on the village's day. */
 	public static Hardship hardship(Village v) {
-		return v.disasters.isEmpty() ? Hardship.NONE : Disasters.hardship(v.disasters);
+		return v.disasters.isEmpty() ? Hardship.NONE : Disasters.hardship(v.disasters, laws(v));
+	}
+
+	static akru.villagers.village.society.Laws laws(Village v) {
+		return v.society == null ? akru.villagers.village.society.Laws.NONE : akru.villagers.village.society.Laws.of(v.society.governance.laws);
 	}
 
 	/** Players in the village see and hear it, and are told. */

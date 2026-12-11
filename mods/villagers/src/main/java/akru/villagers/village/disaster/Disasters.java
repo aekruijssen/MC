@@ -5,6 +5,7 @@ import akru.villagers.village.economy.Economy;
 import akru.villagers.village.economy.Good;
 import akru.villagers.village.economy.Hardship;
 import akru.villagers.village.environment.Hazard;
+import akru.villagers.village.society.Laws;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -34,7 +35,10 @@ public final class Disasters {
 	public static final double RELIEF_MARKUP = 1.5;
 
 	/** What makes a village likelier to suffer: its land's hazards, the season, crowding (0..1) and hunger (0..1). */
-	public record Odds(Collection<Hazard> hazards, Season season, int seasonLength, double crowding, double hunger, double rate) {
+	public record Odds(Collection<Hazard> hazards, Season season, int seasonLength, double crowding, double hunger, double rate, Laws laws) {
+		public Odds(Collection<Hazard> hazards, Season season, int seasonLength, double crowding, double hunger, double rate) {
+			this(hazards, season, seasonLength, crowding, hunger, rate, Laws.NONE);
+		}
 	}
 
 	/** The chance of {@code kind} striking today. */
@@ -45,6 +49,9 @@ public final class Disasters {
 		double p = kind.perYear * kind.season(o.season()) / (4.0 * Math.max(1, o.seasonLength())) * Math.max(0, o.rate());
 		if (kind == Disaster.Kind.FIRE && o.hazards().contains(Hazard.WILDFIRE)) {
 			p *= 2;
+		}
+		if (kind == Disaster.Kind.FIRE && o.laws() != null && o.laws().has(Laws.Effect.FIRE_CARE)) {
+			p *= Laws.FIRE_CARE;
 		}
 		if (kind == Disaster.Kind.SICKNESS) {
 			p *= 1 + Math.max(0, Math.min(1, o.crowding())) + 2 * Math.max(0, Math.min(1, o.hunger()));
@@ -118,11 +125,19 @@ public final class Disasters {
 
 	/** How the disasters under way weigh on today's work and needs. */
 	public static Hardship hardship(Collection<Disaster> active) {
+		return hardship(active, Laws.NONE);
+	}
+
+	/** As above, eased by healers' and water laws. */
+	public static Hardship hardship(Collection<Disaster> active, Laws laws) {
 		Map<Good, Double> yield = new EnumMap<>(Good.class);
 		double cold = 0;
 		double sick = 0;
 		for (Disaster d : active) {
 			float s = d.severity;
+			if ((d.kind == Disaster.Kind.SICKNESS && laws.has(Laws.Effect.HEALERS)) || (d.kind == Disaster.Kind.DROUGHT && laws.has(Laws.Effect.WATER))) {
+				s *= (float) Laws.EASE;
+			}
 			switch (d.kind) {
 				case DROUGHT -> {
 					cut(yield, Good.GRAIN, 1 - 0.6 * s);

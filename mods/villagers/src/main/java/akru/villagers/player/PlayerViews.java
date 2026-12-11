@@ -70,6 +70,18 @@ public final class PlayerViews {
 				}
 			}
 		}
+		if (viewer != null) {
+			var w = v.justice.of(viewer.toString());
+			if (w != null && (w.owed > 0 || w.outlaw)) {
+				vm.header("Justice");
+				vm.kv("You owe", w.owed + " emeralds" + (w.outlaw ? " (you're an outlaw here)" : ", within "
+						+ Math.max(0, w.due - PlayerLife.today(data)) + " days or be outlawed"));
+				vm.text("Pay with /villagers justice pay while you're here, or hand emeralds to anyone here.");
+				for (int i = Math.max(0, w.record.size() - 5); i < w.record.size(); i++) {
+					vm.text(w.record.get(i));
+				}
+			}
+		}
 		civic(vm, v, data, viewer);
 		List<Map.Entry<String, Standing>> others = new ArrayList<>(v.players.standing.entrySet());
 		others.removeIf(e -> viewer != null && e.getKey().equals(viewer.toString()));

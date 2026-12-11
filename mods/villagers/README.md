@@ -192,6 +192,10 @@ A hungry villager with nothing in their pockets eats from the stores (up to thre
 
 **Disasters.** Villages suffer what their land and the season bring: floods on rivers and coasts (mostly in spring), droughts in dry country (summer), harsh winters in the cold, storms on the coast (autumn and winter), rockfalls in the mountains, fires anywhere (twice as often in dry woods and grass, and most in summer), and sickness anywhere (likelier when people are crowded or hungry). A fire burns wood, tools and stores, a flood spoils grain and produce, a storm wrecks the catch, and everyone is shaken. A drought, a harsh winter, a flood or a storm goes on for days, cutting what the land gives or making the cold bite harder, and sickness keeps people from work and needs herbs. Each goes into the village's history and travels as news. Neighbours who think well of the village send what they can spare (and it's remembered), and the village puts up a relief request that pays half as much again and earns more standing. Players in the village see and hear it: smoke and flames, lightning, falling rock, snow. The overview lists troubles under way.
 
+**Crime and justice.** What you do in a village, if one of its people sees it, is judged by its government: breaking the beds, bells, workplaces or buildings of a village (generated villages and the civic buildings the mod places), emptying its chests and barrels, attacking its people, killing one, and, where there's a forest law, felling its trees. Elders are merciful, a Warden or a chief harsh, the guilds hard on theft, and priests set a penance; repeat offenders pay more. A first small offence may be let off with a warning (always for a first tree, and for any small first offence by guest right). Pay a fine within ten days (`/villagers justice pay` in the village, or hand emeralds to anyone there) or be declared an outlaw: nobody there deals with you, its iron golems hunt you, and citizenship is lost, until everything is paid. Killing someone makes you an outlaw at once, unless the village keeps a blood price. The village's own people steal and brawl too, the miserable, hungry, greedy, scheming and hot-tempered most, the honest hardly ever; a watchful village (defence, militia, a watchtower, a night watch) catches more of them, and each government punishes its own way: making amends, fines, penance, the stocks, and exile for the incorrigible. Uncaught thefts cost the government some legitimacy.
+
+**Laws that matter.** Some laws now do something, by name, in every culture and in data packs: a lantern law or fire right means fewer fires, a night watch catches more wrongdoers, a blood price lets a killing be paid for, guest right forgives a stranger's first small offence, a forest law or no felling protects the trees, a healer's due eases sickness, and a water right or shade law eases droughts. The notice board's Laws tab says what each does, with the village's recent cases.
+
 **Screens.** The village screen has **Requests** and **Standing** tabs (your standing there and what it does to prices, what the village remembers of you, how its guilds and factions see you, citizenship and the coming election, and how other travellers stand). The notice board shows the requests too.
 
 ## Controls & commands
@@ -203,6 +207,7 @@ A hungry villager with nothing in their pockets eats from the stores (up to thre
 | **Sneak + right-click** a notice board | With goods in hand: hand them in for the village's requests. Empty-handed: take its letter, if there's one to carry. |
 | `/villagers standing` | Your standing in every village that knows you. |
 | `/villagers citizenship [apply\|leave\|stand\|withdraw]` | Where you belong and what the village you're in asks of newcomers; become a citizen of the village you're in, give it up, or stand (or not) at your village's next election. |
+| `/villagers justice [pay]` | What you owe each village and where you're an outlaw; pay in the village you're in. |
 | `/villagers vote [<candidate>]` | See your village's coming election, or vote in it. |
 | `/villagers office [policy <policy> <0-100>\|law enact\|repeal <law>\|resign]` | If you lead a village: how it's run, and running it. |
 | `/villagers inspect [villager]` | Open a villager's screen (the one you're looking at, or a target selector). |
@@ -227,6 +232,7 @@ A hungry villager with nothing in their pockets eats from the stores (up to thre
 | `/villagers edit here\|<id> citizen <player> add\|remove` | (op) Make a player a citizen (leaving any other village), or strike them off. |
 | `/villagers edit here\|<id> election open\|hold` | (op) Name the candidates for the coming election now, or count the votes now. Elected mayors only. |
 | `/villagers edit here\|<id> government <type>` | (op) Change how the village is led: `elder_council`, `elected_mayor`, `hereditary_chief`, `guild_oligarchy`, `theocracy`, `strongman`. |
+| `/villagers edit here\|<id> justice [<player> charge <offence>\|pardon]` | (op) Show fines, outlaws and recent cases; charge a player as if seen (`felling`, `vandalism`, `theft`, `brawl`, `assault`, `murder`), or pardon them. |
 | `/villagers edit here\|<id> disaster [strike <kind> [<5-100>]\|end]` | (op) Show the disasters under way, make one strike now (`fire`, `flood`, `drought`, `harsh_winter`, `storm`, `rockfall`, `sickness`; how bad, default 60), or end them all. |
 | `/villagers edit here\|<id> rename <name>` | (op) Rename the village (noted in its chronicle). |
 | `/villagers edit villager <profile id> show\|need\|skill\|personality\|name ...` | (op) Show a villager's needs, skills and personality, or set a need or skill (0–100), a personality trait (-100 to 100, e.g. cautious to bold) or their name. Profile ids are easiest picked in the debug screen. |
@@ -272,6 +278,7 @@ On a screen, click blue links to jump to villagers or villages. Use **Back** to 
 | `caravans` | true | Caravans you can see walk into villages near you when a trade route brings goods |
 | `reputation` | true | Villages remember what each player has done there; standing moves prices and can stop trade |
 | `villageRequests` | true | Villages post requests (supplies, building materials, hunts, letters) and pay for them from their treasury |
+| `justice` | true | Players' offences in villages are judged (fines, outlawry, golems), and villagers steal and brawl and are punished |
 | `disasters` | true | Villages suffer fires, floods, droughts, harsh winters, storms, rockfalls and sickness from their land and the season |
 | `disasterRate` | 1.0 | How often disasters strike (0.5 half as often, 2 twice) |
 | `citizenship` | true | Players can become citizens of a village, vote in its elections, stand, and lead it (needs `reputation`) |
@@ -304,7 +311,7 @@ src/main/java/akru/villagers
 │   ├── goals/       life goals, goal actions, requests, justice
 │   ├── knowledge/   places, rumours, techniques, gossip
 │   └── ai/          decisions, price logic
-├── village/        villages, detection, naming, stats, daily life (SocietyLife, VillageLife), migration, arms, disasters (village/disaster)
+├── village/        villages, detection, naming, stats, daily life (SocietyLife, VillageLife), migration, arms, disasters (village/disaster), crime and justice (village/justice)
 │   ├── society/     customs, faiths, government, groups, places, holidays, events (plain data)
 │   ├── environment/ climate, land survey, resources, hazards
 │   ├── economy/     goods, trades, stores, the day's economy (pure logic)

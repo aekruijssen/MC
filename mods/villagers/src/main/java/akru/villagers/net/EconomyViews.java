@@ -261,7 +261,20 @@ public final class EconomyViews {
 			vm.text("No laws posted.");
 		}
 		for (Governance.Law law : laws) {
-			vm.kv(law.name, law.text + (law.enacted != null ? "  (since " + law.enacted + ")" : ""));
+			akru.villagers.village.society.Laws.Effect effect = akru.villagers.village.society.Laws.effect(law.name);
+			vm.kv(law.name, law.text + (effect != null ? " [" + effect.does() + "]" : "") + (law.enacted != null ? "  (since " + law.enacted + ")" : ""));
+		}
+		if (akru.villagers.village.justice.JusticeLife.on()) {
+			vm.header("Justice");
+			vm.kv("Kept by", (s == null ? "the elders" : s.governance.type.displayName().toLowerCase()) + ", watchfulness "
+					+ Math.round(akru.villagers.village.justice.JusticeLife.watch(v, v.members.size()) * 100) + "%");
+			java.util.List<String> cases = v.justice.cases;
+			if (cases.isEmpty()) {
+				vm.text("No cases lately.");
+			}
+			for (int i = cases.size() - 1; i >= Math.max(0, cases.size() - 10); i--) {
+				vm.text(cases.get(i));
+			}
 		}
 
 		economyTab(vm, v);

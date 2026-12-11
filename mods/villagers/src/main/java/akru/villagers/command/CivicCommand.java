@@ -59,7 +59,32 @@ public final class CivicCommand {
 						.then(CommandManager.literal("repeal").then(CommandManager.argument("law", StringArgumentType.greedyString()).suggests(ACTIVE_LAWS)
 								.executes(ctx -> say(ctx, (data, p) -> CivicLife.law(data, p, false, StringArgumentType.getString(ctx, "law").trim()))))))
 				.then(CommandManager.literal("resign").executes(ctx -> say(ctx, (data, p) -> CivicLife.resign(data, p)))));
+		out.add(CommandManager.literal("justice").executes(CivicCommand::owed)
+				.then(CommandManager.literal("pay").executes(ctx -> here(ctx, (data, v) ->
+						akru.villagers.village.justice.JusticeLife.pay(data, v, player(ctx))))));
 		return out;
+	}
+
+	/** What the player owes, village by village. */
+	private static int owed(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {
+		ServerPlayerEntity p = player(ctx);
+		WorldData data = WorldData.get(ctx.getSource().getServer());
+		long today = akru.villagers.village.VillageLife.dayIndex(data.calendar.now());
+		List<String> lines = new ArrayList<>();
+		for (Village v : data.villages()) {
+			var w = v.justice.of(p.getUuidAsString());
+			if (w != null && (w.owed > 0 || w.outlaw)) {
+				lines.add(v.name + ": " + (w.outlaw ? "an outlaw; " : "") + w.owed + " emeralds owed"
+						+ (!w.outlaw ? " within " + Math.max(0, w.due - today) + " days" : "") + ".");
+			}
+		}
+		if (lines.isEmpty()) {
+			lines.add("No village holds anything against you.");
+		} else {
+			lines.add("Pay in the village with /villagers justice pay, or hand emeralds to anyone there.");
+		}
+		lines.forEach(l -> ctx.getSource().sendFeedback(() -> Text.literal(l), false));
+		return 1;
 	}
 
 	private static ServerPlayerEntity player(CommandContext<ServerCommandSource> ctx) throws CommandSyntaxException {

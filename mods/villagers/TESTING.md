@@ -253,6 +253,20 @@ In-game (`VillagersPlayerGameTests`, +1, 68 total):
 
 Manual check: stand in a village and `/villagers edit here disaster strike fire 100` (smoke and flames over a house), `storm` (lightning), `rockfall`, `harsh_winter` (snow); then the overview's Troubles line and the Requests tab.
 
+### Phase 4, part 4: crime and justice, laws that matter
+
+Unit:
+- `JusticeTest`: laws are known by name with or without "the", repealed ones do nothing, and every culture has laws that do something; a first tree, and a guest's first small offence under guest right, are let off (not the village's own, never attacks); elders fine less than a Warden, guilds hard on theft, repeat offenders more, fines capped, priests set penance; a killing makes an outlaw unless there's a blood price (which a Warden ignores); watchful villages catch more; who does wrong (the miserable, hungry, greedy, scheming, volatile; rarely the honest; less where watched; a few cases a year in a village of twenty); each government punishes its own way, with exile for the incorrigible; the book keeps accounts (fines fall due, unpaid makes an outlaw, paying all lifts it, warnings count next time, cases capped).
+- `DisastersTest.lawsHelp`: the lantern law means fewer fires, healers ease sickness.
+- `VillageTest.justiceSurvivesSaving`.
+
+In-game (`VillagersPlayerGameTests`, +2, 70 total):
+- breaking a bed in a generated village in sight of its people is fined once a day; handing emeralds to a villager pays it into the treasury; a killing makes an outlaw, proclaimed in the chronicle, whom villagers won't deal with and whose iron golem goes for them; paying the price in full pardons them;
+- felling a tree is no offence without a forest law, and a warning with one.
+- Found by these tests: the emerald hand-in was never wired in (an edit that didn't match its indentation).
+
+Manual check: in a generated village with someone watching, break a bed (fine, Standing tab shows it), `/villagers justice`, hand emeralds to a villager; `/villagers edit here justice <you> charge murder` and watch the golem; `/villagers edit here justice <you> pardon`.
+
 ### Test states and debug commands
 
 - `ExampleStatesTest` also checks every bundled state: its world section refers to its own villages, wars and overlords are one of the pair, and the test states give every village a place, at least 200 blocks from the others.

@@ -42,6 +42,16 @@ public final class VillagersMain implements ModInitializer {
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> HistoryRecorder.setServer(null));
 
 		ServerEntityEvents.ENTITY_LOAD.register(VillagerTracker::onEntityLoad);
+		net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, be) -> {
+			if (world instanceof net.minecraft.server.world.ServerWorld sw) {
+				try {
+					akru.villagers.village.justice.JusticeLife.blockBroken(sw, player, pos, state, be);
+				} catch (RuntimeException e) {
+					Villagers.LOGGER.error("Justice failed on a broken block", e);
+				}
+			}
+			return true;
+		});
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
 			if (entity instanceof VillagerEntity villager && entity.getServer() != null) {
 				VillagerTracker.onDeath(villager, source, entity.getServer());

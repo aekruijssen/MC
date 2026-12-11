@@ -22,6 +22,7 @@ import net.fabricmc.fabric.api.entity.FakePlayer;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.mob.ZombieEntity;
+import net.minecraft.entity.passive.IronGolemEntity;
 import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -453,6 +454,81 @@ public class VillagersPlayerGameTests implements FabricGameTest {
 			data.world.reindex();
 			data.removeVillage(v.id);
 			data.removeVillage(friend.id);
+		}
+		ctx.complete();
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_justice")
+	public void wrongdoersAreFinedAndOutlawsHunted(TestContext ctx) {
+		var server = ctx.getWorld().getServer();
+		WorldData data = WorldData.get(server);
+		List<VillagerEntity> people = new ArrayList<>();
+		Village v = village(ctx, "Lawby", 3, people);
+		v.origin = VillageOrigin.VANILLA;
+		v.economy.treasury = 10;
+		FakePlayer alex = player(ctx);
+		try {
+			// breaking a bed in plain view
+			BlockPos bed = ctx.getAbsolutePos(new BlockPos(2, 2, 3));
+			ctx.getWorld().setBlockState(bed, net.minecraft.block.Blocks.RED_BED.getDefaultState());
+			akru.villagers.village.justice.JusticeLife.blockBroken(ctx.getWorld(), alex, bed, ctx.getWorld().getBlockState(bed), null);
+			var w = v.justice.of(alex.getUuidAsString());
+			check(w != null && w.owed > 0 && !w.outlaw, "fined for vandalism: " + (w == null ? "nothing" : w.owed));
+			int owed = w.owed;
+			akru.villagers.village.justice.JusticeLife.blockBroken(ctx.getWorld(), alex, bed, ctx.getWorld().getBlockState(bed), null);
+			check(w.owed == owed, "one charge a day for the same thing");
+			// paying by handing over emeralds
+			alex.setStackInHand(Hand.MAIN_HAND, new ItemStack(Items.EMERALD, owed + 2));
+			alex.setSneaking(true);
+			VillagerHooks.onInteract(alex, people.get(0), Hand.MAIN_HAND);
+			check(w.owed == 0 && count(alex, Items.EMERALD) == 2, "paid: owed " + w.owed + ", left " + count(alex, Items.EMERALD));
+			check(v.economy.treasury == 10 + owed, "into the treasury");
+			// a killing: outlawed, golems turn, no trade
+			IronGolemEntity golem = ctx.spawnEntity(EntityType.IRON_GOLEM, new BlockPos(6, 2, 6));
+			akru.villagers.village.justice.JusticeLife.offence(server, data, v, alex.getUuid(), "Tester", akru.villagers.village.justice.Justice.Offence.MURDER,
+					"killed someone");
+			check(akru.villagers.village.justice.JusticeLife.outlaw(v, alex.getUuid()), "an outlaw");
+			check(v.chronicle.stream().anyMatch(l -> l.contains("Tester was declared an outlaw")), "proclaimed");
+			alex.setSneaking(false);
+			alex.setStackInHand(Hand.MAIN_HAND, ItemStack.EMPTY);
+			check(VillagerHooks.onInteract(alex, people.get(0), Hand.MAIN_HAND) == ActionResult.FAIL, "nobody deals with an outlaw");
+			alex.setPosition(golem.getX() + 2, golem.getY(), golem.getZ());
+			akru.villagers.village.justice.JusticeLife.guard(server, data, alex, v);
+			check(golem.getTarget() == alex, "the golem goes for them");
+			// pardon by paying the price
+			int price = v.justice.of(alex.getUuidAsString()).owed;
+			alex.getInventory().insertStack(new ItemStack(Items.EMERALD, Math.min(64, price)));
+			if (price > 64) {
+				alex.getInventory().insertStack(new ItemStack(Items.EMERALD, price - 64));
+			}
+			String said = akru.villagers.village.justice.JusticeLife.pay(data, v, alex);
+			check(!akru.villagers.village.justice.JusticeLife.outlaw(v, alex.getUuid()), "paid in full, pardoned: " + said);
+			check(v.justice.cases.size() >= 3, "every case on record: " + v.justice.cases);
+		} finally {
+			data.removeVillage(v.id);
+		}
+		ctx.complete();
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_justice_felling")
+	public void forestLawGuardsTheTrees(TestContext ctx) {
+		WorldData data = WorldData.get(ctx.getWorld().getServer());
+		Village v = village(ctx, "Pineby", 1, new ArrayList<>());
+		FakePlayer alex = player(ctx);
+		try {
+			BlockPos log = ctx.getAbsolutePos(new BlockPos(3, 2, 3));
+			ctx.getWorld().setBlockState(log, net.minecraft.block.Blocks.OAK_LOG.getDefaultState());
+			akru.villagers.village.justice.JusticeLife.blockBroken(ctx.getWorld(), alex, log, ctx.getWorld().getBlockState(log), null);
+			check(v.justice.of(alex.getUuidAsString()) == null, "no forest law, no offence");
+			var law = new akru.villagers.village.society.Governance.Law();
+			law.name = "Forest Law";
+			law.text = "The woods are the village's.";
+			v.society.governance.laws.add(law);
+			akru.villagers.village.justice.JusticeLife.blockBroken(ctx.getWorld(), alex, log, ctx.getWorld().getBlockState(log), null);
+			var w = v.justice.of(alex.getUuidAsString());
+			check(w != null && w.owed == 0 && w.priors == 1, "under the forest law, a warning first");
+		} finally {
+			data.removeVillage(v.id);
 		}
 		ctx.complete();
 	}

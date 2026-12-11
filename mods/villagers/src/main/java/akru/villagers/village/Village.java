@@ -65,6 +65,8 @@ public final class Village {
 	/** What the village is building now, if anything. */
 	@Nullable
 	public akru.villagers.village.build.Project project;
+	/** Its record of wrongdoing: fines owed, outlaws, its own people caught, recent cases. */
+	public akru.villagers.village.justice.JusticeBook justice = new akru.villagers.village.justice.JusticeBook();
 	/** Disasters under way. */
 	public List<akru.villagers.village.disaster.Disaster> disasters = new ArrayList<>();
 	/** What it remembers of each player, and what it asks of them. */
@@ -156,6 +158,9 @@ public final class Village {
 		if (project != null) {
 			t.putString("project", GSON.toJson(project));
 		}
+		if (!justice.empty()) {
+			akru.villagers.core.LongStrings.put(t, "justice", GSON.toJson(justice));
+		}
 		if (!disasters.isEmpty()) {
 			t.putString("disasters", GSON.toJson(disasters));
 		}
@@ -221,6 +226,21 @@ public final class Village {
 				v.project = GSON.fromJson(t.getString("project"), akru.villagers.village.build.Project.class);
 				if (v.project != null && v.project.kind == null) {
 					v.project = null;
+				}
+			}
+			if (t.contains("justice")) {
+				akru.villagers.village.justice.JusticeBook jb = GSON.fromJson(akru.villagers.core.LongStrings.get(t, "justice"), akru.villagers.village.justice.JusticeBook.class);
+				if (jb != null) {
+					if (jb.wanted == null) {
+						jb.wanted = new java.util.LinkedHashMap<>();
+					}
+					if (jb.convictions == null) {
+						jb.convictions = new java.util.LinkedHashMap<>();
+					}
+					if (jb.cases == null) {
+						jb.cases = new java.util.ArrayList<>();
+					}
+					v.justice = jb;
 				}
 			}
 			if (t.contains("disasters")) {

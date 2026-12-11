@@ -550,6 +550,9 @@ public final class WorldLife {
 			if (here != null && akru.villagers.player.CivicLife.on()) {
 				akru.villagers.player.CivicLife.present(data, here, player);
 			}
+			if (here != null) {
+				akru.villagers.village.justice.JusticeLife.guard(server, data, player, here);
+			}
 			if (here == null || !data.world.nodes.containsKey(here.id)) {
 				continue;
 			}

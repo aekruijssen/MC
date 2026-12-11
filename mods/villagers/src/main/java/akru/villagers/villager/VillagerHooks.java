@@ -211,6 +211,10 @@ public final class VillagerHooks {
 			CalendarInstant now = data.calendar.now();
 			akru.villagers.player.PlayerLife.everyday(data, data.village(p.villageId), player.getUuid(), name, "Hurt our people",
 					akru.villagers.player.Reputation.ATTACKED_VILLAGER, 2 * akru.villagers.player.Reputation.ATTACKED_VILLAGER);
+			if (!player.isCreative()) {
+				akru.villagers.village.justice.JusticeLife.offence(villager.getServer(), data, data.village(p.villageId), player.getUuid(), name,
+						akru.villagers.village.justice.Justice.Offence.ASSAULT, "attacked " + p.displayName());
+			}
 			p.knowledge.learn(Rumours.aboutPlayer("attack:" + player.getUuid() + ":" + p.profileId + ":" + now.seasonIndex() + ":" + now.day(),
 					name + " attacked " + p.displayName(), player.getUuid(), name, -0.5f, now));
 		}
@@ -268,6 +272,11 @@ public final class VillagerHooks {
 			return ActionResult.SUCCESS;
 		}
 		akru.villagers.village.Village home = data.village(p.villageId);
+		if (home != null && stack.isOf(Items.EMERALD) && home.justice.of(player.getUuidAsString()) != null
+				&& home.justice.of(player.getUuidAsString()).owed > 0) {
+			say(player, p, akru.villagers.village.justice.JusticeLife.pay(data, home, player));
+			return ActionResult.SUCCESS;
+		}
 		if (home != null && !stack.isEmpty()) {
 			if (akru.villagers.player.PlayerLife.isLetterFor(stack, home)) {
 				say(player, p, akru.villagers.player.PlayerLife.deliverLetter(data, home, player, stack));
@@ -304,11 +313,12 @@ public final class VillagerHooks {
 		}
 		WorldData data = WorldData.get(villager.getServer());
 		akru.villagers.village.Village v = data.village(p.villageId);
-		if (akru.villagers.player.PlayerLife.tier(data, v, player.getUuid()).trades()) {
+		boolean outlaw = akru.villagers.village.justice.JusticeLife.outlaw(v, player.getUuid());
+		if (!outlaw && akru.villagers.player.PlayerLife.tier(data, v, player.getUuid()).trades()) {
 			return false;
 		}
 		if (say) {
-			say(player, p, "Nobody in " + v.name + " will trade with you.");
+			say(player, p, outlaw ? "You're an outlaw here. Pay what you owe first." : "Nobody in " + v.name + " will trade with you.");
 			effects(villager, false);
 		}
 		return true;
@@ -496,6 +506,8 @@ public final class VillagerHooks {
 		if (playerId != null) {
 			akru.villagers.player.PlayerLife.deed(data, data.village(lost.villageId), playerId, targetName, "Killed " + lost.displayName(),
 					akru.villagers.player.Reputation.KILLED_VILLAGER);
+			akru.villagers.village.justice.JusticeLife.offence(villager.getServer(), data, data.village(lost.villageId), playerId, targetName,
+					akru.villagers.village.justice.Justice.Offence.MURDER, "killed " + lost.displayName());
 		}
 		if (playerId != null && villager.getWorld() instanceof ServerWorld world) {
 			Fact news = Rumours.aboutPlayer("killed:" + lost.profileId, targetName + " killed " + lost.displayName(), playerId, targetName, -1f, now);

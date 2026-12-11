@@ -114,6 +114,22 @@ class VillageTest {
 	}
 
 	@Test
+	void justiceSurvivesSaving() {
+		Village v = sample(2, BlockPos.ORIGIN);
+		var s = akru.villagers.village.justice.Justice.sentence(akru.villagers.village.justice.Justice.Offence.MURDER, 0,
+				akru.villagers.village.society.GovernmentType.ELECTED_MAYOR, akru.villagers.village.society.Laws.NONE, false);
+		v.justice.sentence("p1", "Alex", s, "2Sp3", 40, "Murder");
+		v.justice.convictions.put("someone", 2);
+		v.justice.addCase("2Sp3  Alex: murder.");
+		Village w = Village.fromNbt(v.toNbt());
+		assertTrue(w.justice.outlaw("p1"));
+		assertEquals(s.fine(), w.justice.of("p1").owed);
+		assertEquals(2, w.justice.convictions.get("someone"));
+		assertEquals(1, w.justice.cases.size());
+		assertTrue(Village.fromNbt(sample(2, BlockPos.ORIGIN).toNbt()).justice.empty());
+	}
+
+	@Test
 	void playerBuiltHasNoStructure() {
 		Village v = sample(1, BlockPos.ORIGIN);
 		v.origin = VillageOrigin.PLAYER_BUILT;

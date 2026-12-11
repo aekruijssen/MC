@@ -208,6 +208,35 @@ public final class EditCommand {
 							+ (type == akru.villagers.village.society.GovernmentType.ELECTED_MAYOR ? " or an election is held." : "."));
 				}))));
 
+		// justice
+		root.then(CommandManager.literal("justice").executes(run(target, (ctx, d, v) -> {
+			List<String> out = new java.util.ArrayList<>();
+			v.justice.wanted.forEach((id, w) -> out.add(w.name + ": " + (w.outlaw ? "outlaw, " : "") + w.owed + " owed, " + w.priors + " sentence"
+					+ (w.priors == 1 ? "" : "s") + "."));
+			int n = v.justice.cases.size();
+			v.justice.cases.subList(Math.max(0, n - 5), n).forEach(out::add);
+			return out.isEmpty() ? List.of("No cases.") : out;
+		})).then(CommandManager.argument("player", StringArgumentType.word()).suggests(PLAYERS)
+				.then(CommandManager.literal("pardon").executes(run(target, (ctx, d, v) -> {
+					String name = StringArgumentType.getString(ctx, "player");
+					var w = v.justice.of(playerId(ctx, d, name).toString());
+					if (w == null) {
+						throw new IllegalArgumentException(v.name + " holds nothing against " + name + ".");
+					}
+					w.owed = 0;
+					w.outlaw = false;
+					v.justice.addCase(Views.date(d.calendar.now()) + "  " + w.name + " was pardoned.");
+					return List.of(name + " owes " + v.name + " nothing now, and is no outlaw.");
+				})))
+				.then(CommandManager.literal("charge").then(CommandManager.argument("offence", StringArgumentType.word())
+						.suggests(suggest(akru.villagers.village.justice.Justice.Offence.class)).executes(run(target, (ctx, d, v) -> {
+							String name = StringArgumentType.getString(ctx, "player");
+							var o = parse(akru.villagers.village.justice.Justice.Offence.class, StringArgumentType.getString(ctx, "offence"));
+							var s = akru.villagers.village.justice.JusticeLife.offence(ctx.getSource().getServer(), d, v, playerId(ctx, d, name), name, o,
+									"charged by an op");
+							return List.of(s == null ? name + " was already charged with that today." : name + ": " + s.text());
+						}))))));
+
 		// disasters
 		var disaster = CommandManager.literal("disaster").executes(run(target, (ctx, d, v) -> {
 			long today = VillageLife.dayIndex(d.calendar.now());

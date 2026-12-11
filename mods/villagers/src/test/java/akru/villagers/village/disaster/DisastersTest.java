@@ -141,4 +141,18 @@ class DisastersTest {
 		m.forEach(e::add);
 		return e;
 	}
+
+	@Test
+	void lawsHelp() {
+		var lantern = new akru.villagers.village.society.Governance.Law();
+		lantern.name = "The Lantern Law";
+		var healers = new akru.villagers.village.society.Governance.Law();
+		healers.name = "Healer's Due";
+		var laws = akru.villagers.village.society.Laws.of(List.of(lantern, healers));
+		double plain = Disasters.chance(Disaster.Kind.FIRE, odds(Set.of(), Season.SUMMER));
+		double careful = Disasters.chance(Disaster.Kind.FIRE, new Disasters.Odds(Set.of(), Season.SUMMER, 30, 0, 0, 1, laws));
+		assertEquals(plain * akru.villagers.village.society.Laws.FIRE_CARE, careful, 1e-12, "the lantern law means fewer fires");
+		List<Disaster> sick = List.of(new Disaster(Disaster.Kind.SICKNESS, "x", 0, 9, 1f));
+		assertTrue(Disasters.hardship(sick, laws).sick() < Disasters.hardship(sick).sick(), "healers ease sickness");
+	}
 }
