@@ -766,6 +766,138 @@ public class VillagersVillageGameTests implements FabricGameTest {
 		ctx.complete();
 	}
 
+	private static int count(List<net.minecraft.inventory.Inventory> invs, net.minecraft.item.Item item) {
+		int n = 0;
+		for (var inv : invs) {
+			n += inv.count(item);
+		}
+		return n;
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_stores_shown", tickLimit = 100)
+	public void theStoresAreInTheStorehouseAndTakingThemIsNoticed(TestContext ctx) {
+		field(ctx);
+		var world = ctx.getWorld();
+		WorldData data = WorldData.get(world.getServer());
+		List<VillagerProfile> people = new ArrayList<>();
+		Village v = village(ctx, 4, people, "minecraft:farmer");
+		SocietyLife.found(data, v);
+		VillageLife.ensure(world.getServer(), data, v);
+		v.center = ctx.getAbsolutePos(new BlockPos(9, 2, 9));
+		v.economy.add(akru.villagers.village.economy.Good.GRAIN, 50 - v.economy.stock(akru.villagers.village.economy.Good.GRAIN));
+		Building b = VillageLife.build(world, data, v, BuildingKind.STOREHOUSE, data.calendar.now(), 0, 8);
+		check(b != null, "a storehouse");
+		var invs = akru.villagers.village.WorkLife.containers(world, b);
+		int grain = count(invs, Items.WHEAT) + count(invs, Items.BREAD) + count(invs, Items.WHEAT_SEEDS);
+		check(grain == 50, "the village's grain is there in the barrels: " + grain);
+		// a player helps themselves to the wheat
+		int taken = 0;
+		for (var inv : invs) {
+			for (int i = 0; i < inv.size(); i++) {
+				if (inv.getStack(i).isOf(Items.WHEAT)) {
+					taken += inv.getStack(i).getCount();
+					inv.setStack(i, net.minecraft.item.ItemStack.EMPTY);
+				}
+			}
+		}
+		check(taken > 0, "there was wheat to take");
+		var changed = akru.villagers.village.WorkLife.setOutStores(world, v);
+		check(changed.get(akru.villagers.village.economy.Good.GRAIN) == -taken, "the stores notice what's gone: " + changed);
+		check(Math.abs(v.economy.stock(akru.villagers.village.economy.Good.GRAIN) - (50 - taken)) < 0.01, "and are the poorer for it");
+		ctx.complete();
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_harvest", tickLimit = 100)
+	public void aFarmerCarriesTheHarvestToTheStorehouse(TestContext ctx) {
+		field(ctx);
+		var world = ctx.getWorld();
+		WorldData data = WorldData.get(world.getServer());
+		List<VillagerProfile> people = new ArrayList<>();
+		Village v = village(ctx, 1, people, "minecraft:farmer");
+		SocietyLife.found(data, v);
+		VillageLife.ensure(world.getServer(), data, v);
+		v.center = ctx.getAbsolutePos(new BlockPos(9, 2, 9));
+		Building b = VillageLife.build(world, data, v, BuildingKind.STOREHOUSE, data.calendar.now(), 0, 8);
+		check(b != null, "a storehouse");
+		VillagerProfile farmer = people.get(0);
+		farmer.profession = "minecraft:farmer";
+		VillagerEntity e = (VillagerEntity) world.getEntity(farmer.entityUuid);
+		e.getInventory().addStack(new net.minecraft.item.ItemStack(Items.WHEAT, 20));
+		e.getInventory().addStack(new net.minecraft.item.ItemStack(Items.POTATO, 14));
+		var invs = akru.villagers.village.WorkLife.containers(world, b);
+		int before = count(invs, Items.WHEAT);
+		var to = akru.villagers.villager.DutyLife.perform(world, e, farmer, data, v, akru.villagers.villager.Duties.Duty.DELIVER, null);
+		int[] door = b.door();
+		check(to != null && to.getX() == door[0] && to.getZ() == door[2], "off to the storehouse: " + to);
+		check(e.getMainHandStack().isOf(Items.WHEAT) || e.getMainHandStack().isOf(Items.POTATO), "carrying the harvest: " + e.getMainHandStack());
+		e.refreshPositionAndAngles(door[0] + 0.5, door[1], door[2] + 0.5, 0, 0);
+		akru.villagers.villager.DutyLife.perform(world, e, farmer, data, v, akru.villagers.villager.Duties.Duty.DELIVER, null);
+		check(count(invs, Items.WHEAT) == before + 20, "the wheat's in the barrels: " + (count(invs, Items.WHEAT) - before));
+		check(e.getInventory().count(Items.WHEAT) == 0, "out of the farmer's pockets");
+		check(e.getInventory().count(Items.POTATO) == 12, "but the seed potatoes are kept back: " + e.getInventory().count(Items.POTATO));
+		check(farmer.deliveredDay == VillageLife.dayIndex(data.calendar.now()), "and that's today's done");
+		// the stores don't count it twice: it was made already
+		double grain = v.economy.stock(akru.villagers.village.economy.Good.GRAIN);
+		akru.villagers.village.WorkLife.setOutStores(world, v);
+		check(Math.abs(v.economy.stock(akru.villagers.village.economy.Good.GRAIN) - grain) < 0.01, "a delivery isn't a gift");
+		ctx.complete();
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_kitchen", tickLimit = 100)
+	public void theCookFetchesFromTheStoresCooksAndServesSupper(TestContext ctx) {
+		field(ctx);
+		var world = ctx.getWorld();
+		long time = world.getTimeOfDay();
+		world.setTimeOfDay(time - Math.floorMod(time, 24000L) + 5500); // mid-morning
+		try {
+			WorldData data = WorldData.get(world.getServer());
+			List<VillagerProfile> people = new ArrayList<>();
+			Village v = village(ctx, 2, people);
+			SocietyLife.found(data, v);
+			VillageLife.ensure(world.getServer(), data, v);
+			v.center = ctx.getAbsolutePos(new BlockPos(9, 2, 9));
+			v.economy.add(akru.villagers.village.economy.Good.PRODUCE, 100);
+			v.economy.add(akru.villagers.village.economy.Good.GRAIN, 100);
+			Building store = VillageLife.build(world, data, v, BuildingKind.STOREHOUSE, data.calendar.now(), 0, 8);
+			Building tavern = VillageLife.build(world, data, v, BuildingKind.TAVERN, data.calendar.now(), 0, 8);
+			check(store != null && tavern != null, "a storehouse and a tavern");
+			check(akru.villagers.village.WorkLife.pantry(world, tavern).getOrDefault("minecraft:bowl", 0) >= 16, "the tavern has its bowls to hand");
+			VillagerProfile cook = people.get(0);
+			VillagerEntity ce = (VillagerEntity) world.getEntity(cook.entityUuid);
+			var place = v.society.establishments.stream().filter(x -> x.key.equals(tavern.establishment)).findFirst().orElseThrow();
+			place.keeper = new Ref(cook.profileId.toString(), cook.displayName());
+			double produce = v.economy.stock(akru.villagers.village.economy.Good.PRODUCE);
+			var to = akru.villagers.villager.DutyLife.perform(world, ce, cook, data, v, akru.villagers.villager.Duties.Duty.KEEP, tavern);
+			int[] door = store.door();
+			check(to != null && to.getX() == door[0] && to.getZ() == door[2], "the cook's first stop is the stores: " + to);
+			ce.refreshPositionAndAngles(door[0] + 0.5, door[1], door[2] + 0.5, 0, 0);
+			akru.villagers.villager.DutyLife.perform(world, ce, cook, data, v, akru.villagers.villager.Duties.Duty.KEEP, tavern);
+			check(!cook.basket.isEmpty() && v.economy.stock(akru.villagers.village.economy.Good.PRODUCE) < produce, "fetched from the stores: " + cook.basket);
+			check(!ce.getMainHandStack().isEmpty(), "and carries it: " + ce.getMainHandStack());
+			int[] mid = tavern.centre();
+			ce.refreshPositionAndAngles(mid[0] + 0.5, mid[1], mid[2] + 0.5, 0, 0);
+			for (int i = 0; i < 60; i++) {
+				akru.villagers.villager.DutyLife.perform(world, ce, cook, data, v, akru.villagers.villager.Duties.Duty.KEEP, tavern);
+			}
+			var pantry = akru.villagers.village.WorkLife.pantry(world, tavern);
+			check(cook.basket.isEmpty(), "the shopping's put away");
+			check(pantry.getOrDefault("minecraft:beetroot_soup", 0) + pantry.getOrDefault("minecraft:bread", 0) + pantry.getOrDefault("minecraft:baked_potato", 0) > 0,
+					"and cooked: " + pantry);
+			// supper
+			VillagerProfile guest = people.get(1);
+			VillagerEntity ge = (VillagerEntity) world.getEntity(guest.entityUuid);
+			ge.refreshPositionAndAngles(mid[0] + 0.5, mid[1], mid[2] + 0.5, 0, 0);
+			int dishes = akru.villagers.village.economy.Kitchen.ready(pantry);
+			akru.villagers.villager.DutyLife.perform(world, ge, guest, data, v, akru.villagers.villager.Duties.Duty.TAVERN, null);
+			check(guest.servedDay == VillageLife.dayIndex(data.calendar.now()), "the guest was served");
+			check(akru.villagers.village.economy.Kitchen.ready(akru.villagers.village.WorkLife.pantry(world, tavern)) == dishes - 1, "one dish fewer");
+			check(!ge.getMainHandStack().isEmpty(), "and eats it: " + ge.getMainHandStack());
+		} finally {
+			world.setTimeOfDay(time);
+		}
+		ctx.complete();
+	}
+
 	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_woods", tickLimit = 100)
 	public void aHouseGoesUpInTheWoodsOnASlope(TestContext ctx) {
 		field(ctx);
@@ -957,9 +1089,23 @@ public class VillagersVillageGameTests implements FabricGameTest {
 		var place = v.society.establishments.stream().filter(x -> x.key.equals(school.establishment)).findFirst().orElseThrow();
 		place.keeper = new Ref(teacher.profileId.toString(), teacher.displayName());
 		var where = akru.villagers.villager.DutyLife.perform(world, te, teacher, data, v, akru.villagers.villager.Duties.Duty.KEEP, school);
-		int[] mid = school.centre();
-		check(where != null && where.getX() == mid[0] && where.getZ() == mid[2], "the teacher heads into the school: " + where);
+		check(where != null && school.contains(where.getX(), where.getY(), where.getZ()), "the teacher heads into the school: " + where);
+		BlockPos lectern = akru.villagers.village.WorkLife.find(world, school, Blocks.LECTERN);
+		check(lectern != null && where.getManhattanDistance(lectern) == 1, "to the front of the class, by the lectern: " + where + " " + lectern);
 		check(te.getMainHandStack().isEmpty(), "with nothing in hand");
+		// and a child takes their seat
+		VillagerEntity kid = ctx.spawnEntity(net.minecraft.entity.EntityType.VILLAGER, new BlockPos(9, 2, 9));
+		kid.setBaby(true);
+		VillagerProfile kp = VillagerTracker.process(world, kid, data);
+		var seat = akru.villagers.villager.DutyLife.perform(world, kid, kp, data, v, akru.villagers.villager.Duties.Duty.SCHOOL, null);
+		check(seat != null && world.getBlockState(seat).getBlock() instanceof net.minecraft.block.StairsBlock, "off to a desk: " + seat);
+		kid.refreshPositionAndAngles(seat.getX() + 0.5, seat.getY(), seat.getZ() + 0.5, 0, 0);
+		akru.villagers.villager.DutyLife.perform(world, kid, kp, data, v, akru.villagers.villager.Duties.Duty.SCHOOL, null);
+		check(kid.hasVehicle(), "and sits down at it");
+		akru.villagers.villager.DutyLife.perform(world, kid, kp, data, v, akru.villagers.villager.Duties.Duty.NONE, null);
+		check(!kid.hasVehicle(), "and gets up when lessons are over");
+		check(world.getEntitiesByClass(net.minecraft.entity.decoration.ArmorStandEntity.class, kid.getBoundingBox().expand(4),
+				a -> a.getCommandTags().contains(akru.villagers.villager.DutyLife.SEAT)).isEmpty(), "leaving no seat behind");
 		ctx.complete();
 	}
 }

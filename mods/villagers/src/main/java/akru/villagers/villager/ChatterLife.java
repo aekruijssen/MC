@@ -139,6 +139,10 @@ public final class ChatterLife {
 
 	/** Clears a bubble left over from before a save (they never last past one). */
 	public static void onEntityLoad(Entity e, ServerWorld world) {
+		if (e instanceof net.minecraft.entity.decoration.ArmorStandEntity && e.getCommandTags().contains(DutyLife.SEAT) && !e.hasPassengers() && !DutyLife.seating) {
+			e.discard(); // an empty school seat
+			return;
+		}
 		if (e instanceof DisplayEntity.TextDisplayEntity && e.getCommandTags().contains(TAG)) {
 			boolean ours = BUBBLES.values().stream().anyMatch(b -> b.display().equals(e.getUuid()));
 			if (!ours) {

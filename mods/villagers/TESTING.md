@@ -351,3 +351,16 @@ Unit:
 In-game (`VillagersVillageGameTests`, +1, 81 total):
 - on a festival, villagers are sent to stand in a ring round the middle of the square, each in their own place.
 
+### Phase 4, part 10: work you can see
+
+Unit:
+- `StoreDisplayTest`: the stores are set out item for unit (grain as wheat and bread, tools one to a slot); when the barrels are full every good still gets a slot; what's taken or left is noticed; everything set out counts back as the same good.
+- `KitchenTest`: the cook makes what the pantry allows and varies the menu, bowls are simply to hand, five beetroot don't make a soup; supper is served from what's cooked (or a drink), never raw beetroot; the cook fetches only what the village can spare, and nothing while the pantry's full.
+- `DutiesTest`: producers take their harvest to the stores after the day's work; someone fetches water first thing; children go to school, not the well; the harvest waits on a festival day.
+
+In-game (`VillagersVillageGameTests`, +3, 84 total):
+- the stores are in the storehouse's barrels, and when a player takes the wheat the stores notice and are the poorer;
+- a farmer carries the harvest to the storehouse, out of their own pockets, keeping back seed potatoes, and a delivery isn't counted twice;
+- the tavern keeper fetches from the stores, carries it back, cooks, and a guest is served supper from the pantry;
+- (extended) the teacher stands at the front by the lectern, and a child sits at a desk and gets up after lessons, leaving no seat behind.
+

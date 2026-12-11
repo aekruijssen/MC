@@ -21,7 +21,9 @@ public final class Duties {
 		MARKET("Taking goods to market"),
 		BUILD("Laying the road"),
 		TAVERN("At the tavern"),
-		FESTIVAL("At the festival");
+		FESTIVAL("At the festival"),
+		DELIVER("Taking produce to the stores"),
+		WATER("Fetching water from the well");
 
 		private final String displayName;
 
@@ -49,6 +51,12 @@ public final class Duties {
 	/** On a festival day, folk gather in the square from midday until they go to bed. */
 	public static final long FESTIVAL_START = 6000;
 	public static final long FESTIVAL_END = 12500;
+	/** Producers carry the day's harvest or catch to the stores late in the working day. */
+	public static final long DELIVER_START = 7000;
+	public static final long DELIVER_END = 9000;
+	/** Water's fetched first thing. */
+	public static final long WATER_START = 300;
+	public static final long WATER_END = 2500;
 	/** The leader keeps office hours in the morning. */
 	public static final long OFFICE_END = 6000;
 
@@ -66,12 +74,20 @@ public final class Duties {
 	 * @param roll     0..1, fixed for the villager for the day, so plans don't flicker
 	 * @param sociable 0..1, how much they like company
 	 * @param festival today is one of the village's festivals
+	 * @param deliver  they make food or goods for the stores, a storehouse stands, and they haven't taken today's in yet
+	 * @param water    a well stands and it's their turn to fetch water today
 	 */
 	public record Inputs(long time, boolean child, boolean adult, @Nullable Establishment.Kind keeps, boolean leader, boolean guard,
-			boolean trader, boolean school, boolean tavern, boolean roadWork, double roll, float sociable, boolean festival) {
+			boolean trader, boolean school, boolean tavern, boolean roadWork, double roll, float sociable, boolean festival, boolean deliver,
+			boolean water) {
 		public Inputs(long time, boolean child, boolean adult, @Nullable Establishment.Kind keeps, boolean leader, boolean guard, boolean trader,
 				boolean school, boolean tavern, boolean roadWork, double roll, float sociable) {
-			this(time, child, adult, keeps, leader, guard, trader, school, tavern, roadWork, roll, sociable, false);
+			this(time, child, adult, keeps, leader, guard, trader, school, tavern, roadWork, roll, sociable, false, false, false);
+		}
+
+		public Inputs(long time, boolean child, boolean adult, @Nullable Establishment.Kind keeps, boolean leader, boolean guard, boolean trader,
+				boolean school, boolean tavern, boolean roadWork, double roll, float sociable, boolean festival) {
+			this(time, child, adult, keeps, leader, guard, trader, school, tavern, roadWork, roll, sociable, festival, false, false);
 		}
 	}
 
@@ -92,6 +108,9 @@ public final class Duties {
 			}
 			return in.roll() < 0.9 || in.child() ? Duty.FESTIVAL : Duty.NONE;
 		}
+		if (in.water() && !in.child() && t >= WATER_START && t < WATER_END && in.keeps() == null) {
+			return Duty.WATER;
+		}
 		if (in.child()) {
 			return in.school() && t >= SCHOOL_START && t < SCHOOL_END ? Duty.SCHOOL : Duty.NONE;
 		}
@@ -109,6 +128,9 @@ public final class Duties {
 		}
 		if (in.adult() && in.roadWork() && work && in.roll() < 0.7) {
 			return Duty.BUILD;
+		}
+		if (in.adult() && in.deliver() && t >= DELIVER_START && t < DELIVER_END) {
+			return Duty.DELIVER;
 		}
 		if (in.adult() && in.trader() && t >= MARKET_START && t < MARKET_END && in.roll() < 0.45) {
 			return Duty.MARKET;

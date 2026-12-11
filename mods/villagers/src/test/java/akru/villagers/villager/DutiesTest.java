@@ -82,4 +82,16 @@ class DutiesTest {
 		assertNotEquals(FESTIVAL, Duties.duty(new Duties.Inputs(8000, false, true, null, false, false, false, true, true, false, 0.3, 0.5f, false)),
 				"not on an ordinary day");
 	}
+
+	@Test
+	void producersTakeTheirHarvestToTheStoresAndSomeoneFetchesWater() {
+		assertEquals(DELIVER, Duties.duty(new Duties.Inputs(7500, false, true, null, false, false, true, true, true, false, 0.3, 0.5f, false, true, false)));
+		assertNotEquals(DELIVER, Duties.duty(new Duties.Inputs(3000, false, true, null, false, false, true, true, true, false, 0.3, 0.5f, false, true, false)),
+				"after the day's work, not before");
+		assertEquals(WATER, Duties.duty(new Duties.Inputs(1000, false, true, null, false, false, false, true, true, false, 0.3, 0.5f, false, false, true)));
+		assertEquals(SCHOOL, Duties.duty(new Duties.Inputs(1500, true, false, null, false, false, false, true, true, false, 0.3, 0.5f, false, false, true)),
+				"children go to school, not the well");
+		assertEquals(FESTIVAL, Duties.duty(new Duties.Inputs(7500, false, true, null, false, false, true, true, true, false, 0.3, 0.5f, true, true, false)),
+				"the harvest waits on a festival day");
+	}
 }

@@ -83,7 +83,10 @@ public final class DutyLife {
 		Duties.Duty duty = Duties.duty(new Duties.Inputs(world.getTimeOfDay(), child, adult, kept == null ? null : kept.kind, leader && hall != null,
 				guard && adult, wares != null && stall != null && p.soldDay != day, school != null, tavern != null,
 				builder && home.roads.busy(), roll, (p.personality.get(Axis.WARMTH) + 1f) / 2f,
-				akru.villagers.village.SocietyLife.festivalToday(data, p) != null));
+				akru.villagers.village.SocietyLife.festivalToday(data, p) != null,
+				adult && producer(prof) && home.building(BuildingKind.STOREHOUSE) != null && p.deliveredDay != day,
+				adult && home.building(BuildingKind.WELL) != null && p.wateredDay != day
+						&& Duties.roll(p.profileId.getMostSignificantBits() ^ 0x5bd1e995L, day) < 0.15));
 		p.dutyName = kept != null ? kept.name : null;
 		return perform(world, v, p, data, home, duty, keptAt);
 	}
@@ -101,22 +104,103 @@ public final class DutyLife {
 		Building stall = home.building(BuildingKind.MARKET_STALL);
 		String wares = Duties.wares(p.profession);
 		BlockPos pos = v.getBlockPos();
+		if (duty != Duties.Duty.SCHOOL) {
+			unseat(v);
+		}
 		BlockPos target = switch (duty) {
-			case SCHOOL -> inside(school);
-			case KEEP -> inside(keptAt);
+			case SCHOOL -> seat(world, school, p);
+			case KEEP -> keptAt != null && keptAt.kind == BuildingKind.SCHOOL ? front(world, keptAt) : inside(keptAt);
 			case OFFICE -> inside(hall);
 			case TAVERN -> inside(tavern);
 			case WATCH -> watch(world, home, p, world.getTimeOfDay());
 			case MARKET -> stall == null || wares == null ? null : at(stall.door());
 			case BUILD -> RoadLife.next(world, home);
 			case FESTIVAL -> gathering(world, home, p);
+			case DELIVER -> door(home.building(BuildingKind.STOREHOUSE));
+			case WATER -> door(home.building(BuildingKind.WELL));
 			case NONE -> null;
 		};
+		Building storehouse = home.building(BuildingKind.STOREHOUSE);
+		long t = Math.floorMod(world.getTimeOfDay(), 24000L);
+		boolean cook = duty == Duties.Duty.KEEP && keptAt != null && keptAt.kind == BuildingKind.TAVERN;
+		if (cook && storehouse != null && p.fetchedDay != day && t < Duties.DELIVER_START && home.economy != null) {
+			// the morning's errand: to the stores for what the kitchen needs
+			java.util.Map<String, Integer> list = akru.villagers.village.economy.Kitchen.shopping(home.economy.stock,
+					akru.villagers.village.WorkLife.pantry(world, keptAt));
+			if (list.isEmpty()) {
+				p.fetchedDay = day;
+			} else {
+				target = door(storehouse);
+				if (target != null && target.isWithinDistance(v.getPos(), 3)) {
+					p.basket.clear();
+					p.basket.putAll(akru.villagers.village.WorkLife.fetch(world, home, list));
+					p.fetchedDay = day;
+					target = inside(keptAt);
+					world.playSound(null, pos, SoundEvents.BLOCK_BARREL_OPEN, SoundCategory.BLOCKS, 0.6f, 1f);
+				}
+				String first = p.basket.isEmpty() ? list.keySet().iterator().next() : p.basket.keySet().iterator().next();
+				hold(v, p, Registries.ITEM.get(new Identifier(first)));
+			}
+		}
+		if (cook && target != null && target.isWithinDistance(v.getPos(), 4)) {
+			// in the kitchen: put away what was fetched, keep the bowls and fuel to hand, and cook
+			if (!p.basket.isEmpty()) {
+				akru.villagers.village.WorkLife.put(akru.villagers.village.WorkLife.containers(world, keptAt), new java.util.LinkedHashMap<>(p.basket));
+				p.basket.clear();
+				akru.villagers.village.WorkLife.toHand(world, keptAt);
+				drop(v, p);
+			}
+			if (world.random.nextInt(4) == 0) {
+				java.util.Map<String, Integer> made = akru.villagers.village.WorkLife.cook(world, keptAt, 1);
+				if (!made.isEmpty()) {
+					String dish = made.keySet().iterator().next();
+					hold(v, p, Registries.ITEM.get(new Identifier(dish)));
+				}
+			}
+		}
+		if (duty == Duties.Duty.TAVERN && target != null && target.isWithinDistance(v.getPos(), 4) && p.servedDay != day) {
+			p.servedDay = day;
+			String dish = akru.villagers.village.WorkLife.serve(world, tavern, new java.util.Random(world.getTime() ^ p.profileId.hashCode()));
+			if (dish != null) {
+				hold(v, p, Registries.ITEM.get(new Identifier(dish)));
+				p.ateFood(dish);
+				p.needs.add(akru.villagers.villager.needs.Need.HUNGER, 15);
+				p.needs.add(akru.villagers.villager.needs.Need.COMFORT, 6);
+				p.needs.add(akru.villagers.villager.needs.Need.BELONGING, 4);
+				boolean drink = dish.contains("bottle") || dish.contains("bucket");
+				world.playSound(null, pos, drink ? SoundEvents.ENTITY_GENERIC_DRINK : SoundEvents.ENTITY_GENERIC_EAT, SoundCategory.NEUTRAL, 0.7f, 1f);
+				ChatterLife.say(world, v, "Mm, " + Speech.withArticle(VillagerHooks.itemName(dish)).replace("a mushroom stew", "mushroom stew")
+						.replace("a beetroot soup", "beetroot soup") + "!");
+			} else {
+				ChatterLife.say(world, v, "Nothing to eat? Some tavern this is.");
+			}
+		}
 		if (duty == Duties.Duty.FESTIVAL && target != null && target.isWithinDistance(pos, 3)) {
 			celebrate(world, v, home, target);
 		}
 		// what they carry
-		if (duty == Duties.Duty.BUILD) {
+		if (duty == Duties.Duty.DELIVER && target != null) {
+			java.util.Map<String, Integer> load = load(v, p);
+			if (target.isWithinDistance(v.getPos(), 3)) {
+				akru.villagers.village.WorkLife.deliver(world, home, take(v, p, load));
+				p.deliveredDay = day;
+				drop(v, p);
+				target = null;
+			} else if (!load.isEmpty()) {
+				hold(v, p, Registries.ITEM.get(new Identifier(load.keySet().iterator().next())));
+			}
+		} else if (duty == Duties.Duty.WATER && target != null) {
+			if (target.isWithinDistance(v.getPos(), 3)) {
+				p.wateredDay = day;
+				hold(v, p, Items.WATER_BUCKET);
+				world.playSound(null, pos, SoundEvents.ITEM_BUCKET_FILL, SoundCategory.NEUTRAL, 0.8f, 1f);
+				world.spawnParticles(ParticleTypes.SPLASH, target.getX() + 0.5, target.getY() + 0.8, target.getZ() + 0.5, 12, 0.3, 0.1, 0.3, 0.1);
+				p.needs.add(akru.villagers.villager.needs.Need.COMFORT, 3);
+				target = null;
+			} else {
+				hold(v, p, Items.BUCKET);
+			}
+		} else if (duty == Duties.Duty.BUILD) {
 			hold(v, p, Items.IRON_SHOVEL);
 			if (target != null && target.isWithinDistance(v.getPos(), RoadLife.REACH + 1)) {
 				RoadLife.work(world, v, home, data);
@@ -140,8 +224,19 @@ public final class DutyLife {
 				hold(v, p, item);
 			}
 		} else if (p.carrying != null && !(p.carrying.equals("minecraft:emerald") && p.soldDay == day && duty == Duties.Duty.NONE
-				&& world.getTimeOfDay() % 24000 < Duties.MARKET_END)) {
-			drop(v, p);
+				&& world.getTimeOfDay() % 24000 < Duties.MARKET_END) && !(p.carrying.equals("minecraft:water_bucket") && t < Duties.WATER_END + 1500)
+				&& !cook && !(duty == Duties.Duty.TAVERN && p.servedDay == day)) {
+			drop(v, p); // (water is carried home, the cook keeps the spoon, and supper is eaten where it's served)
+		}
+		if (duty == Duties.Duty.SCHOOL && target != null && school != null && world.getBlockState(target).getBlock() instanceof net.minecraft.block.StairsBlock) {
+			if (v.getVehicle() != null) {
+				return null; // in their seat
+			}
+			if (target.isWithinDistance(v.getPos(), 1.8)) {
+				sit(world, v, target);
+				return null;
+			}
+			return target;
 		}
 		if (target != null && target.isWithinDistance(pos, 2)) {
 			return null; // there already
@@ -149,10 +244,152 @@ public final class DutyLife {
 		return target;
 	}
 
+	/** Marks the seats children sit on at school, so any left behind are cleared. */
+	public static final String SEAT = "villagers.seat";
+	static boolean seating;
+
+	/** The desk a child sits at in school (each their own, as far as the seats go), or the middle of the room. */
+	@Nullable
+	static BlockPos seat(ServerWorld world, @Nullable Building school, VillagerProfile p) {
+		if (school == null) {
+			return null;
+		}
+		java.util.List<BlockPos> seats = new java.util.ArrayList<>();
+		int y = school.y + 1;
+		for (int x = school.x; x < school.x + school.width; x++) {
+			for (int z = school.z; z < school.z + school.depth; z++) {
+				BlockPos q = new BlockPos(x, y, z);
+				var st = world.getBlockState(q);
+				if (st.getBlock() instanceof net.minecraft.block.StairsBlock
+						&& st.get(net.minecraft.block.StairsBlock.HALF) == net.minecraft.block.enums.BlockHalf.BOTTOM
+						&& world.getBlockState(q.up()).isAir()) {
+					seats.add(q);
+				}
+			}
+		}
+		if (seats.isEmpty()) {
+			return inside(school);
+		}
+		return seats.get(Math.floorMod(p.profileId.hashCode(), seats.size()));
+	}
+
+	/** The front of the class: before the lectern, facing the desks. */
+	@Nullable
+	static BlockPos front(ServerWorld world, Building school) {
+		BlockPos lectern = akru.villagers.village.WorkLife.find(world, school, net.minecraft.block.Blocks.LECTERN);
+		if (lectern == null) {
+			return inside(school);
+		}
+		return lectern.offset(world.getBlockState(lectern).get(net.minecraft.block.LecternBlock.FACING));
+	}
+
+	/** Sits a child down at their desk. */
+	static void sit(ServerWorld world, VillagerEntity v, BlockPos seat) {
+		net.minecraft.entity.decoration.ArmorStandEntity stand = net.minecraft.entity.EntityType.ARMOR_STAND.create(world);
+		if (stand == null) {
+			return;
+		}
+		net.minecraft.nbt.NbtCompound n = new net.minecraft.nbt.NbtCompound();
+		n.putBoolean("Invisible", true);
+		n.putBoolean("Marker", true);
+		n.putBoolean("NoGravity", true);
+		n.putBoolean("Invulnerable", true);
+		stand.readCustomDataFromNbt(n);
+		stand.setInvisible(true);
+		stand.setNoGravity(true);
+		stand.addCommandTag(SEAT);
+		stand.refreshPositionAndAngles(seat.getX() + 0.5, seat.getY() + 0.05, seat.getZ() + 0.5, v.getYaw(), 0);
+		seating = true; // so it isn't taken for an empty seat left behind as it loads
+		try {
+			world.spawnEntity(stand);
+		} finally {
+			seating = false;
+		}
+		v.getBrain().forget(net.minecraft.entity.ai.brain.MemoryModuleType.WALK_TARGET);
+		v.startRiding(stand, true);
+	}
+
+	/** Gets up from a school seat, if they're in one. */
+	public static void unseat(VillagerEntity v) {
+		net.minecraft.entity.Entity seat = v.getVehicle();
+		if (seat != null && seat.getCommandTags().contains(SEAT)) {
+			v.stopRiding();
+			seat.discard();
+		}
+	}
+
+	/** The farmer's, fisher's, butcher's and shepherd's trades make food or goods for the stores. */
+	static boolean producer(String profession) {
+		String p = profession.contains(":") ? profession.substring(profession.indexOf(':') + 1) : profession;
+		return p.equals("farmer") || p.equals("fisherman") || p.equals("butcher") || p.equals("shepherd");
+	}
+
+	/** Crops kept back for sowing: a farmer never takes the last of their seed potatoes to the stores. */
+	static final java.util.Map<String, Integer> SEED = java.util.Map.of("minecraft:potato", 12, "minecraft:carrot", 12, "minecraft:wheat_seeds", 16,
+			"minecraft:beetroot_seeds", 16);
+
+	/**
+	 * What they'd take to the stores: a farmer's harvest from their own pockets (less what they keep
+	 * for sowing), or for the others a token of the day's work (the economy counts the rest).
+	 */
+	static java.util.Map<String, Integer> load(VillagerEntity v, VillagerProfile p) {
+		java.util.Map<String, Integer> out = new java.util.LinkedHashMap<>();
+		String prof = p.profession.contains(":") ? p.profession.substring(p.profession.indexOf(':') + 1) : p.profession;
+		switch (prof) {
+			case "farmer" -> {
+				var inv = v.getInventory();
+				for (int i = 0; i < inv.size(); i++) {
+					ItemStack s = inv.getStack(i);
+					if (s.isEmpty()) {
+						continue;
+					}
+					String id = Registries.ITEM.getId(s.getItem()).toString();
+					if (id.equals("minecraft:wheat") || id.equals("minecraft:beetroot") || SEED.containsKey(id)) {
+						out.merge(id, s.getCount(), Integer::sum);
+					}
+				}
+				SEED.forEach((k, keep) -> out.computeIfPresent(k, (key, n) -> n - keep > 0 ? n - keep : null));
+				if (out.isEmpty()) {
+					out.put("minecraft:wheat", 6); // what the fields gave that the farmer didn't carry in their pockets
+				}
+			}
+			case "fisherman" -> out.put("minecraft:cod", 4);
+			case "butcher" -> out.put("minecraft:beef", 3);
+			case "shepherd" -> out.put("minecraft:white_wool", 4);
+			default -> {
+			}
+		}
+		return out;
+	}
+
+	/** Takes what they deliver out of their own pockets, where it came from there; returns the load. */
+	static java.util.Map<String, Integer> take(VillagerEntity v, VillagerProfile p, java.util.Map<String, Integer> load) {
+		var inv = v.getInventory();
+		java.util.Map<String, Integer> left = new java.util.LinkedHashMap<>(load);
+		for (int i = 0; i < inv.size(); i++) {
+			ItemStack s = inv.getStack(i);
+			String id = Registries.ITEM.getId(s.getItem()).toString();
+			Integer want = left.get(id);
+			if (!s.isEmpty() && want != null && want > 0) {
+				int n = Math.min(want, s.getCount());
+				s.decrement(n);
+				left.put(id, want - n);
+			}
+		}
+		inv.markDirty();
+		return load;
+	}
+
+	@Nullable
+	private static BlockPos door(@Nullable Building b) {
+		return b == null ? null : at(b.door());
+	}
+
 	/** Off duty: put back whatever we gave them to carry. */
 	@Nullable
 	public static BlockPos off(VillagerEntity v, VillagerProfile p) {
 		p.duty = Duties.Duty.NONE;
+		unseat(v);
 		if (p.carrying != null) {
 			drop(v, p);
 		}

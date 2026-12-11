@@ -146,6 +146,22 @@ public final class VillageLife {
 				if (world == null) {
 					continue;
 				}
+				if (v.economy != null) {
+					// the stores set out afresh in the storehouse; what's gone missing (or been left) since is noticed
+					java.util.Map<akru.villagers.village.economy.Good, Integer> changed = WorkLife.setOutStores(world, v);
+					changed.forEach((g, d) -> {
+						if (d <= -16) {
+							v.addChronicle(SocietyLife.date(now) + "  " + Math.abs(d) + " of the village's " + g.displayName().toLowerCase()
+									+ " went missing from the storehouse.");
+						} else if (d >= 16) {
+							v.addChronicle(SocietyLife.date(now) + "  Someone left " + d + " " + g.displayName().toLowerCase() + " in the storehouse for the village.");
+						}
+					});
+				}
+				Building tavernHere = v.building(BuildingKind.TAVERN);
+				if (tavernHere != null) {
+					WorkLife.toHand(world, tavernHere);
+				}
 				Random random = new Random(v.id * 1_000_003L + dayIndex(now));
 				if (config.migration && !members.isEmpty()) {
 					migrate(world, data, v, members, now, random);
@@ -687,6 +703,12 @@ public final class VillageLife {
 			if (routes > 0) {
 				v.addChronicle(today + "  With the dock, " + routes + (routes == 1 ? " voyage" : " voyages") + " to other villages got easier.");
 			}
+		}
+		if (kind == BuildingKind.STOREHOUSE && v.economy != null) {
+			WorkLife.setOutStores(world, v); // the stores moved in
+		}
+		if (kind == BuildingKind.TAVERN) {
+			WorkLife.toHand(world, b);
 		}
 		if (VillagersConfig.get().roads) {
 			RoadLife.plan(world, data, v); // a lane to the new door, straight away

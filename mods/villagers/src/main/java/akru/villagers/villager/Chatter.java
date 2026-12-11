@@ -422,6 +422,8 @@ public final class Chatter {
 					: any(r, "I could do with a drink.", "A break, finally.", "Who's buying the first round?");
 			case FESTIVAL -> s.festival() == null ? "To the square!" : any(r, "To the square for " + s.festival() + "!", "Happy " + s.festival() + "!",
 					"Come on, it's " + s.festival() + "!");
+			case DELIVER -> any(r, "Another load for the stores.", "That's today's lot. Off to the storehouse.");
+			case WATER -> any(r, "Off to the well.", "Water first, then breakfast.");
 			case NONE -> {
 				long t = Math.floorMod(timeOfDay, 24000L);
 				yield t >= 12000 ? any(r, "Time for bed.", "*yawns* Bed for me.", "Good night, all.") : null;

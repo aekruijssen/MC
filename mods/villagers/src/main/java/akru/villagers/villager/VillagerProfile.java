@@ -127,6 +127,13 @@ public final class VillagerProfile {
 	public transient String carrying;
 	/** The day they last sold at market. */
 	public transient long soldDay = -1;
+	/** The day they last took their produce to the stores, fetched for the tavern, were served at it, and fetched water. */
+	public transient long deliveredDay = -1;
+	public transient long fetchedDay = -1;
+	public transient long servedDay = -1;
+	public transient long wateredDay = -1;
+	/** What they're carrying back from the stores for the tavern, by item id. */
+	public transient java.util.Map<String, Integer> basket = new java.util.LinkedHashMap<>();
 	public transient List<DecisionMaker.Option> lastOptions = List.of();
 	@Nullable
 	public transient UUID mentor;

@@ -71,6 +71,8 @@ public final class Village {
 	public List<akru.villagers.village.disaster.Disaster> disasters = new ArrayList<>();
 	/** Roads being laid, and those already planned. */
 	public akru.villagers.village.build.Roads roads = new akru.villagers.village.build.Roads();
+	/** What was last set out in the storehouse to show the stores, by good, so what's been taken or added since can be told. */
+	public java.util.Map<akru.villagers.village.economy.Good, Integer> storesShown;
 	/** What it remembers of each player, and what it asks of them. */
 	public akru.villagers.player.VillagePlayers players = new akru.villagers.player.VillagePlayers();
 
@@ -174,6 +176,9 @@ public final class Village {
 		if (!justice.empty()) {
 			akru.villagers.core.LongStrings.put(t, "justice", GSON.toJson(justice));
 		}
+		if (storesShown != null) {
+			t.putString("storesShown", GSON.toJson(storesShown));
+		}
 		if (!roads.planned.isEmpty()) {
 			akru.villagers.core.LongStrings.put(t, "roads", GSON.toJson(roads));
 		}
@@ -258,6 +263,12 @@ public final class Village {
 					}
 					v.justice = jb;
 				}
+			}
+			if (t.contains("storesShown")) {
+				java.util.Map<akru.villagers.village.economy.Good, Integer> m = GSON.fromJson(t.getString("storesShown"),
+						new com.google.gson.reflect.TypeToken<java.util.HashMap<akru.villagers.village.economy.Good, Integer>>() {
+						}.getType());
+				v.storesShown = m;
 			}
 			if (t.contains("roads")) {
 				akru.villagers.village.build.Roads r = GSON.fromJson(akru.villagers.core.LongStrings.get(t, "roads"), akru.villagers.village.build.Roads.class);
