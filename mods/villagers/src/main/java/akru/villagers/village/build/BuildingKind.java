@@ -33,10 +33,20 @@ public enum BuildingKind {
 	/** A run with a coop. */
 	POULTRY_FARM("Poultry farm", 9, 7),
 	/** A fenced pond stocked with fish. */
-	FISH_FARM("Fish pond", 9, 9);
+	FISH_FARM("Fish pond", 9, 9),
+	/**
+	 * A port: a wharf along the shore, a long pier, and a big cargo ship moored alongside it that the
+	 * boat traders load and unload. Like a dock, its last two rows stand on land, the rest over water.
+	 */
+	PORT("Port", 13, 19);
 
-	/** Rows of a dock that stand on land, at the end nearest the village. */
+	/** Rows of a dock (or port) that stand on land, at the end nearest the village. */
 	public static final int DOCK_LAND_ROWS = 2;
+
+	/** True for the kinds that stand out over the water on piles (docks and ports). */
+	public boolean waterside() {
+		return this == DOCK || this == PORT;
+	}
 
 	private final String displayName;
 	private final int width;

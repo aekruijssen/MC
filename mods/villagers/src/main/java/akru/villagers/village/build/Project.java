@@ -107,6 +107,13 @@ public final class Project {
 				p.emeralds = 3;
 				p.workNeeded = 10;
 			}
+			case PORT -> {
+				p.needs.put(Good.WOOD, 140.0);
+				p.needs.put(Good.STONE, 30.0);
+				p.needs.put(Good.WOOL, 16.0);
+				p.emeralds = 12;
+				p.workNeeded = 60;
+			}
 			case FISH_FARM -> {
 				p.needs.put(Good.WOOD, 14.0);
 				p.needs.put(Good.STONE, 8.0);
@@ -215,6 +222,13 @@ public final class Project {
 	@Nullable
 	public static Map.Entry<BuildingKind, String> choose(int population, int freeBeds, double foodDays, int daysSinceRaid, float defence,
 			boolean hasWatchtower, float trade, int stalls, float building, boolean shore, int seaRoutes, boolean hasDock) {
+		return choose(population, freeBeds, foodDays, daysSinceRaid, defence, hasWatchtower, trade, stalls, building, shore, seaRoutes, hasDock, false);
+	}
+
+	/** As above, for a village that may already have outgrown its dock ({@code hasPort}: it has a port too). */
+	@Nullable
+	public static Map.Entry<BuildingKind, String> choose(int population, int freeBeds, double foodDays, int daysSinceRaid, float defence,
+			boolean hasWatchtower, float trade, int stalls, float building, boolean shore, int seaRoutes, boolean hasDock, boolean hasPort) {
 		if (daysSinceRaid < 90 && !hasWatchtower) {
 			return Map.entry(BuildingKind.WATCHTOWER, "to watch for monsters after the attack");
 		}
@@ -232,6 +246,9 @@ public final class Project {
 				return Map.entry(BuildingKind.DOCK, "so the fishermen could land more fish");
 			}
 		}
+		if (Ports.wanted(population, hasDock, hasPort, seaRoutes, trade) && foodDays >= 10 && building >= 30) {
+			return Map.entry(BuildingKind.PORT, "so the big ships could come in to trade");
+		}
 		if (trade >= 60 && population >= 8 && stalls < Math.min(3, population / 8)) {
 			return Map.entry(BuildingKind.MARKET_STALL, "for the village's trade");
 		}
@@ -239,5 +256,6 @@ public final class Project {
 	}
 
 	/** The kinds of civic building the village builds as projects (not the starter ones). */
-	public static final List<BuildingKind> PROJECTS = List.of(BuildingKind.HOUSE, BuildingKind.WATCHTOWER, BuildingKind.MARKET_STALL, BuildingKind.DOCK);
+	public static final List<BuildingKind> PROJECTS = List.of(BuildingKind.HOUSE, BuildingKind.WATCHTOWER, BuildingKind.MARKET_STALL, BuildingKind.DOCK,
+			BuildingKind.PORT);
 }

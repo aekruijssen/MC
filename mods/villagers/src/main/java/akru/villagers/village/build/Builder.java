@@ -248,7 +248,7 @@ public final class Builder {
 	public static Building build(ServerWorld world, Layout.Context ctx, BuildingKind kind, String style, List<String> signText,
 			@Nullable Heraldry arms, String date, int minDistance, int maxDistance, @Nullable String name) {
 		SiteFinder.Ground ground = ground(world);
-		boolean dock = kind == BuildingKind.DOCK;
+		boolean dock = kind.waterside();
 		SiteFinder.Site site = dock
 				? SiteFinder.findShore(ground, ctx.cx, ctx.cz, kind, minDistance,
 						maxDistance == SiteFinder.MAX_DISTANCE ? SiteFinder.MAX_SHORE_DISTANCE : maxDistance)
@@ -593,6 +593,9 @@ public final class Builder {
 			case BERRY_BUSH -> Blocks.SWEET_BERRY_BUSH.getDefaultState().with(net.minecraft.block.SweetBerryBushBlock.AGE, 2);
 			case BEEHIVE -> Blocks.BEEHIVE.getDefaultState().with(net.minecraft.block.BeehiveBlock.FACING, dir);
 			case HAY -> Blocks.HAY_BLOCK.getDefaultState();
+			case HULL -> Blocks.DARK_OAK_PLANKS.getDefaultState();
+			case MAST -> Blocks.STRIPPED_SPRUCE_LOG.getDefaultState();
+			case SAIL -> Blocks.WHITE_WOOL.getDefaultState();
 			case GATE -> gate(pal).getDefaultState().with(net.minecraft.block.FenceGateBlock.FACING, dir);
 			case PATH -> Blocks.DIRT_PATH.getDefaultState();
 		};

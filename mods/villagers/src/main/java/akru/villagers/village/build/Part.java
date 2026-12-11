@@ -21,7 +21,9 @@ public enum Part {
 	// workstations: the vanilla job sites, so the right villagers come to work here
 	CRAFTING, SMITHING, ANVIL, GRINDSTONE, BREWING, CAULDRON, COMPOSTER, CARTOGRAPHY, FLETCHING, LOOM, SMOKER, BLAST_FURNACE, STONECUTTER,
 	/** Farms: tilled soil, the crop on it, sugar cane, berry bushes, hives, hay, a gate, a path. */
-	FARMLAND, CROP, CANE, BERRY_BUSH, BEEHIVE, HAY, GATE, PATH;
+	FARMLAND, CROP, CANE, BERRY_BUSH, BEEHIVE, HAY, GATE, PATH,
+	/** A ship's timbers, its masts and its sails. */
+	HULL, MAST, SAIL;
 
 	/** True for blocks that are a vanilla villager's job site. */
 	public boolean jobSite() {

@@ -169,6 +169,9 @@ public final class VillageLife {
 						}
 						FarmLife.stock(world, farm);
 					}
+					if (farm.kind == BuildingKind.PORT) {
+						akru.villagers.world.PortLife.moor(world, farm); // boats taken in the night are replaced
+					}
 				}
 				Random random = new Random(v.id * 1_000_003L + dayIndex(now));
 				if (config.migration && !members.isEmpty()) {
@@ -555,7 +558,7 @@ public final class VillageLife {
 			boolean dock = v.building(BuildingKind.DOCK) != null || open(s, Establishment.Kind.DOCK);
 			var choice = akru.villagers.village.build.Project.choose(members.size(), beds, v.economy.foodDays(), daysSinceRaid(s, now),
 					g.policy(Governance.Policy.DEFENCE), tower, g.policy(Governance.Policy.TRADE), stalls, g.policy(Governance.Policy.BUILDING),
-					shore(data, v), seaRoutes(data, v), dock);
+					shore(data, v), seaRoutes(data, v), dock, v.building(BuildingKind.PORT) != null);
 			if (choice == null && members.size() >= 4 && v.building(BuildingKind.PLAZA) == null && v.economy.foodDays() >= 5) {
 				choice = java.util.Map.entry(BuildingKind.PLAZA, "to give the village a heart");
 			}
@@ -602,7 +605,7 @@ public final class VillageLife {
 		if (!p.ready()) {
 			return;
 		}
-		Building b = p.kind == BuildingKind.DOCK ? build(world, data, v, p.kind, now)
+		Building b = p.kind.waterside() ? build(world, data, v, p.kind, now)
 				: build(world, data, v, p.kind, now, akru.villagers.village.build.SiteFinder.MIN_DISTANCE, akru.villagers.village.build.SiteFinder.MAX_DISTANCE
 						+ 8 * p.failedSites, p.establishment, p.crop);
 		if (b != null) {
@@ -727,6 +730,7 @@ public final class VillageLife {
 			case WATCHTOWER -> "A watchtower was raised to watch for monsters.";
 			case MARKET_STALL -> "A market stall went up.";
 			case DOCK -> "A dock was built out over the water, for the boats and the catch.";
+			case PORT -> "A port was built: a wharf, a long pier, and a great cargo ship moored alongside it for the trade by sea.";
 			case PLAZA -> "The villagers paved a square in the middle of " + v.name + ".";
 			case GARDEN -> "A flower garden was planted among the houses.";
 			case CROP_FARM -> "A new field was fenced and sown with " + akru.villagers.village.build.Farms.cropName(b.crop) + ".";
@@ -755,7 +759,10 @@ public final class VillageLife {
 				b.establishment = est.key;
 			}
 		}
-		if (kind == BuildingKind.DOCK) {
+		if (kind == BuildingKind.PORT) {
+			akru.villagers.world.PortLife.moor(world, b); // boats tied up along the pier
+		}
+		if (kind.waterside()) {
 			int routes = akru.villagers.world.WorldSim.harbour(data.world, v.id);
 			if (routes > 0) {
 				v.addChronicle(today + "  With the dock, " + routes + (routes == 1 ? " voyage" : " voyages") + " to other villages got easier.");
@@ -783,7 +790,7 @@ public final class VillageLife {
 	 */
 	@Nullable
 	static String quarter(Village v, Building b, int reachBefore) {
-		if (v.buildings.size() < 4 || b.kind == BuildingKind.DOCK || b.kind == BuildingKind.WATCHTOWER) {
+		if (v.buildings.size() < 4 || b.kind.waterside() || b.kind == BuildingKind.WATCHTOWER) {
 			return null;
 		}
 		int[] c = b.centre();

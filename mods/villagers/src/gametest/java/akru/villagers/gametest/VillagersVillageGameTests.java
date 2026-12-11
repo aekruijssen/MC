@@ -290,6 +290,80 @@ public class VillagersVillageGameTests implements FabricGameTest {
 		ctx.complete();
 	}
 
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_port", tickLimit = 100)
+	public void aPortHasAShipMooredWithBoatsAndCargoInItsHold(TestContext ctx) {
+		// the bay reaches well past the plot, so it's all put back as it was afterwards, for the tests that come here next
+		java.util.Map<BlockPos, net.minecraft.block.BlockState> was = new java.util.HashMap<>();
+		for (BlockPos p : BlockPos.iterate(-3, -5, -1, 16, 15, 28)) {
+			was.put(p.toImmutable(), ctx.getWorld().getBlockState(ctx.getAbsolutePos(p)));
+		}
+		try {
+			port(ctx);
+		} finally {
+			var world = ctx.getWorld();
+			was.forEach((p, st) -> {
+				BlockPos a = ctx.getAbsolutePos(p);
+				world.removeBlockEntity(a); // (so the chests don't spill)
+				world.setBlockState(a, st, net.minecraft.block.Block.NOTIFY_LISTENERS | net.minecraft.block.Block.FORCE_STATE);
+			});
+			net.minecraft.util.math.Box area = new net.minecraft.util.math.Box(ctx.getAbsolutePos(new BlockPos(-4, -6, -2)), ctx.getAbsolutePos(new BlockPos(17, 16, 29)));
+			world.getEntitiesByClass(net.minecraft.entity.Entity.class, area, e -> e instanceof net.minecraft.entity.vehicle.BoatEntity
+					|| e instanceof net.minecraft.entity.ItemEntity).forEach(net.minecraft.entity.Entity::discard);
+		}
+		ctx.complete();
+	}
+
+	private static void port(TestContext ctx) {
+		// a bank (top at y 2) for z >= 19, and a two-deep bay north of it (on this side of the plot, where the land is ticking)
+		for (int x = -3; x <= 16; x++) {
+			for (int z = -1; z <= 28; z++) {
+				if (x == -3 || x == 16 || z == -1 || z == 28) {
+					ctx.setBlockState(new BlockPos(x, 0, z), Blocks.DIRT); // a rim, so the bay doesn't run out over the other plots
+					ctx.setBlockState(new BlockPos(x, 1, z), Blocks.DIRT);
+					continue;
+				}
+				boolean land = z >= 19;
+				ctx.setBlockState(new BlockPos(x, -1, z), Blocks.DIRT);
+				ctx.setBlockState(new BlockPos(x, 0, z), land ? Blocks.DIRT : Blocks.WATER);
+				ctx.setBlockState(new BlockPos(x, 1, z), land ? Blocks.DIRT : Blocks.WATER);
+				ctx.setBlockState(new BlockPos(x, 2, z), land ? Blocks.GRASS_BLOCK : Blocks.AIR);
+				for (int y = 3; y < 16; y++) {
+					ctx.setBlockState(new BlockPos(x, y, z), Blocks.AIR);
+				}
+			}
+		}
+		var world = ctx.getWorld();
+		WorldData data = WorldData.get(world.getServer());
+		List<VillagerProfile> people = new ArrayList<>();
+		Village v = village(ctx, 1, people, "minecraft:fisherman");
+		SocietyLife.found(data, v);
+		v.center = ctx.getAbsolutePos(new BlockPos(7, 3, 25));
+		Building b = VillageLife.build(world, data, v, BuildingKind.PORT, data.calendar.now(), 0, 20);
+		check(b != null, "there was a stretch of shore for a port");
+		check("south".equals(b.facing), "its wharf faces the village: " + b.facing);
+		int[] s = akru.villagers.village.build.Blueprint.PORT_SHIP;
+		BlockPos hullSide = akru.villagers.world.PortLife.plan(b, s[0], -1, (s[2] + s[3]) / 2);
+		check(world.getBlockState(hullSide).isOf(Blocks.DARK_OAK_PLANKS), "the ship's hull down by the water: " + world.getBlockState(hullSide));
+		BlockPos mast = akru.villagers.world.PortLife.plan(b, 2, 6, 4);
+		check(world.getBlockState(mast).isOf(Blocks.STRIPPED_SPRUCE_LOG), "a mast: " + world.getBlockState(mast));
+		check(world.getBlockState(mast.south()).isOf(Blocks.WHITE_WOOL), "a sail on it: " + world.getBlockState(mast.south()));
+		check(akru.villagers.world.PortLife.hold(world, b).size() == akru.villagers.village.build.Blueprint.PORT_HOLD.length, "chests in the hold");
+		check(akru.villagers.world.PortLife.moored(world, b) == akru.villagers.village.build.Blueprint.PORT_BERTHS.length,
+				"boats tied up along the pier: " + akru.villagers.world.PortLife.moored(world, b));
+		check(akru.villagers.world.PortLife.moor(world, b) == 0, "no more boats while those are there");
+		check(v.chronicle.stream().anyMatch(l -> l.contains("port")), "the chronicle notes it");
+		// a boat in from a fishing village unloads its catch into the hold, and one setting out takes it
+		Village from = village(ctx, 1, new ArrayList<>());
+		from.economy = new akru.villagers.village.economy.Economy();
+		from.economy.stock.put(akru.villagers.village.economy.Good.FISH, 300.0);
+		var in = akru.villagers.world.PortLife.unload(world, b, from);
+		check(in.getOrDefault("minecraft:cod", 0) > 0, "cod into the hold: " + in);
+		check(akru.villagers.world.PortLife.cargo(world, b).getOrDefault("minecraft:cod", 0) == in.get("minecraft:cod"), "and it's there");
+		var out = akru.villagers.world.PortLife.load(world, b);
+		check(out.getOrDefault("minecraft:cod", 0) > 0, "a boat setting out loads it: " + out);
+		check(akru.villagers.world.PortLife.cargo(world, b).getOrDefault("minecraft:cod", 0) < in.get("minecraft:cod"), "and the hold is lighter");
+	}
+
 	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_edit")
 	public void opsCanEditAVillagesData(TestContext ctx) throws Exception {
 		var server = ctx.getWorld().getServer();

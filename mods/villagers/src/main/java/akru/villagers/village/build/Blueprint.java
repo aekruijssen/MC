@@ -61,6 +61,7 @@ public final class Blueprint {
 			case COW_FARM, SHEEP_FARM -> b.pen(kind.width(), kind.depth(), true);
 			case POULTRY_FARM -> b.pen(kind.width(), kind.depth(), false);
 			case FISH_FARM -> b.pond();
+			case PORT -> b.port();
 		}
 		for (Block x : b.blocks) {
 			b.height = Math.max(b.height, x.y() + 1);
@@ -120,6 +121,116 @@ public final class Blueprint {
 		put(w - 1, 2, 0, Part.LIGHT);
 		put(0, 1, d - 1, Part.BARREL, "north");
 		put(w - 1, 1, d - 1, Part.BARREL, "north");
+	}
+
+	/** Where on a port's plan its ship lies (x from, x to, z from, z to), and the berths for boats beside the pier. */
+	public static final int[] PORT_SHIP = {0, 4, 1, 11};
+	public static final int[][] PORT_BERTHS = {{9, 2}, {9, 10}};
+	/** Where the traders' boats come alongside, between the moored ones. */
+	public static final int[] PORT_LANDING = {9, 6};
+	/** The ship's hold: its chests, on the plan. */
+	public static final int[][] PORT_HOLD = {{1, 6}, {1, 7}};
+
+	/**
+	 * A port: a broad plank wharf along the shore with the harbour's chests and barrels, a long pier
+	 * out from its middle, and a two-masted cargo ship moored alongside the pier, with a gap in its
+	 * rail to step aboard and its cargo in chests on deck. The far side of the pier is left open for
+	 * boats to tie up.
+	 */
+	private void port() {
+		int w = BuildingKind.PORT.width();
+		int d = BuildingKind.PORT.depth();
+		int wharf = d - BuildingKind.DOCK_LAND_ROWS - SiteFinder.WHARF_ROWS;
+		// the wharf
+		for (int z = wharf; z < d; z++) {
+			for (int x = 0; x < w; x++) {
+				put(x, 0, z, Part.FLOOR);
+			}
+		}
+		for (int x = 0; x < w; x += 3) {
+			put(x, 0, wharf, Part.PILE);
+			put(x, 0, wharf + 2, Part.PILE);
+		}
+		for (int x = 0; x < w; x++) {
+			if (x < 5 || x > 7) {
+				put(x, 1, wharf, Part.FENCE);
+			}
+		}
+		put(0, 2, wharf, Part.LIGHT);
+		put(w - 1, 2, wharf, Part.LIGHT);
+		put(0, 1, d - 2, Part.CHEST, "east");
+		put(w - 1, 1, d - 2, Part.CHEST, "west");
+		put(0, 1, d - 1, Part.BARREL, "north");
+		put(1, 1, d - 1, Part.BARREL, "north");
+		put(w - 1, 1, d - 1, Part.BARREL, "north");
+		put(w - 2, 1, d - 1, Part.HAY);
+		// the pier
+		for (int z = 0; z < wharf; z++) {
+			for (int x = 5; x <= 7; x++) {
+				put(x, 0, z, Part.FLOOR);
+			}
+			if (z % 3 == 0 || z == wharf - 1) {
+				put(5, 0, z, Part.PILE);
+				put(7, 0, z, Part.PILE);
+			}
+			boolean berth = Math.abs(z - PORT_LANDING[1]) <= 1;
+			for (int[] b : PORT_BERTHS) {
+				berth |= Math.abs(z - b[1]) <= 1;
+			}
+			if (!berth) {
+				put(7, 1, z, Part.FENCE);
+			}
+		}
+		put(5, 1, 0, Part.FENCE);
+		put(5, 2, 0, Part.LIGHT);
+		put(7, 2, 0, Part.LIGHT);
+		// the ship, moored along the pier
+		int[] s = PORT_SHIP;
+		for (int z = s[2] + 1; z < s[3]; z++) {
+			for (int x = s[0]; x <= s[1]; x++) {
+				boolean side = x == s[0] || x == s[1];
+				put(x, -3, z, Part.HULL);
+				for (int y = -2; y <= 1; y++) {
+					if (side) {
+						if (!(y == 1 && x == s[1] && z == PORT_HOLD[0][1])) {
+							put(x, y, z, Part.HULL); // (a gap in the rail on the pier side, to step aboard)
+						}
+					} else if (y < 0) {
+						put(x, y, z, Part.HULL);
+					} else if (y == 0) {
+						put(x, y, z, Part.FLOOR);
+					}
+				}
+			}
+		}
+		for (int x = s[0] + 1; x < s[1]; x++) {
+			for (int y = -2; y <= 1; y++) {
+				put(x, y, s[2], Part.HULL); // the bow
+			}
+		}
+		for (int x = s[0]; x <= s[1]; x++) {
+			for (int y = -2; y <= 2; y++) {
+				put(x, y, s[3], Part.HULL); // the stern, standing higher
+			}
+		}
+		put(2, 1, 0, Part.FENCE); // the bowsprit
+		put(2, 3, s[3], Part.LIGHT);
+		int[][] masts = {{4, 9}, {8, 8}};
+		for (int[] m : masts) {
+			for (int y = 1; y <= m[1]; y++) {
+				put(2, y, m[0], Part.MAST);
+			}
+			for (int x = s[0]; x <= s[1]; x++) {
+				for (int y = 4; y < m[1] - 1; y++) {
+					put(x, y, m[0] + 1, Part.SAIL);
+				}
+			}
+		}
+		for (int[] h : PORT_HOLD) {
+			put(h[0], 1, h[1], Part.CHEST, "east");
+		}
+		put(3, 1, 3, Part.BARREL, "north");
+		put(3, 1, s[3] - 1, Part.BARREL, "north");
 	}
 
 	/** Four log posts with a ladder up the middle to a railed lookout under a little roof. */

@@ -81,7 +81,7 @@ public final class Layout {
 			case WORKSHOP -> Zone.CRAFT;
 			case STOREHOUSE -> Zone.FARM;
 			case WATCHTOWER -> Zone.EDGE;
-			case DOCK -> Zone.SHORE;
+			case DOCK, PORT -> Zone.SHORE;
 			case CROP_FARM, ORCHARD, BEE_FARM, COW_FARM, SHEEP_FARM, POULTRY_FARM, FISH_FARM -> Zone.FARM;
 		};
 	}
@@ -171,7 +171,7 @@ public final class Layout {
 			case HOUSE -> Math.max(18, radius - 4);
 			case WORKSHOP, STOREHOUSE -> Math.max(24, radius - 2);
 			case WATCHTOWER -> Math.max(26, radius + 4);
-			case DOCK -> 32;
+			case DOCK, PORT -> 32;
 			case BEE_FARM, ORCHARD -> Math.max(24, radius);
 			case CROP_FARM, COW_FARM, SHEEP_FARM, POULTRY_FARM, FISH_FARM -> Math.max(28, radius + 4);
 		};

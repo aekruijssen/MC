@@ -375,3 +375,12 @@ In-game (`VillagersVillageGameTests`, +2, 86 total):
 - a wheat field is tilled, sown, watered and fenced with a gate; the farmer goes to the ripe wheat, harvests it into their pockets with a hoe in hand, and sows it again;
 - a cow farm is stocked with its herd (and not overstocked), and the butcher milks the cows.
 
+### Phase 4, part 12: ports
+
+Unit:
+- `PortTest`: the port has a wharf the full width, a pier out to the end, a ship beside the pier with masts, sails, a hull down in the water and chests in its hold, and the berths are open water with no rail in the way; a port fits a shore that wiggles, faces the village, and isn't put on dry land or at a cliff; a village builds one only with a dock, enough people, sea routes and a taste for trade, and only one; boats bring the two goods their village has most of (no weapons), the hold has a limit, boats setting out take the most plentiful; the plan turns with the port.
+- `BuildingPlansTest`: (adjusted) the port's ship sits below the deck.
+
+In-game (`VillagersVillageGameTests`, +1, 87 total):
+- a port goes up on a bay facing the village, with the ship's hull down by the water, a mast with a sail, chests in the hold and both boats tied up (and no more while they're there); a boat in from a fishing village unloads cod into the hold, and one setting out takes it away. (The test rims its bay and puts the ground back afterwards, so it doesn't flood the next plots.)
+

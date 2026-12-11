@@ -58,6 +58,8 @@ public final class TrafficLife {
 		int ticks;
 		int stuck;
 		boolean landed;
+		/** The village the boat comes from or sails for, or -1. */
+		int other = -1;
 		double lastX;
 		double lastZ;
 
@@ -200,7 +202,16 @@ public final class TrafficLife {
 		if (harbour == null || sea == null) {
 			return null;
 		}
-		return launch(world, outbound ? harbour : sea, outbound ? sea : harbour, Traffic.name(Traffic.Kind.BOAT, outbound, other.name), outbound, home);
+		WanderingTraderEntity t = launch(world, outbound ? harbour : sea, outbound ? sea : harbour, Traffic.name(Traffic.Kind.BOAT, outbound, other.name),
+				outbound, home);
+		if (t != null) {
+			sails.get(sails.size() - 1).other = other.id;
+			Building port = home.building(BuildingKind.PORT);
+			if (outbound && port != null) {
+				PortLife.load(world, port); // the boat takes its cargo from the ship's hold
+			}
+		}
+		return t;
 	}
 
 	/** Puts a boat with a trader aboard on the water at {@code from}, sailing for {@code to}. */
@@ -229,6 +240,16 @@ public final class TrafficLife {
 	/** Where boats tie up: the far end of the dock, or open water near the village toward the other one. */
 	@Nullable
 	static BlockPos harbour(ServerWorld world, Village home, Village other) {
+		Building port = home.building(BuildingKind.PORT);
+		if (port != null) {
+			// alongside the port's pier, across from the cargo ship
+			BlockPos at = PortLife.plan(port, akru.villagers.village.build.Blueprint.PORT_LANDING[0], 0,
+					akru.villagers.village.build.Blueprint.PORT_LANDING[1]);
+			BlockPos w = water(world, at.getX(), at.getZ());
+			if (w != null) {
+				return w;
+			}
+		}
 		Building dock = home.building(BuildingKind.DOCK);
 		if (dock != null) {
 			// the water just past the dock's far end (its front faces the village)
@@ -384,6 +405,11 @@ public final class TrafficLife {
 			Village v = data.village(s.village);
 			if (v != null) {
 				w.setWanderTarget(v.center);
+				Building port = v.building(BuildingKind.PORT);
+				if (port != null && PortLife.plan(port, akru.villagers.village.build.Blueprint.PORT_LANDING[0], 0,
+						akru.villagers.village.build.Blueprint.PORT_LANDING[1]).getSquaredDistance(boat.getX(), port.y, boat.getZ()) < 64) {
+					PortLife.unload(world, port, data.village(s.other)); // the cargo goes into the ship's hold
+				}
 			}
 			w.setDespawnDelay(20 * 240);
 		}
