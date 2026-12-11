@@ -200,6 +200,8 @@ A hungry villager with nothing in their pockets eats from the stores (up to thre
 | `/villagers edit here\|<id> relation <other> [opinion <-100..100>\|trust <0..100>\|status <status>]` | (op) Show how two villages stand, or set opinion, trust or status (`peace`, `tension`, `embargo`, `skirmishes`; use `debug war`/`debug peace` for wars). |
 | `/villagers edit here\|<id> relation <other> treaty add\|remove <treaty>` | (op) Agree or break off `trade`, `alliance`, `non_aggression` or `marriage`. Also `truce end`, and `know` to tell both villages the way between them. |
 | `/villagers edit here\|<id> rename <name>` | (op) Rename the village (noted in its chronicle). |
+| `/villagers edit villager <profile id> show\|need\|skill\|personality\|name ...` | (op) Show a villager's needs, skills and personality, or set a need or skill (0–100), a personality trait (-100 to 100, e.g. cautious to bold) or their name. Profile ids are easiest picked in the debug screen. |
+| `/villagers debug ui` | (op) Open the debug screen: every command above as a button, with dropdowns for which village or villager and how, and boxes for amounts. Its output shows in the screen. You can also bind a key to it (Controls → Villagers → Debug screen; unbound by default). |
 | **Right-click** a notice board | Read it. The town hall's lectern opens the village screen. |
 | `/villagers debug scan` | (op) Update all loaded villagers now. |
 | `/villagers debug advance <days>` | (op) Move the calendar forward. Disabled while Serene Seasons controls the date. |

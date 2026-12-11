@@ -38,6 +38,7 @@ public final class VillagersNetworking {
 			String target = buf.readString(256);
 			server.execute(() -> openView(player, kind, target));
 		});
+		DebugPanel.init();
 	}
 
 	/** Resolve a view request and send it (or a chat message if it can't be shown). */
