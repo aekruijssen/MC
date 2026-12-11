@@ -38,6 +38,9 @@ public final class EconomyViews {
 		if (e != null) {
 			vm.kv("Stores", days(e.foodDays()) + " of food, " + Math.round(e.treasury) + " emeralds in the treasury");
 		}
+		if (v.project != null) {
+			vm.kv("Building", project(v));
+		}
 		if (!v.buildings.isEmpty()) {
 			List<String> names = new ArrayList<>();
 			for (Building b : v.buildings) {
@@ -184,6 +187,9 @@ public final class EconomyViews {
 			if (next != null) {
 				vm.kv(best == 0 ? "Today" : "Coming up", next.name + (best == 0 ? "" : " in " + best + " day" + (best == 1 ? "" : "s")) + " (" + next.when + ")");
 			}
+			if (v.project != null) {
+				vm.kv("Building", project(v));
+			}
 			if (!s.issues.isEmpty()) {
 				vm.header("The village is talking about");
 				for (Issue i : s.issues) {
@@ -250,6 +256,12 @@ public final class EconomyViews {
 
 		economyTab(vm, v);
 		return vm;
+	}
+
+	static String project(Village v) {
+		var p = v.project;
+		String state = !p.supplied() ? "gathering materials" : "at work";
+		return "a " + p.kind.displayName().toLowerCase() + " " + p.why + " (since " + p.started + "; " + Math.round(p.progress() * 100) + "%, " + state + ")";
 	}
 
 	static String days(double d) {

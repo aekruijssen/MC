@@ -62,7 +62,7 @@ or distributed; you need your own copy of the game.
 To see a lived-in world without waiting for decades of play, generate or load a history.
 
 - **Generate.** `/villagers state generate <years>` gives every recorded village a past of 1–200 years. It works back from today's villagers: parents, grandparents and further ancestors (mostly dead now), siblings, cousins, partners, people who moved away, raids, and how the population changed. It also gives each village a **society** that grew up over those years (see below). The living get memories, relationships, knowledge, skills, ranks and specialisations that fit that past, and their family names follow their parents. `village <id>` limits it to one village. Villages that already have a past, or a generated or loaded society, are skipped unless you add `replace`. A society that was only recorded in play (see below) doesn't count, so a new world can still be given a history. Generated people who were already there are replaced, never doubled up. Generating is reproducible: the same world seed gives the same history.
-- **Export.** `/villagers state export <name> [village <id>]` saves everything (villages, their societies, chronicles, people living and dead, families, relationships, memories, knowledge, faiths) to `config/villagers/states/<name>.json`.
+- **Export.** `/villagers state export <name> [village <id>]` saves everything (villages, their societies, stores and arms, chronicles, people living and dead, families, relationships, memories, knowledge, faiths) to `config/villagers/states/<name>.json`.
 - **Load.** `/villagers state load <name> [spawn]` applies a saved or hand-written state. Villages bind by id, or else to the nearest village. Living people bind to existing villagers of a similar age; with `spawn`, missing ones are spawned. The dead and moved away are recorded as history. The bundled example `millbrook` (three generations of the Miller, Reed and Cooper families) works in any world with a village.
 - **List.** `/villagers state list` shows saved states and bundled examples.
 
@@ -141,6 +141,10 @@ A hungry villager with nothing in their pockets eats from the stores (up to thre
 
 **Civic buildings.** Generated villages get a **notice board**, then a **storehouse** (it counts as the village granary) and a **town hall** (with the village banner inside), built a few days apart in the village's style (plains, desert, savanna, taiga, snowy, jungle, swamp) on free, flat land near the centre. They're only built on natural ground with nothing standing on it, never over houses, paths, farms or trees. Settlements players build themselves never get buildings unless an op uses `/villagers village build`.
 
+**Building projects.** Once a generated village has its starter buildings, it decides for itself what else to build: a **house** when every bed is taken (if there's food and the leaders favour building), a **watchtower** after monsters attack or when defence is a priority, and **market stalls** in a village open to trade (awnings in the village's colours). Materials (wood, stone, wool) and emeralds come out of the stores, never more than half of what's there at once; then the work takes days, faster with more hands and a higher Building policy. A new house means a free bed, which can bring a newcomer. If there's no free land it tries again a few times, then gives up and returns the materials. The overview and notice board show what's being built and how far along it is.
+
+**Leaders set policy.** At the start of each season the leader looks over the village and nudges its policies, at most ten points at a time: keep more in store and buy food when the larder is low, more for defence after attacks (more still under a bold leader), more building when the village is full, feasts when it's restless, and a warmer or cooler welcome for outsiders depending on room. The chronicle says what changed and why.
+
 **The notice board.** Right-click it to read the village's notices: who leads, the next election and holiday, what the village is arguing about and the latest news; the market (what the village pays well for and what's going cheap); its laws; and its ledger. The lectern in the town hall opens the village's records.
 
 **Factions** now also recruit through friendship: someone who leans their way and has a good friend inside may be won over.
@@ -156,7 +160,7 @@ A hungry villager with nothing in their pockets eats from the stores (up to thre
 | `/villagers list` | List recorded villages. |
 | `/villagers date` | Today's date and season. |
 | `/villagers state generate\|export\|load\|list` | (op) Pre-seed history; see above. |
-| `/villagers village build notice_board\|storehouse\|town_hall` | (op) Build one now in the village you're in (any village, including your own settlements). |
+| `/villagers village build <kind> [again]` | (op) Build one now in the village you're in (any village, including your own settlements): `notice_board`, `storehouse`, `town_hall`, `house`, `watchtower` or `market_stall`. A village gets only one of each civic building unless you add `again`; houses and stalls can always repeat. |
 | `/villagers village banner` | (op) Get a banner with the arms of the village you're in. |
 | `/villagers village survey` | (op) Survey the land around the village you're in again. |
 | **Right-click** a notice board | Read it. The town hall's lectern opens the village screen. |

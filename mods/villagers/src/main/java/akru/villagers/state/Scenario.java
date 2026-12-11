@@ -51,6 +51,10 @@ public final class Scenario {
 		 * Replaces the village's society on load if present.
 		 */
 		public akru.villagers.village.society.Society society;
+		/** The village stores and treasury (replaces the village's on load if present). Land and buildings belong to the world and aren't carried. */
+		public akru.villagers.village.economy.Economy economy;
+		/** The village's arms (replaces them on load if present). */
+		public akru.villagers.village.Heraldry heraldry;
 		public List<Person> people = new ArrayList<>();
 	}
 

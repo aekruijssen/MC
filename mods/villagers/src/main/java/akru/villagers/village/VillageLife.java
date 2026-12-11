@@ -148,9 +148,14 @@ public final class VillageLife {
 				if (config.migration && !members.isEmpty()) {
 					migrate(world, data, v, members, now, random);
 				}
+				if (now.day() == 1 && v.society != null) {
+					reviewPolicies(world, data, v, members, now);
+				}
 				boolean generated = v.origin == VillageOrigin.VANILLA || v.origin == VillageOrigin.MODDED;
 				if (config.placeCivicBuildings && generated && !members.isEmpty()) {
-					buildNext(world, data, v, now);
+					if (!buildNext(world, data, v, now)) {
+						projects(world, data, v, members, now);
+					}
 				}
 			} catch (RuntimeException e) {
 				Villagers.LOGGER.error("Village {} had trouble with its day", v.id, e);
@@ -428,17 +433,113 @@ public final class VillageLife {
 
 	static final BuildingKind[] ORDER = {BuildingKind.NOTICE_BOARD, BuildingKind.STOREHOUSE, BuildingKind.TOWN_HALL};
 
-	static void buildNext(ServerWorld world, WorldData data, Village v, CalendarInstant now) {
+	/** @return true while starter buildings are still to come (so projects wait) */
+	static boolean buildNext(ServerWorld world, WorldData data, Village v, CalendarInstant now) {
 		long day = dayIndex(now);
-		if (day - v.lastBuildAttempt < BUILD_RETRY_DAYS) {
-			return;
-		}
 		for (BuildingKind kind : ORDER) {
 			if (v.building(kind) == null) {
-				v.lastBuildAttempt = day;
-				build(world, data, v, kind, now);
+				if (day - v.lastBuildAttempt >= BUILD_RETRY_DAYS) {
+					v.lastBuildAttempt = day;
+					build(world, data, v, kind, now);
+				}
+				return true;
+			}
+		}
+		return false;
+	}
+
+	// ------------------------------------------------------------------ projects and policies
+
+	static int freeBeds(ServerWorld world, Village v) {
+		if (!world.getChunkManager().isChunkLoaded(v.center.getX() >> 4, v.center.getZ() >> 4)) {
+			return -1;
+		}
+		return (int) world.getPointOfInterestStorage().count(t -> t.matchesKey(PointOfInterestTypes.HOME), v.center,
+				VillagersConfig.get().villageRadius, PointOfInterestStorage.OccupationStatus.HAS_SPACE);
+	}
+
+	static int daysSinceRaid(@Nullable Society s, CalendarInstant now) {
+		if (s == null || s.lastAttack == null) {
+			return 100_000;
+		}
+		try {
+			CalendarInstant then = CalendarInstant.of(akru.villagers.core.calendar.CalendarDate.parse(s.lastAttack), VillagersConfig.get().startingYear, now.seasonLength());
+			return (int) Math.max(0, dayIndex(now) - dayIndex(then));
+		} catch (RuntimeException e) {
+			return 100_000;
+		}
+	}
+
+	/** At the start of each season the leader looks over the village and nudges its policies. */
+	public static List<PolicyReview.Change> reviewPolicies(ServerWorld world, WorldData data, Village v, List<VillagerProfile> members, CalendarInstant now) {
+		Society s = v.society;
+		Governance g = s.governance;
+		VillagerProfile leader = SocietyLife.profile(data, g.leader);
+		if (leader == null || !leader.hasMind() || members.isEmpty()) {
+			return List.of();
+		}
+		var stats = VillageReport.stats(world.getServer(), v, data, now, members);
+		int beds = freeBeds(world, v);
+		PolicyReview.Situation sit = new PolicyReview.Situation(v.economy == null ? 20 : v.economy.foodDays(),
+				v.economy == null ? 2 : v.economy.treasury / members.size(), daysSinceRaid(s, now), beds < 0 ? 1 : beds,
+				stat(stats, "Happiness"), g.legitimacy, leader.personality.get(akru.villagers.villager.personality.Axis.BOLDNESS),
+				leader.personality.get(akru.villagers.villager.personality.Axis.WARMTH));
+		List<PolicyReview.Change> changes = PolicyReview.review(g, sit);
+		if (!changes.isEmpty()) {
+			List<String> parts = new ArrayList<>();
+			changes.forEach(c -> parts.add(PolicyReview.describe(c)));
+			v.addChronicle(SocietyLife.date(now) + "  " + g.title() + " " + leader.displayName() + " " + String.join(", ", parts) + ".");
+		}
+		return changes;
+	}
+
+	/** Decide on, supply, work on and finish construction projects. */
+	static void projects(ServerWorld world, WorldData data, Village v, List<VillagerProfile> members, CalendarInstant now) {
+		if (v.economy == null) {
+			return;
+		}
+		Society s = v.society;
+		Governance g = s == null ? new Governance() : s.governance;
+		String today = SocietyLife.date(now);
+		long day = dayIndex(now);
+		if (v.project == null) {
+			if (day % 7 != v.id % 7) {
 				return;
 			}
+			int beds = freeBeds(world, v);
+			if (beds < 0) {
+				return;
+			}
+			int stalls = (int) v.buildings.stream().filter(b -> b.kind == BuildingKind.MARKET_STALL).count();
+			boolean tower = v.building(BuildingKind.WATCHTOWER) != null || open(s, Establishment.Kind.WATCHTOWER);
+			var choice = akru.villagers.village.build.Project.choose(members.size(), beds, v.economy.foodDays(), daysSinceRaid(s, now),
+					g.policy(Governance.Policy.DEFENCE), tower, g.policy(Governance.Policy.TRADE), stalls, g.policy(Governance.Policy.BUILDING));
+			if (choice != null) {
+				v.project = akru.villagers.village.build.Project.of(choice.getKey(), choice.getValue(), today);
+				v.addChronicle(today + "  The village set out to build a " + choice.getKey().displayName().toLowerCase() + ", " + choice.getValue() + ".");
+			}
+			return;
+		}
+		akru.villagers.village.build.Project p = v.project;
+		int builders = 0;
+		for (VillagerProfile m : members) {
+			LifeStage st = m.lifeStage(now).stage();
+			builders += st.ordinal() >= LifeStage.YOUNG_ADULT.ordinal() && st != LifeStage.ELDER ? 1 : 0;
+		}
+		p.day(v.economy, builders, g.policy(Governance.Policy.BUILDING));
+		if (!p.ready()) {
+			return;
+		}
+		Building b = build(world, data, v, p.kind, now);
+		if (b != null) {
+			v.project = null;
+			return;
+		}
+		p.failedSites++;
+		if (p.failedSites >= akru.villagers.village.build.Project.MAX_FAILED_SITES) {
+			p.refund(v.economy);
+			v.project = null;
+			v.addChronicle(today + "  The " + p.kind.displayName().toLowerCase() + " was given up: there was no free land for it.");
 		}
 	}
 
@@ -470,18 +571,36 @@ public final class VillageLife {
 			case NOTICE_BOARD -> "A notice board went up near the centre of " + v.name + ".";
 			case STOREHOUSE -> "The villagers built a storehouse for the village stores.";
 			case TOWN_HALL -> "A town hall was built" + (s != null ? " for the " + s.governance.title().toLowerCase() : "") + ".";
+			case HOUSE -> "A new house was finished, with a bed for a newcomer.";
+			case WATCHTOWER -> "A watchtower was raised to watch for monsters.";
+			case MARKET_STALL -> "A market stall went up.";
 		};
 		v.addChronicle(today + "  " + line);
 		if (s != null) {
 			SocietyLife.event(s, today, HistoricalEvent.Kind.CONSTRUCTION, line, null);
-			Establishment.Kind ek = kind == BuildingKind.STOREHOUSE ? Establishment.Kind.GRANARY : kind == BuildingKind.TOWN_HALL ? Establishment.Kind.TOWN_HALL : null;
+			Establishment.Kind ek = switch (kind) {
+				case STOREHOUSE -> Establishment.Kind.GRANARY;
+				case TOWN_HALL -> Establishment.Kind.TOWN_HALL;
+				case WATCHTOWER -> Establishment.Kind.WATCHTOWER;
+				case MARKET_STALL -> Establishment.Kind.MARKET;
+				default -> null;
+			};
 			if (ek != null && s.establishments.stream().noneMatch(x -> x.open() && x.kind == ek)) {
 				Establishment est = new Establishment();
 				est.key = kind.id() + "-" + v.id;
-				est.name = kind == BuildingKind.STOREHOUSE ? "The Storehouse" : v.name + " Town Hall";
+				est.name = switch (kind) {
+					case STOREHOUSE -> "The Storehouse";
+					case WATCHTOWER -> "The Watchtower";
+					case MARKET_STALL -> v.name + " Market";
+					default -> v.name + " Town Hall";
+				};
 				est.kind = ek;
-				est.description = kind == BuildingKind.STOREHOUSE ? "Keeps the village stores dry and safe; food spoils more slowly here."
-						: "Where the village's leaders meet and its records are kept.";
+				est.description = switch (kind) {
+					case STOREHOUSE -> "Keeps the village stores dry and safe; food spoils more slowly here.";
+					case WATCHTOWER -> "A lookout over the village, raised to see monsters coming.";
+					case MARKET_STALL -> "Where goods change hands on market days; it opens the village to trade.";
+					default -> "Where the village's leaders meet and its records are kept.";
+				};
 				est.founded = today;
 				est.founder = s.governance.leader;
 				s.establishments.add(est);

@@ -59,10 +59,7 @@ public final class VillagersCommand {
 											String.valueOf(IntegerArgumentType.getInteger(ctx, "id")));
 									return 1;
 								}))
-						.then(CommandManager.literal("build").requires(src -> src.hasPermissionLevel(2))
-								.then(CommandManager.literal("notice_board").executes(ctx -> build(ctx, akru.villagers.village.build.BuildingKind.NOTICE_BOARD)))
-								.then(CommandManager.literal("storehouse").executes(ctx -> build(ctx, akru.villagers.village.build.BuildingKind.STOREHOUSE)))
-								.then(CommandManager.literal("town_hall").executes(ctx -> build(ctx, akru.villagers.village.build.BuildingKind.TOWN_HALL))))
+						.then(buildCommand())
 						.then(CommandManager.literal("banner").requires(src -> src.hasPermissionLevel(2)).executes(VillagersCommand::banner))
 						.then(CommandManager.literal("survey").requires(src -> src.hasPermissionLevel(2)).executes(VillagersCommand::survey)))
 				.then(CommandManager.literal("list").executes(VillagersCommand::list))
@@ -117,9 +114,32 @@ public final class VillagersCommand {
 		return v;
 	}
 
-	private static int build(CommandContext<ServerCommandSource> ctx, akru.villagers.village.build.BuildingKind kind) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+	/** /villagers village build <kind> [again]: one per kind for civic buildings unless "again"; houses and stalls can repeat. */
+	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<ServerCommandSource> buildCommand() {
+		var root = CommandManager.literal("build").requires(src -> src.hasPermissionLevel(2));
+		for (akru.villagers.village.build.BuildingKind kind : akru.villagers.village.build.BuildingKind.values()) {
+			root.then(CommandManager.literal(kind.id())
+					.executes(ctx -> build(ctx, kind, false))
+					.then(CommandManager.literal("again").executes(ctx -> build(ctx, kind, true))));
+		}
+		return root;
+	}
+
+	/** Kinds a village normally has only one of. */
+	static boolean unique(akru.villagers.village.build.BuildingKind kind) {
+		return kind != akru.villagers.village.build.BuildingKind.HOUSE && kind != akru.villagers.village.build.BuildingKind.MARKET_STALL;
+	}
+
+	private static int build(CommandContext<ServerCommandSource> ctx, akru.villagers.village.build.BuildingKind kind, boolean again)
+			throws com.mojang.brigadier.exceptions.CommandSyntaxException {
 		Village v = here(ctx);
 		if (v == null) {
+			return 0;
+		}
+		var existing = v.building(kind);
+		if (existing != null && unique(kind) && !again) {
+			ctx.getSource().sendError(Text.literal(v.name + " already has a " + kind.displayName().toLowerCase() + " at " + existing.x + " " + existing.y + " "
+					+ existing.z + ". Add 'again' to build another."));
 			return 0;
 		}
 		WorldData data = WorldData.get(ctx.getSource().getServer());

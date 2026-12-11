@@ -80,6 +80,13 @@ public final class ScenarioApplier {
 			usedVillages.add(v.id);
 			counts[0]++;
 			villageFields(v, sv, data);
+			if (sv.economy != null) {
+				v.economy = akru.villagers.village.economy.Economy.fromJson(akru.villagers.village.economy.Economy.GSON.toJson(sv.economy));
+				v.economy.lastDay = akru.villagers.village.VillageLife.dayIndex(data.calendar.now());
+			}
+			if (sv.heraldry != null && sv.heraldry.layers != null && !sv.heraldry.layers.isEmpty()) {
+				v.heraldry = sv.heraldry;
+			}
 			if (sv.society != null) {
 				societies.put(v, sv);
 			}

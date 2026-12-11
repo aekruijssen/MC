@@ -167,6 +167,10 @@ public class VillagersStateGameTests implements FabricGameTest {
 		List<VillagerProfile> living = new ArrayList<>();
 		Village v = village(ctx, 5, living);
 		StateService.generate(ctx.getWorld(), 15, v.id, false, 7L);
+		v.economy = akru.villagers.village.economy.Economy.starting(5, 0.6);
+		v.economy.treasury = 42;
+		v.heraldry = akru.villagers.village.VillageLife.arms(v, 9L);
+		String arms = v.heraldry.blazon;
 		Scenario saved = ScenarioIO.fromJson(ScenarioIO.toJson(ScenarioExporter.export(data, "t", v.id)));
 
 		String society = v.society.toJson();
@@ -180,6 +184,8 @@ public class VillagersStateGameTests implements FabricGameTest {
 		v.name = "Elsewhere";
 		v.society = null;
 		p.faith = null;
+		v.economy = null;
+		v.heraldry = null;
 
 		ScenarioApplier.apply(ctx.getWorld(), saved, ctx.getAbsolutePos(BlockPos.ORIGIN), false);
 		check(p.givenName.equals(name), "name restored");
@@ -187,6 +193,8 @@ public class VillagersStateGameTests implements FabricGameTest {
 		check(v.name.equals(villageName), "village name restored");
 		check(v.society != null && v.society.toJson().equals(society), "society restored exactly");
 		check(java.util.Objects.equals(p.faith, faith), "faith restored");
+		check(v.economy != null && Math.abs(v.economy.treasury - 42) < 1e-6 && v.economy.food() > 0, "stores restored");
+		check(v.heraldry != null && v.heraldry.blazon.equals(arms), "arms restored");
 		ctx.complete();
 	}
 

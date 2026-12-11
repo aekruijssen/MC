@@ -202,6 +202,70 @@ public class VillagersVillageGameTests implements FabricGameTest {
 		ctx.complete();
 	}
 
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_house")
+	public void aNewHouseHasABed(TestContext ctx) {
+		plot(ctx);
+		WorldData data = WorldData.get(ctx.getWorld().getServer());
+		List<VillagerProfile> people = new ArrayList<>();
+		Village v = village(ctx, 1, people);
+		SocietyLife.found(data, v);
+		Building b = VillageLife.build(ctx.getWorld(), data, v, BuildingKind.HOUSE, data.calendar.now(), 0, 1);
+		check(b != null, "there was room for a house");
+		int beds = 0;
+		for (int x = b.x; x < b.x + b.width; x++) {
+			for (int z = b.z; z < b.z + b.depth; z++) {
+				if (ctx.getWorld().getBlockState(new BlockPos(x, b.y + 1, z)).getBlock() instanceof net.minecraft.block.BedBlock) {
+					beds++;
+				}
+			}
+		}
+		check(beds == 2, "a whole bed (both halves): " + beds);
+		check(v.chronicle.stream().anyMatch(l -> l.contains("new house")), "the chronicle notes it");
+		ctx.complete();
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_tower")
+	public void aWatchtowerStandsWatch(TestContext ctx) {
+		plot(ctx);
+		WorldData data = WorldData.get(ctx.getWorld().getServer());
+		List<VillagerProfile> people = new ArrayList<>();
+		Village v = village(ctx, 1, people);
+		SocietyLife.found(data, v);
+		Building b = VillageLife.build(ctx.getWorld(), data, v, BuildingKind.WATCHTOWER, data.calendar.now(), 0, 1);
+		check(b != null, "there was room for a watchtower");
+		int ladders = 0;
+		for (int y = b.y; y < b.y + b.height; y++) {
+			for (int x = b.x; x < b.x + b.width; x++) {
+				for (int z = b.z; z < b.z + b.depth; z++) {
+					if (ctx.getWorld().getBlockState(new BlockPos(x, y, z)).isOf(Blocks.LADDER)) {
+						ladders++;
+					}
+				}
+			}
+		}
+		check(ladders >= 6, "a ladder up: " + ladders);
+		check(v.society.establishments.stream().anyMatch(e -> e.open() && e.kind == Establishment.Kind.WATCHTOWER), "the village counts it");
+		ctx.complete();
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_policies")
+	public void leadersReviewPoliciesEachSeason(TestContext ctx) {
+		WorldData data = WorldData.get(ctx.getWorld().getServer());
+		List<VillagerProfile> people = new ArrayList<>();
+		Village v = village(ctx, 3, people);
+		SocietyLife.found(data, v);
+		VillageLife.ensure(ctx.getWorld().getServer(), data, v);
+		v.economy.stock.clear();
+		v.economy.demand.put(Good.GRAIN, 3.0);
+		v.economy.treasury = 100;
+		var g = v.society.governance;
+		g.setPolicy(akru.villagers.village.society.Governance.Policy.TAXES, 50);
+		var changes = VillageLife.reviewPolicies(ctx.getWorld(), data, v, people, data.calendar.now());
+		check(g.policy(akru.villagers.village.society.Governance.Policy.TAXES) > 50, "an empty larder: keep more back");
+		check(!changes.isEmpty() && v.chronicle.stream().anyMatch(l -> l.contains("raised stores levy")), "and the chronicle says why");
+		ctx.complete();
+	}
+
 	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_migration")
 	public void newcomersArriveAndTheUnhappyLeave(TestContext ctx) {
 		WorldData data = WorldData.get(ctx.getWorld().getServer());

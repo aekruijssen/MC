@@ -47,6 +47,8 @@ public final class ScenarioExporter {
 			sv.chronicle.addAll(v.chronicle);
 			v.populationHistory.forEach((year, n) -> sv.population.put(String.valueOf(year), n));
 			sv.society = v.society != null ? v.society.copy() : null;
+			sv.economy = v.economy != null ? akru.villagers.village.economy.Economy.fromJson(v.economy.toJson()) : null;
+			sv.heraldry = v.heraldry;
 			for (VillagerProfile p : data.profiles()) {
 				boolean belongs = p.villageId == v.id || (p.villageId < 0 && p.birthVillageId == v.id);
 				if (belongs) {

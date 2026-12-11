@@ -129,8 +129,13 @@ Unit:
 - `HeraldryAndMigrationTest`: arms are reproducible, show what the village values, never hide a layer against the field, and add waves by water; style comes from the village or culture; thriving villages draw newcomers but only with free beds; unhappiness drives people away unless family, friends or office hold them, and never children alone.
 - `BuildingPlansTest`: plans stay in their footprint; houses have a front door and the right furniture; turning a plan keeps it in its turned footprint with the front facing the right way; sites are free, flat and face the centre; none on steep or crowded land.
 - `VillageStatsTest`: prosperity reflects the stores when there are some.
+- `PolicyReviewTest`: lean stores mean keeping more and buying food; attacks raise defence, more under a bold leader; a full village builds and a restless one feasts; policies move at most ten a season and stay in range; steady times change little.
+- `ProjectTest`: villages build what they need (a watchtower after an attack, a house when beds are full but not while hungry or against the leaders' will, stalls for a trading village, nothing when content); projects gather materials (never more than half the stores at once) then work, finishing in a sensible time; no work without materials, and abandoning refunds; more hands and will build faster.
+- `BuildingPlansTest` also: a house bed's halves touch, the watchtower ladder reaches the lookout without gaps, and stalls have a full awning.
 
-In-game (`VillagersVillageGameTests`, +7, 39 total):
+In-game (`VillagersVillageGameTests`, +10, 42 total), and the state round trip now also restores stores and arms:
+- a new house has a whole bed; a watchtower has a ladder up and counts as the village's watchtower;
+- a leader facing an empty larder raises the stores levy, and the chronicle says why;
 - the stores feed a village: new villages get stores and arms, farmers work, a day counts once, villagers get meals and eat from the stores but no more than their share;
 - trades with players fill the stores and treasury, and prices follow supply both ways;
 - a notice board goes up on free land with six waxed notices, is found by its blocks, is noted in the chronicle and shows notices, market, laws and ledger;

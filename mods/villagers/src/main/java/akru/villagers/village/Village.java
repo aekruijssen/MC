@@ -62,6 +62,9 @@ public final class Village {
 	public long lastDeparture = -1000;
 	/** Day index of the last try at finding land for a civic building. */
 	public long lastBuildAttempt = -1000;
+	/** What the village is building now, if anything. */
+	@Nullable
+	public akru.villagers.village.build.Project project;
 
 	static final com.google.gson.Gson GSON = new com.google.gson.GsonBuilder().create();
 
@@ -146,6 +149,9 @@ public final class Village {
 		t.putLong("lastArrival", lastArrival);
 		t.putLong("lastDeparture", lastDeparture);
 		t.putLong("lastBuildAttempt", lastBuildAttempt);
+		if (project != null) {
+			t.putString("project", GSON.toJson(project));
+		}
 		return t;
 	}
 
@@ -200,6 +206,12 @@ public final class Village {
 			}
 			if (t.contains("heraldry")) {
 				v.heraldry = GSON.fromJson(t.getString("heraldry"), Heraldry.class);
+			}
+			if (t.contains("project")) {
+				v.project = GSON.fromJson(t.getString("project"), akru.villagers.village.build.Project.class);
+				if (v.project != null && v.project.kind == null) {
+					v.project = null;
+				}
 			}
 			if (t.contains("buildings")) {
 				akru.villagers.village.build.Building[] bs = GSON.fromJson(t.getString("buildings"), akru.villagers.village.build.Building[].class);
