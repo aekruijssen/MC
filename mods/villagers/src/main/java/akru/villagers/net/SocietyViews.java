@@ -67,6 +67,64 @@ final class SocietyViews {
 		vm.kv("Groups and places", groups + " group" + (groups == 1 ? "" : "s") + ", " + places + " establishment" + (places == 1 ? "" : "s"));
 	}
 
+	/** Derived village stats, with how evenly they're spread. */
+	static void stats(ViewModel vm, net.minecraft.server.MinecraftServer server, Village v, WorldData data, CalendarInstant now, List<VillagerProfile> members) {
+		List<akru.villagers.village.VillageStats.Member> in = new ArrayList<>();
+		java.util.Set<UUID> ids = new java.util.HashSet<>(v.members);
+		for (VillagerProfile p : members) {
+			if (!p.hasMind()) {
+				continue;
+			}
+			float[] needs = new float[akru.villagers.villager.needs.Need.values().length];
+			for (akru.villagers.villager.needs.Need n : akru.villagers.villager.needs.Need.values()) {
+				needs[n.ordinal()] = p.needs.get(n);
+			}
+			akru.villagers.villager.skills.Skill primary = akru.villagers.villager.skills.ProfessionSkills.forProfession(p.profession);
+			var stage = p.lifeStage(now);
+			int liked = (int) p.relationships.all().entrySet().stream().filter(e -> ids.contains(e.getKey()) && e.getValue().affinity > 20).count();
+			in.add(new akru.villagers.village.VillageStats.Member(p.mood.typicalScore(), needs, p.homeQuality, primary == null ? 0 : p.skills.get(primary),
+					primary != null && akru.villagers.villager.GrowthLogic.canWork(stage),
+					stage.stage().ordinal() >= akru.villagers.core.calendar.LifeStage.YOUNG_ADULT.ordinal(),
+					stage.stage() == akru.villagers.core.calendar.LifeStage.ELDER, liked,
+					p.goals.averageProgress(akru.villagers.villager.VillagerSimulation.goalInputs(p, data, primary))));
+		}
+		int violent = 0;
+		if (v.society != null) {
+			for (HistoricalEvent e : v.society.events) {
+				if (e.kind == HistoricalEvent.Kind.RAID) {
+					try {
+						double when = CalendarInstant.of(CalendarDate.parse(e.date), akru.villagers.core.VillagersConfig.get().startingYear, now.seasonLength()).asSeasons();
+						if (now.asSeasons() - when <= 4) {
+							violent += e.deaths;
+						}
+					} catch (RuntimeException ignored) {
+						// unreadable date
+					}
+				}
+			}
+		}
+		CalendarInstant since = v.founded != null ? v.founded : v.recordedOn;
+		double age = since == null ? 0 : (now.asSeasons() - since.asSeasons()) / 4.0;
+		boolean golem = false;
+		var world = server.getWorld(net.minecraft.registry.RegistryKey.of(net.minecraft.registry.RegistryKeys.WORLD, new net.minecraft.util.Identifier(v.dimension)));
+		if (world != null) {
+			golem = !world.getEntitiesByClass(net.minecraft.entity.passive.IronGolemEntity.class, new net.minecraft.util.math.Box(v.center).expand(48), e -> true).isEmpty();
+		}
+		var stats = akru.villagers.village.VillageStats.compute(new akru.villagers.village.VillageStats.Inputs(in, v.society, violent, age, golem));
+		if (stats.isEmpty()) {
+			return;
+		}
+		vm.header("Village stats");
+		for (var st : stats) {
+			vm.kv(st.name(), Views.bar(st.value()) + "   " + st.why());
+			if (st.spread() != null && st.spread().count() > 1) {
+				var sp = st.spread();
+				vm.kv("", "from " + Math.round(sp.min()) + " to " + Math.round(sp.max())
+						+ (sp.low() > 0 ? "; " + sp.low() + " of " + sp.count() + " villagers are struggling" : "; nobody is left behind"));
+			}
+		}
+	}
+
 	static void tabs(ViewModel vm, Village v, WorldData data, CalendarInstant now) {
 		Society s = v.society;
 		governance(vm, s, data);

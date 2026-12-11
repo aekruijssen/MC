@@ -37,6 +37,10 @@ public final class Organization {
 	/** Skill id a guild is for. */
 	@Nullable
 	public String craft;
+	/** Factions: the personality axis that divides them ("curiosity", "warmth") and which side they're on (-1 or 1). */
+	@Nullable
+	public String axis;
+	public float side;
 	/** Faith key an order serves. */
 	@Nullable
 	public String faith;

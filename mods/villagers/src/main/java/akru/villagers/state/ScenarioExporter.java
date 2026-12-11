@@ -58,7 +58,7 @@ public final class ScenarioExporter {
 		return s;
 	}
 
-	static Scenario.Person person(VillagerProfile p) {
+	public static Scenario.Person person(VillagerProfile p) {
 		Scenario.Person out = new Scenario.Person();
 		out.key = p.profileId.toString();
 		out.profile = p.profileId.toString();

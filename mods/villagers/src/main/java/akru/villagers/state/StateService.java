@@ -33,13 +33,13 @@ public final class StateService {
 	public static Report generate(ServerWorld world, double years, @Nullable Integer villageId, boolean replace, long seed) {
 		WorldData data = WorldData.get(world.getServer());
 		List<String> lines = new ArrayList<>();
-		backup(data, lines);
 		List<Village> targets = new ArrayList<>();
 		for (Village v : data.villages()) {
 			if (villageId != null && v.id != villageId) {
 				continue;
 			}
-			if ((!v.past.isEmpty() || v.society != null) && !replace) {
+			boolean recordedOnly = v.society == null || "recorded".equals(v.society.origin);
+			if ((!v.past.isEmpty() || !recordedOnly) && !replace) {
 				lines.add(v.name + " already has a history; add 'replace' to make a new one.");
 				continue;
 			}
@@ -53,6 +53,7 @@ public final class StateService {
 			}
 			return new Report(lines);
 		}
+		backup(data, lines); // only when something will change
 		clearGenerated(data, targets);
 
 		List<HistoryGenerator.VillageInput> inputs = new ArrayList<>();

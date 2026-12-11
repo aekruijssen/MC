@@ -65,6 +65,11 @@ public final class VillagersConfig {
 	public boolean villagerGossip = true;
 	/** Villagers whose loved ones are killed seek justice against the killer. */
 	public boolean seekJustice = true;
+	/**
+	 * Every village gets a society (customs, faith, leaders, groups, holidays) when first recorded,
+	 * and it runs day to day: holidays, elections, groups, laws.
+	 */
+	public boolean villageSocieties = true;
 
 	// --- Events / history ---
 	/** Max entries kept in the world event log (older ones are dropped; village chronicles are kept separately). */

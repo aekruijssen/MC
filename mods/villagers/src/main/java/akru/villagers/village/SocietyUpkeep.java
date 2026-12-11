@@ -35,6 +35,11 @@ public final class SocietyUpkeep {
 	}
 
 	public static void onDeath(WorldData data, VillagerProfile dead, String how) {
+		onDeath(data, dead, how, false);
+	}
+
+	/** {@code byMonster}: killed by a monster, which the village remembers as an attack. */
+	public static void onDeath(WorldData data, VillagerProfile dead, String how, boolean byMonster) {
 		Village v = data.village(dead.villageId);
 		if (v == null || v.society == null) {
 			return;
@@ -44,6 +49,9 @@ public final class SocietyUpkeep {
 		String date = now.toDate(VillagersConfig.get().startingYear).format();
 		String id = dead.profileId.toString();
 		boolean wasLeader = s.governance.leader != null && s.governance.leader.is(id);
+		if (byMonster) {
+			attacked(s, dead, date);
+		}
 
 		List<Establishment> kept = new ArrayList<>();
 		for (Establishment e : s.establishments) {
@@ -105,8 +113,22 @@ public final class SocietyUpkeep {
 		data.markDirty();
 	}
 
+	/** Monsters killed someone: remembered as a raid (one per day), and it shakes faith in the leaders. */
+	static void attacked(Society s, VillagerProfile dead, String date) {
+		s.lastAttack = date;
+		s.governance.legitimacy = Math.max(0f, s.governance.legitimacy - 4f);
+		akru.villagers.village.society.HistoricalEvent last = s.events.isEmpty() ? null : s.events.get(s.events.size() - 1);
+		if (last == null || last.kind != akru.villagers.village.society.HistoricalEvent.Kind.RAID || !date.equals(last.date)) {
+			last = new akru.villagers.village.society.HistoricalEvent(date, akru.villagers.village.society.HistoricalEvent.Kind.RAID, "");
+			s.events.add(last);
+		}
+		last.deaths++;
+		last.people.add(ref(dead));
+		last.title = "Monsters attacked; " + last.deaths + " " + (last.deaths == 1 ? "villager was" : "villagers were") + " killed.";
+	}
+
 	@Nullable
-	static VillagerProfile successor(WorldData data, Society s, List<VillagerProfile> adults, VillagerProfile previous, CalendarInstant now, Random random) {
+	public static VillagerProfile successor(WorldData data, Society s, List<VillagerProfile> adults, VillagerProfile previous, CalendarInstant now, Random random) {
 		if (adults.isEmpty()) {
 			return null;
 		}
@@ -130,7 +152,7 @@ public final class SocietyUpkeep {
 		return data.profile(UUID.fromString(o.leader().id()));
 	}
 
-	static Succession.Candidate candidate(Society s, VillagerProfile p, CalendarInstant now) {
+	public static Succession.Candidate candidate(Society s, VillagerProfile p, CalendarInstant now) {
 		String id = p.profileId.toString();
 		Skill primary = ProfessionSkills.forProfession(p.profession);
 		float skill = primary != null ? p.skills.get(primary) : 0f;
@@ -141,7 +163,7 @@ public final class SocietyUpkeep {
 				clergy, guildLeader);
 	}
 
-	static List<VillagerProfile> adults(WorldData data, Village v, CalendarInstant now) {
+	public static List<VillagerProfile> adults(WorldData data, Village v, CalendarInstant now) {
 		List<VillagerProfile> out = new ArrayList<>();
 		for (UUID id : v.members) {
 			VillagerProfile p = data.profile(id);
@@ -156,7 +178,7 @@ public final class SocietyUpkeep {
 		return now.asSeasons() - p.birth.asSeasons();
 	}
 
-	private static Ref ref(VillagerProfile p) {
+	static Ref ref(VillagerProfile p) {
 		return new Ref(p.profileId.toString(), p.displayName());
 	}
 

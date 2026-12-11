@@ -200,6 +200,35 @@ class SocietyGeneratorTest {
 	}
 
 	@Test
+	void aVillageSeenForTheFirstTimeHasNoInventedPast() throws Exception {
+		Scenario.ScenarioVillage v = new Scenario.ScenarioVillage();
+		v.name = "Newfold";
+		for (int i = 0; i < 6; i++) {
+			Scenario.Person p = new Scenario.Person();
+			p.key = "p" + i;
+			p.given = "P" + i;
+			p.family = "Fam" + (i % 2);
+			p.born = HistoryGenerator.format(TODAY.asSeasons() - 9 - i * 2, HistoryGeneratorTest.options(1, 1));
+			p.profession = "minecraft:farmer";
+			v.people.add(p);
+		}
+		double now = TODAY.asSeasons();
+		Society s = SocietyGenerator.populate(v, new SocietyGenerator.Input("Newfold", template("plains"), now - 0.001, now, 10, 30,
+				Map.of("minecraft:farmer", "farming"), 4L, true));
+		assertEquals("recorded", s.origin);
+		assertTrue(s.events.stream().noneMatch(e -> e.kind == HistoricalEvent.Kind.FOUNDING), "no founding story");
+		assertNotNull(s.governance.leader, "someone leads");
+		assertEquals(1, s.governance.terms.size());
+		for (HistoricalEvent e : s.events) {
+			assertTrue(s(e.date) <= now + 1e-6, "nothing in the future: " + e.line());
+		}
+		for (Festival f : s.festivals) {
+			assertTrue(s(f.since) <= now + 1e-6, "holidays kept from today, not later: " + f.name + " " + f.since);
+		}
+		assertTrue(v.people.stream().allMatch(p -> s.faith(p.faith) != null), "everyone has a faith");
+	}
+
+		@Test
 	void aTinyVillageStillWorks() throws Exception {
 		Scenario.ScenarioVillage v = generate("swamp", 1, 5, 11);
 		assertNotNull(v.society);

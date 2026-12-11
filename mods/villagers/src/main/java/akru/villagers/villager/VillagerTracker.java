@@ -244,12 +244,18 @@ public final class VillagerTracker {
 		if (p == null || !p.isAlive()) {
 			return;
 		}
-		recordDeath(data, p, source.getDeathMessage(villager).getString(), villager.getBlockPos());
+		recordDeath(data, p, source.getDeathMessage(villager).getString(), villager.getBlockPos(),
+				source.getAttacker() instanceof net.minecraft.entity.mob.Monster);
 		VillagerHooks.onKilled(villager, p, source, data);
 	}
 
 	/** Mark a villager dead, remove them from their village, record it, and let their loved ones grieve. */
 	public static void recordDeath(WorldData data, VillagerProfile p, String cause, net.minecraft.util.math.BlockPos pos) {
+		recordDeath(data, p, cause, pos, false);
+	}
+
+	/** {@code byMonster}: killed by a monster (the village remembers it as an attack). */
+	public static void recordDeath(WorldData data, VillagerProfile p, String cause, net.minecraft.util.math.BlockPos pos, boolean byMonster) {
 		p.status = ProfileStatus.DEAD;
 		p.death = data.calendar.now();
 		p.deathCause = cause;
@@ -260,7 +266,7 @@ public final class VillagerTracker {
 		}
 		data.markDirty();
 		HistoryRecorder.post(data, VillagersEventType.VILLAGER_DIED, List.of(p.profileId), p.villageId, cause + ".");
-		akru.villagers.village.SocietyUpkeep.onDeath(data, p, "died");
+		akru.villagers.village.SocietyUpkeep.onDeath(data, p, "died", byMonster);
 		grieve(data, p, p.displayName() + " died");
 		// the village hears the news
 		akru.villagers.villager.knowledge.Fact news = akru.villagers.villager.knowledge.Rumours.rumour("death:" + p.profileId, cause, data.calendar.now());

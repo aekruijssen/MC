@@ -61,12 +61,12 @@ or distributed; you need your own copy of the game.
 
 To see a lived-in world without waiting for decades of play, generate or load a history.
 
-- **Generate.** `/villagers state generate <years>` gives every recorded village a past of 1–200 years. It works back from today's villagers: parents, grandparents and further ancestors (mostly dead now), siblings, cousins, partners, people who moved away, raids, and how the population changed. It also gives each village a **society** that grew up over those years (see below). The living get memories, relationships, knowledge, skills, ranks and specialisations that fit that past, and their family names follow their parents. `village <id>` limits it to one village. Villages that already have a past or a society are skipped unless you add `replace`. Generated people who were already there are replaced, never doubled up. Generating is reproducible: the same world seed gives the same history.
+- **Generate.** `/villagers state generate <years>` gives every recorded village a past of 1–200 years. It works back from today's villagers: parents, grandparents and further ancestors (mostly dead now), siblings, cousins, partners, people who moved away, raids, and how the population changed. It also gives each village a **society** that grew up over those years (see below). The living get memories, relationships, knowledge, skills, ranks and specialisations that fit that past, and their family names follow their parents. `village <id>` limits it to one village. Villages that already have a past, or a generated or loaded society, are skipped unless you add `replace`. A society that was only recorded in play (see below) doesn't count, so a new world can still be given a history. Generated people who were already there are replaced, never doubled up. Generating is reproducible: the same world seed gives the same history.
 - **Export.** `/villagers state export <name> [village <id>]` saves everything (villages, their societies, chronicles, people living and dead, families, relationships, memories, knowledge, faiths) to `config/villagers/states/<name>.json`.
 - **Load.** `/villagers state load <name> [spawn]` applies a saved or hand-written state. Villages bind by id, or else to the nearest village. Living people bind to existing villagers of a similar age; with `spawn`, missing ones are spawned. The dead and moved away are recorded as history. The bundled example `millbrook` (three generations of the Miller, Reed and Cooper families) works in any world with a village.
 - **List.** `/villagers state list` shows saved states and bundled examples.
 
-All of these need op (level 2). `generate` and `load` first save a backup of the current state as `backup-<date>-<time>` in the same folder, so you can always go back. Note that `generate` rewrites the living villagers' personalities, traits, family names and pasts.
+All of these need op (level 2). `generate` and `load` first save a backup of the current state (only when they're about to change something) as `backup-<date>-<time>` in the same folder, so you can always go back. Note that `generate` rewrites the living villagers' personalities, traits, family names and pasts.
 
 A state file is plain JSON. A minimal example:
 
@@ -107,6 +107,15 @@ Add a `"society"` object to a village to give it customs, faiths, government, gr
 - **Establishments.** The well, shrine or temple, burial ground, market, tavern, town hall, school, library, mill, granary, watchtower, healer's house, guild halls and family workshops. Each has a founder and a keeper, and some burn down and are rebuilt. These are records for now; Phase 2 puts buildings in the world.
 - **Holidays.** Seasonal festivals, holy days, the village's founding day, days of remembrance after deadly raids, and fairs. Each has a date, its customs and how it began. The village overview shows the next holiday, and today's if one is on.
 - **Events.** Founding, raids, fires, floods, famines, fevers, hard winters, droughts, good harvests, visitors and discoveries, elections, successions, coups, reforms, new laws, new groups, feuds and schisms. Events have consequences: a famine leads to a granary and a tithe law, a deadly raid to a militia, a watchtower and a day of remembrance.
+
+**Societies in play.** A village that has none (a new world, or one made before this version) gets one recorded from the people living there: today's leader chosen by its culture's rules, a well and shrine, its culture's faith and holidays, but no invented past. Then the society runs day by day:
+- children take their parents' faith; leaders who die or leave are replaced, and elections are held when their date comes round;
+- on a holiday the village celebrates: villagers who aren't busy feel they belong and are fulfilled (more so the pious on their own faith's holy days), remember it, and the chronicle notes it;
+- legitimacy drifts with how happy the village is; once a year a law may be passed, old arguments settle, feuds may end, and a village whose leaders have lost all trust may rise up;
+- guilds form when three villagers share a trade and break up when fewer than two remain; members join and leave as they change trade;
+- a monster killing a villager is recorded as an attack, shakes trust in the leaders, and, if there are bold adults, a village watch forms.
+
+**Village stats.** The village overview shows Prosperity, Happiness, Comfort, Fulfilment, Safety, Cohesion, Culture strength and Renown, each with what drives it. Happiness, Comfort and Fulfilment also show their spread (lowest, highest and how many are struggling), so a good average can't hide a miserable few.
 
 It's all consistent with the people: every leader, founder, member and keeper was alive and grown at the time. Villagers' life histories mention their part, the living know some of the lore, and feuding families think less of each other. When a leader dies in the game, the office passes on by the village's own rules: an heir, an early election, the council's choice. Groups get new leaders, and family or the same trade takes over the places they kept.
 
@@ -154,6 +163,7 @@ On a screen, click blue links to jump to villagers or villages. Use **Back** to 
 | `villagerRequests` | true | Villagers ask players for items; sneak + right-click to talk, give and gift. If off, sneak + right-click trades as in vanilla. |
 | `villagerGossip` | true | Villagers pass on rumours, places and techniques in conversation |
 | `seekJustice` | true | Villagers whose loved ones are killed seek justice |
+| `villageSocieties` | true | Record a society for villages that have none, and run societies day by day (elections, holidays, guilds, militia, legitimacy) |
 
 ## Data packs
 

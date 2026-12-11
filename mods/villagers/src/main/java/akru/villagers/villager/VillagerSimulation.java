@@ -120,6 +120,10 @@ public final class VillagerSimulation {
 				employed, s.atWork, rankBefore.level(), employed ? villager.getVillagerData().getLevel() : 0,
 				s.playerStanding, p.homeQuality, p.dietVariety(), p.goals.averageProgress(goalIn));
 		NeedsUpdate.apply(p.needs, in, p.traits, hours);
+		akru.villagers.village.society.Festival festival = akru.villagers.village.SocietyLife.festivalToday(data, p);
+		if (festival != null) {
+			akru.villagers.village.SocietyLife.celebrate(p, festival, (float) hours);
+		}
 
 		// --- relationships with those nearby, and what working on their goal did ---
 		meetNearby(world, villager, p, data, s, (float) hours, primary, employed);
@@ -183,6 +187,9 @@ public final class VillagerSimulation {
 		List<String> reasons = new ArrayList<>(mood.reasons());
 		if (p.memories.isGrieving()) {
 			reasons.add(0, "Grieving");
+		}
+		if (festival != null) {
+			reasons.add(0, "Celebrating " + festival.name);
 		}
 		p.moodReasons = reasons;
 

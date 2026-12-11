@@ -17,6 +17,15 @@ import java.util.function.Function;
 public final class Society {
 	public static final Gson GSON = new GsonBuilder().registerTypeAdapterFactory(LenientEnums.INSTANCE).disableHtmlEscaping().create();
 
+	/** Where it came from: "recorded" (made when the village was first seen), "generated" or "loaded". */
+	@Nullable
+	public String origin;
+	/** When monsters last killed someone here. */
+	@Nullable
+	public String lastAttack;
+	/** When the government last fell or was reformed in play. */
+	@Nullable
+	public String lastUpheaval;
 	public Customs customs = new Customs();
 	public List<Faith> faiths = new ArrayList<>();
 	public Governance governance = new Governance();

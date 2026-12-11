@@ -109,6 +109,9 @@ public final class ScenarioApplier {
 					return null;
 				}
 			});
+			if (society.origin == null) {
+				society.origin = "loaded";
+			}
 			e.getKey().society = society;
 		}
 

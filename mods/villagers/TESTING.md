@@ -118,6 +118,14 @@ Succession rules:
 
 Holidays: the next date, festivals running into the new year, and short seasons. Hand-written society files are read leniently. A death vacates every role; roles are listed; person keys are remapped. Every bundled culture has a complete society section, and the example states' societies refer only to real people, places and groups.
 
+Live societies (`VillageStatsTest`, `SocietyGeneratorTest`): an average can hide a miserable few (the spread shows them); a militia and an iron golem make a village safer and violent deaths less so; feuds weaken cohesion; stats stay in 0–100; legitimacy follows the village's mood; a society recorded for a village seen for the first time has no invented founding, nothing dated in the future, a leader and a faith for everyone.
+
+In-game (`VillagersSocietyGameTests`, +4, 32 total):
+- a new village gets a recorded society with a leader from among its people and a faith for everyone, and `generate` then replaces it without needing `replace`;
+- elections are held when their date comes round, and the next is scheduled;
+- holidays are celebrated on the day: the chronicle notes it, villagers remember it, and celebrating raises belonging;
+- three villagers in a trade form a guild, which breaks up when they leave the trade; a monster's kill is recorded as a raid and the next day a militia forms without the dead.
+
 In-game (+2, 28 total):
 - generated villages have a society whose people all exist, and that is saved with the world;
 - the village screen shows its tabs;

@@ -44,8 +44,16 @@ public final class SocietyGenerator {
 	static final double ELDER = LifeStage.ELDER.startSeasons();
 
 	/** {@code professionSkills}: profession id -> skill id. */
+	/**
+	 * {@code recordedOnly}: the village is being seen for the first time and has no invented past;
+	 * its society starts today, with no founding story.
+	 */
 	public record Input(String village, SocietyTemplate template, double founded, double now, int startingYear, int seasonLength,
-			Map<String, String> professionSkills, long seed) {
+			Map<String, String> professionSkills, long seed, boolean recordedOnly) {
+		public Input(String village, SocietyTemplate template, double founded, double now, int startingYear, int seasonLength,
+				Map<String, String> professionSkills, long seed) {
+			this(village, template, founded, now, startingYear, seasonLength, professionSkills, seed, false);
+		}
 	}
 
 	/** A person of the village, read from the scenario. */
@@ -176,6 +184,7 @@ public final class SocietyGenerator {
 	public static Society populate(Scenario.ScenarioVillage sv, Input in) {
 		SocietyGenerator g = new SocietyGenerator(sv, in);
 		g.run();
+		g.s.origin = in.recordedOnly() ? "recorded" : "generated";
 		sv.society = g.s;
 		return g.s;
 	}
@@ -354,6 +363,15 @@ public final class SocietyGenerator {
 
 	private void founding(Faith main) {
 		double t = F;
+		if (in.recordedOnly()) {
+			event(t, HistoricalEvent.Kind.OTHER, "The ways of " + in.village() + " were first written down.").text =
+					"Its people follow " + main.name + ".";
+			place(Establishment.Kind.WELL, "The Village Well", "The village's well.", t, null, null, false);
+			place(Establishment.Kind.SHRINE, in.village() + " Shrine", "A small shrine of " + main.name + (main.symbol != null ? ", marked with " + main.symbol : "") + ".",
+					t, null, null, false).faith = main.key;
+			appoint(t, null, true);
+			return;
+		}
 		List<P> founders = adultsAt(t + 0.01);
 		founders.sort(Comparator.comparingDouble((P p) -> -p.age(t)));
 		List<String> families = new ArrayList<>();
@@ -383,7 +401,7 @@ public final class SocietyGenerator {
 			Festival f = Society.GSON.fromJson(Society.GSON.toJson(tf), Festival.class);
 			f.key = "fest-" + (++keys);
 			f.faith = tf.faith != null ? main.key : null;
-			f.since = fmt(F + 0.5);
+			f.since = fmt(Math.min(F + 0.5, N - 0.001));
 			f.when = clampWhen(f.when);
 			if (f.customs == null) f.customs = new ArrayList<>();
 			s.festivals.add(f);
@@ -421,7 +439,9 @@ public final class SocietyGenerator {
 		startTerm(p, at);
 		HistoricalEvent.Kind kind = g.type == GovernmentType.ELECTED_MAYOR ? HistoricalEvent.Kind.ELECTION : HistoricalEvent.Kind.SUCCESSION;
 		String title;
-		if (first) {
+		if (first && in.recordedOnly()) {
+			title = p.name + " was " + g.title() + " of " + in.village() + " when its ways were first written down.";
+		} else if (first) {
 			title = p.name + " became the first " + g.title() + " of " + in.village() + ".";
 		} else if (g.type == GovernmentType.ELECTED_MAYOR) {
 			title = p.name + " was elected " + g.title() + (o.runnerUp() != null ? ", ahead of " + o.runnerUp().name() : "") + ".";
@@ -930,7 +950,7 @@ public final class SocietyGenerator {
 		}
 	}
 
-	private static final Map<String, String> GUILD_NAMES = Map.of(
+	public static final Map<String, String> GUILD_NAMES = Map.of(
 			"farming", "Growers' Guild", "fishing", "Fishers' Guild", "husbandry", "Herders' Guild", "smithing", "Smiths' Guild",
 			"crafting", "Crafters' Guild", "building", "Masons' Lodge", "scholarship", "Scholars' Circle", "healing", "Healers' Fellowship",
 			"trading", "Merchants' Guild");
@@ -1002,6 +1022,10 @@ public final class SocietyGenerator {
 		info(oa).sign = -1;
 		info(ob).axis = axis;
 		info(ob).sign = 1;
+		oa.axis = axis;
+		oa.side = -1;
+		ob.axis = axis;
+		ob.side = 1;
 		oa.influence = 30f + (float) r.nextDouble() * 20;
 		ob.influence = 30f + (float) r.nextDouble() * 20;
 		tie(oa.key, oa.name, ob.key, ob.name, Tie.Kind.RIVALRY, ways ? "how the village should change" : "whether to welcome outsiders", t + 0.3);

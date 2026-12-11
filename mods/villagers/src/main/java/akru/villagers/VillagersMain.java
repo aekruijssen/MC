@@ -72,12 +72,16 @@ public final class VillagersMain implements ModInitializer {
 		WorldData data = WorldData.get(server);
 		SeasonService.tick(server.getOverworld(), data.calendar, calendarListener(data));
 		VillagerTracker.tick(server);
+		if (server.getTicks() % 200 == 0) {
+			akru.villagers.village.SocietyLife.ensureAll(data);
+		}
 	}
 
 	/** Posts season/year change events as the calendar moves. */
 	public static CalendarState.DayListener calendarListener(WorldData data) {
 		return (before, after) -> {
 			data.markDirty();
+			akru.villagers.village.SocietyLife.daily(data);
 			if (after.seasonIndex() != before.seasonIndex()) {
 				int startingYear = VillagersConfig.get().startingYear;
 				if (after.year(startingYear) != before.year(startingYear)) {

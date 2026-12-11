@@ -227,7 +227,7 @@ public final class Views {
 			}
 		}
 		SocietyViews.overview(vm, v, data, now);
-		vm.todo("Village stats (prosperity, happiness, comfort, safety, cohesion…): Phase 2");
+		SocietyViews.stats(vm, server, v, data, now, members);
 
 		vm.tab("Population");
 		if (members.isEmpty()) {

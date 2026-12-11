@@ -17,7 +17,8 @@ public enum MemoryType {
 	GIFT_RECEIVED(0.2f, false),
 	HELPED_BY(0.5f, false),
 	WRONGED_BY(-0.9f, true),
-	JUSTICE_DONE(0.5f, true);
+	JUSTICE_DONE(0.5f, true),
+	CELEBRATED(0.3f, false);
 
 	private final float weight;
 	private final boolean lifeEvent;
