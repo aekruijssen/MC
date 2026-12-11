@@ -1,0 +1,42 @@
+package akru.villagers.village.build;
+
+/** Civic buildings the mod can add to a village. Sizes are the footprint with the front facing south. */
+public enum BuildingKind {
+	NOTICE_BOARD("Notice board", 3, 2),
+	STOREHOUSE("Storehouse", 5, 5),
+	TOWN_HALL("Town hall", 7, 9),
+	HOUSE("House", 5, 6),
+	WATCHTOWER("Watchtower", 3, 3),
+	MARKET_STALL("Market stall", 3, 3),
+	/** A pier out over the water: the last two rows stand on the shore, the rest over water. */
+	DOCK("Dock", 3, 9);
+
+	/** Rows of a dock that stand on land, at the end nearest the village. */
+	public static final int DOCK_LAND_ROWS = 2;
+
+	private final String displayName;
+	private final int width;
+	private final int depth;
+
+	BuildingKind(String displayName, int width, int depth) {
+		this.displayName = displayName;
+		this.width = width;
+		this.depth = depth;
+	}
+
+	public String displayName() {
+		return displayName;
+	}
+
+	public int width() {
+		return width;
+	}
+
+	public int depth() {
+		return depth;
+	}
+
+	public String id() {
+		return name().toLowerCase();
+	}
+}

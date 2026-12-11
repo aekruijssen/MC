@@ -35,8 +35,15 @@ public final class EconomyDay {
 	 * @param festivals Festival spending 0..100
 	 */
 	public record Inputs(List<Person> people, EnvironmentProfile env, Season season, float taxes, float trade, float defence, float festivals,
-			boolean festivalToday, boolean granary, boolean learning, boolean market) {
+			boolean festivalToday, boolean granary, boolean learning, boolean market, boolean dock) {
+		public Inputs(List<Person> people, EnvironmentProfile env, Season season, float taxes, float trade, float defence, float festivals,
+				boolean festivalToday, boolean granary, boolean learning, boolean market) {
+			this(people, env, season, taxes, trade, defence, festivals, festivalToday, granary, learning, market, false);
+		}
 	}
+
+	/** How much more fishermen land with a dock to work from. */
+	public static final double DOCK_CATCH = 1.25;
 
 	/**
 	 * @param fed       0..1 share of the food people needed that the stores gave them
@@ -116,7 +123,8 @@ public final class EconomyDay {
 				Ledger.put(day.consumed, i.good(), e.take(i.good(), used));
 			}
 			for (Trades.Output o : trade.outputs()) {
-				double made = o.rate() * effort * f * (Trades.raw(o.good()) ? env.yield(o.good(), in.season()) : 1.0);
+				double made = o.rate() * effort * f * (Trades.raw(o.good()) ? env.yield(o.good(), in.season()) : 1.0)
+						* (in.dock() && o.good() == Good.FISH ? DOCK_CATCH : 1.0);
 				e.add(o.good(), made);
 				Ledger.put(day.produced, o.good(), made);
 			}

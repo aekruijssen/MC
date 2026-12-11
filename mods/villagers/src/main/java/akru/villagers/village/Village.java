@@ -132,19 +132,19 @@ public final class Village {
 		populationHistory.forEach((year, n) -> pop.putInt(String.valueOf(year), n));
 		t.put("population", pop);
 		if (society != null) {
-			t.putString("society", society.toJson());
+			akru.villagers.core.LongStrings.put(t, "society", society.toJson());
 		}
 		if (environment != null) {
 			t.putString("environment", GSON.toJson(environment));
 		}
 		if (economy != null) {
-			t.putString("economy", economy.toJson());
+			akru.villagers.core.LongStrings.put(t, "economy", economy.toJson());
 		}
 		if (heraldry != null) {
 			t.putString("heraldry", GSON.toJson(heraldry));
 		}
 		if (!buildings.isEmpty()) {
-			t.putString("buildings", GSON.toJson(buildings));
+			akru.villagers.core.LongStrings.put(t, "buildings", GSON.toJson(buildings));
 		}
 		t.putLong("lastArrival", lastArrival);
 		t.putLong("lastDeparture", lastDeparture);
@@ -192,7 +192,7 @@ public final class Village {
 		}
 		if (t.contains("society")) {
 			try {
-				v.society = akru.villagers.village.society.Society.fromJson(t.getString("society"));
+				v.society = akru.villagers.village.society.Society.fromJson(akru.villagers.core.LongStrings.get(t, "society"));
 			} catch (RuntimeException e) {
 				akru.villagers.Villagers.LOGGER.error("Couldn't read the society of village {}", v.id, e);
 			}
@@ -202,7 +202,7 @@ public final class Village {
 				v.environment = GSON.fromJson(t.getString("environment"), akru.villagers.village.environment.EnvironmentProfile.class);
 			}
 			if (t.contains("economy")) {
-				v.economy = akru.villagers.village.economy.Economy.fromJson(t.getString("economy"));
+				v.economy = akru.villagers.village.economy.Economy.fromJson(akru.villagers.core.LongStrings.get(t, "economy"));
 			}
 			if (t.contains("heraldry")) {
 				v.heraldry = GSON.fromJson(t.getString("heraldry"), Heraldry.class);
@@ -214,7 +214,7 @@ public final class Village {
 				}
 			}
 			if (t.contains("buildings")) {
-				akru.villagers.village.build.Building[] bs = GSON.fromJson(t.getString("buildings"), akru.villagers.village.build.Building[].class);
+				akru.villagers.village.build.Building[] bs = GSON.fromJson(akru.villagers.core.LongStrings.get(t, "buildings"), akru.villagers.village.build.Building[].class);
 				for (akru.villagers.village.build.Building b : bs) {
 					if (b != null && b.kind != null) {
 						v.buildings.add(b);

@@ -103,6 +103,8 @@ public final class WorldLife {
 		n.coastal = v.environment != null && v.environment.samples > 0
 				? v.environment.water == WaterAccess.COAST
 				: TerrainProbe.coastal(world, n.x, n.z);
+		n.harbour = v.building(akru.villagers.village.build.BuildingKind.DOCK) != null || (v.society != null && v.society.establishments.stream()
+				.anyMatch(e -> e.open() && e.kind == akru.villagers.village.society.Establishment.Kind.DOCK));
 		String today = Views.date(data.calendar.now());
 		WorldSim.addNode(data.world, n, today, (other, edge) -> TerrainProbe.survey(world, n, other, edge));
 		data.world.eventsSeen.put(v.id, v.society == null ? 0 : v.society.events.size());

@@ -49,6 +49,7 @@ public final class ScenarioExporter {
 			sv.society = v.society != null ? v.society.copy() : null;
 			sv.economy = v.economy != null ? akru.villagers.village.economy.Economy.fromJson(v.economy.toJson()) : null;
 			sv.heraldry = v.heraldry;
+			sv.project = v.project;
 			for (VillagerProfile p : data.profiles()) {
 				boolean belongs = p.villageId == v.id || (p.villageId < 0 && p.birthVillageId == v.id);
 				if (belongs) {
