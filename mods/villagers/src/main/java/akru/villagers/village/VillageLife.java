@@ -1,0 +1,663 @@
+package akru.villagers.village;
+
+import akru.villagers.Villagers;
+import akru.villagers.content.Culture;
+import akru.villagers.content.CultureRegistry;
+import akru.villagers.core.VillagersConfig;
+import akru.villagers.core.WorldData;
+import akru.villagers.core.calendar.CalendarInstant;
+import akru.villagers.core.calendar.LifeStage;
+import akru.villagers.village.build.Builder;
+import akru.villagers.village.build.Building;
+import akru.villagers.village.build.BuildingKind;
+import akru.villagers.village.economy.Economy;
+import akru.villagers.village.economy.EconomyDay;
+import akru.villagers.village.economy.Good;
+import akru.villagers.village.environment.EnvironmentProfile;
+import akru.villagers.village.environment.EnvironmentSampler;
+import akru.villagers.village.environment.WaterAccess;
+import akru.villagers.village.society.CultureValue;
+import akru.villagers.village.society.Establishment;
+import akru.villagers.village.society.Festival;
+import akru.villagers.village.society.Governance;
+import akru.villagers.village.society.HistoricalEvent;
+import akru.villagers.village.society.Organization;
+import akru.villagers.village.society.Society;
+import akru.villagers.villager.ProfileStatus;
+import akru.villagers.villager.VillagerProfile;
+import akru.villagers.villager.VillagerTracker;
+import akru.villagers.villager.needs.Mood;
+import akru.villagers.villager.needs.Need;
+import akru.villagers.villager.skills.ProfessionSkills;
+import akru.villagers.villager.skills.Skill;
+import akru.villagers.villager.social.Memories;
+import akru.villagers.villager.social.MemoryType;
+import akru.villagers.villager.social.Relationship;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.SpawnReason;
+import net.minecraft.entity.passive.VillagerEntity;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.registry.RegistryKeys;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.Heightmap;
+import net.minecraft.world.poi.PointOfInterestStorage;
+import net.minecraft.world.poi.PointOfInterestTypes;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+/**
+ * The village as a place that works: surveying its land, drawing up its arms, running its stores day
+ * by day, people moving in and out, and civic buildings going up. {@link SocietyLife} runs its
+ * politics and customs; this runs its land, economy and people's comings and goings.
+ */
+public final class VillageLife {
+	/** Days between attempts to find land for a building when none was free. */
+	static final int BUILD_RETRY_DAYS = 7;
+
+	private VillageLife() {
+	}
+
+	public static long dayIndex(CalendarInstant now) {
+		return now.seasonIndex() * now.seasonLength() + now.day();
+	}
+
+	@Nullable
+	static ServerWorld world(MinecraftServer server, Village v) {
+		Identifier id = Identifier.tryParse(v.dimension);
+		return id == null ? null : server.getWorld(RegistryKey.of(RegistryKeys.WORLD, id));
+	}
+
+	/** Every few seconds: survey new villages' land, draw up arms, open the stores. Cheap when nothing's missing. */
+	public static void ensureAll(MinecraftServer server, WorldData data) {
+		for (Village v : data.villages()) {
+			ensure(server, data, v);
+		}
+	}
+
+	public static void ensure(MinecraftServer server, WorldData data, Village v) {
+		ServerWorld world = world(server, v);
+		if ((v.environment == null || v.environment.samples == 0) && world != null
+				&& world.getChunkManager().isChunkLoaded(v.center.getX() >> 4, v.center.getZ() >> 4)) {
+			EnvironmentProfile e = EnvironmentSampler.survey(world, v.center);
+			if (e != null) {
+				v.environment = e;
+				data.markDirty();
+			}
+		}
+		if (v.heraldry == null && v.society != null) {
+			v.heraldry = arms(v, server.getOverworld() == null ? 0 : server.getOverworld().getSeed());
+			data.markDirty();
+		}
+		if (v.economy == null && VillagersConfig.get().villageEconomy && !v.members.isEmpty()) {
+			EnvironmentProfile env = environment(v);
+			v.economy = Economy.starting(SocietyLife.living(data, v).size(), env.abundance(Good.GRAIN) >= env.abundance(Good.PRODUCE) ? 0.6 : 0.4);
+			v.economy.lastDay = dayIndex(data.calendar.now());
+			data.markDirty();
+		}
+	}
+
+	public static Heraldry arms(Village v, long seed) {
+		Culture c = CultureRegistry.get(v.cultureId);
+		List<String> types = new ArrayList<>();
+		c.villagerTypes().forEach(t -> types.add(t.toString()));
+		types.add(v.cultureId.toString());
+		CultureValue top = null;
+		if (v.society != null) {
+			float best = -1;
+			for (CultureValue cv : CultureValue.values()) {
+				float x = v.society.customs.value(cv);
+				if (x > best) {
+					best = x;
+					top = cv;
+				}
+			}
+		}
+		boolean water = v.environment != null && (v.environment.water == WaterAccess.RIVER || v.environment.water == WaterAccess.COAST);
+		return Heraldry.generate(Heraldry.style(v.structureId, types), top, water, new Random(seed ^ (v.id * 0x9E3779B97F4A7C15L)));
+	}
+
+	static EnvironmentProfile environment(Village v) {
+		return v.environment != null ? v.environment : new EnvironmentProfile();
+	}
+
+	// ------------------------------------------------------------------ each day
+
+	public static void daily(MinecraftServer server, WorldData data) {
+		CalendarInstant now = data.calendar.now();
+		VillagersConfig config = VillagersConfig.get();
+		for (Village v : new ArrayList<>(data.villages())) {
+			try {
+				ensure(server, data, v);
+				List<VillagerProfile> members = SocietyLife.living(data, v);
+				moods(members);
+				if (config.villageEconomy && v.economy != null) {
+					economy(data, v, members, now);
+				}
+				ServerWorld world = world(server, v);
+				if (world == null) {
+					continue;
+				}
+				Random random = new Random(v.id * 1_000_003L + dayIndex(now));
+				if (config.migration && !members.isEmpty()) {
+					migrate(world, data, v, members, now, random);
+				}
+				if (now.day() == 1 && v.society != null) {
+					reviewPolicies(world, data, v, members, now);
+				}
+				boolean generated = v.origin == VillageOrigin.VANILLA || v.origin == VillageOrigin.MODDED;
+				if (config.placeCivicBuildings && generated && !members.isEmpty()) {
+					if (!buildNext(world, data, v, now)) {
+						projects(world, data, v, members, now);
+					}
+				}
+			} catch (RuntimeException e) {
+				Villagers.LOGGER.error("Village {} had trouble with its day", v.id, e);
+			}
+		}
+		data.markDirty();
+	}
+
+	/** Counts days spent unhappy, which is what makes people think of leaving. */
+	static void moods(List<VillagerProfile> members) {
+		for (VillagerProfile p : members) {
+			if (!p.hasMind()) {
+				continue;
+			}
+			if (p.mood == Mood.MISERABLE || p.mood == Mood.STRESSED) {
+				p.unhappyDays++;
+			} else {
+				p.unhappyDays = Math.max(0, p.unhappyDays - 2);
+			}
+		}
+	}
+
+	// ------------------------------------------------------------------ economy
+
+	public static EconomyDay.Result economy(WorldData data, Village v, List<VillagerProfile> members, CalendarInstant now) {
+		Economy e = v.economy;
+		long day = dayIndex(now);
+		if (e.lastDay == day) {
+			return null;
+		}
+		e.lastDay = day;
+		if (e.seasonIndex != now.seasonIndex()) {
+			if (e.season.days > 0) {
+				e.lastSeason = e.season;
+			}
+			e.season = new akru.villagers.village.economy.Ledger();
+			e.seasonIndex = now.seasonIndex();
+		}
+		Society s = v.society;
+		List<EconomyDay.Person> people = new ArrayList<>();
+		for (VillagerProfile p : members) {
+			people.add(person(s, p, now));
+		}
+		Governance g = s == null ? new Governance() : s.governance;
+		boolean festival = false;
+		if (s != null) {
+			for (Festival f : s.festivals) {
+				if (f.isOn(now)) {
+					festival = true;
+				}
+			}
+		}
+		EconomyDay.Result r = EconomyDay.run(e, new EconomyDay.Inputs(people, environment(v), now.season(),
+				g.policy(Governance.Policy.TAXES), g.policy(Governance.Policy.TRADE), g.policy(Governance.Policy.DEFENCE), g.policy(Governance.Policy.FESTIVALS),
+				festival, open(s, Establishment.Kind.GRANARY), open(s, Establishment.Kind.SCHOOL) || open(s, Establishment.Kind.LIBRARY),
+				open(s, Establishment.Kind.MARKET)));
+		apply(v, members, r, e);
+		String today = SocietyLife.date(now);
+		boolean noted = e.lastShortageNoted != null && recent(e.lastShortageNoted, now, 10);
+		if (!noted && r.fed() < 0.6) {
+			v.addChronicle(today + "  Food ran short: the stores fed only " + Math.round(r.fed() * 100) + "% of what was needed.");
+			if (s != null && r.fed() < 0.35) {
+				SocietyLife.event(s, today, HistoricalEvent.Kind.FAMINE, "Famine: the stores ran nearly empty.", null);
+			}
+			e.lastShortageNoted = today;
+		} else if (!noted && r.cold() > 0.3f && r.warmth() < 0.5) {
+			v.addChronicle(today + "  Firewood ran short in the cold.");
+			e.lastShortageNoted = today;
+		}
+		return r;
+	}
+
+	static EconomyDay.Person person(@Nullable Society s, VillagerProfile p, CalendarInstant now) {
+		LifeStage stage = p.lifeStage(now).stage();
+		float work = switch (stage) {
+			case BABY, CHILD -> 0f;
+			case TEENAGER, ELDER -> 0.5f;
+			default -> 1f;
+		};
+		float appetite = switch (stage) {
+			case BABY -> 0.4f;
+			case CHILD -> 0.6f;
+			case TEENAGER -> 0.9f;
+			case ELDER -> 0.8f;
+			default -> 1f;
+		};
+		Skill primary = ProfessionSkills.forProfession(p.profession);
+		String id = p.profileId.toString();
+		boolean militia = s != null && s.organizations.stream()
+				.anyMatch(o -> o.active() && o.kind == Organization.Kind.MILITIA && o.members.stream().anyMatch(r -> r.is(id)));
+		return new EconomyDay.Person(p.profession, work, appetite, primary == null ? 0 : p.skills.get(primary),
+				p.hasMind() ? p.mood.typicalScore() : 50, militia, stage == LifeStage.ELDER);
+	}
+
+	/** What the stores did for people today: meals they can eat, warmth, clothing. */
+	static void apply(Village v, List<VillagerProfile> members, EconomyDay.Result r, Economy e) {
+		for (VillagerProfile p : members) {
+			if (!p.hasMind()) {
+				continue;
+			}
+			p.storesMeals = (float) (r.fed() * 3);
+			if (r.cold() > 0.2f && r.warmth() < 0.999) {
+				p.needs.add(Need.WARMTH, (float) (-30 * r.cold() * (1 - r.warmth())));
+			}
+			if (e.met(Good.WOOL) < 0.5 || e.met(Good.LEATHER) < 0.5) {
+				p.needs.add(Need.COMFORT, -3f);
+			}
+		}
+	}
+
+	/** A meal from the village stores, for a hungry villager with nothing in their pockets. Returns the food item eaten, or null. */
+	@Nullable
+	public static String mealFromStores(@Nullable Village v, VillagerProfile p, Random random) {
+		if (v == null || v.economy == null || p.storesMeals < 1 || !VillagersConfig.get().villageEconomy) {
+			return null;
+		}
+		p.storesMeals -= 1;
+		Economy e = v.economy;
+		double total = e.food();
+		if (total <= 0) {
+			return "minecraft:bread";
+		}
+		double pick = random.nextDouble() * total;
+		for (Good g : Good.values()) {
+			if (!g.food()) {
+				continue;
+			}
+			pick -= e.stock(g);
+			if (pick <= 0) {
+				return g.mealItem();
+			}
+		}
+		return "minecraft:bread";
+	}
+
+	static boolean open(@Nullable Society s, Establishment.Kind kind) {
+		return s != null && s.establishments.stream().anyMatch(x -> x.open() && x.kind == kind);
+	}
+
+	static boolean recent(String date, CalendarInstant now, int days) {
+		try {
+			CalendarInstant then = CalendarInstant.of(akru.villagers.core.calendar.CalendarDate.parse(date), VillagersConfig.get().startingYear, now.seasonLength());
+			return dayIndex(now) - dayIndex(then) < days;
+		} catch (RuntimeException ex) {
+			return false;
+		}
+	}
+
+	// ------------------------------------------------------------------ moving in and out
+
+	static void migrate(ServerWorld world, WorldData data, Village v, List<VillagerProfile> members, CalendarInstant now, Random random) {
+		long day = dayIndex(now);
+		String today = SocietyLife.date(now);
+		if (!world.getChunkManager().isChunkLoaded(v.center.getX() >> 4, v.center.getZ() >> 4)) {
+			return;
+		}
+		// leaving
+		if (day - v.lastDeparture >= Migration.COOLDOWN_DAYS) {
+			for (VillagerProfile p : members) {
+				if (p.unhappyDays < Migration.UNHAPPY_DAYS) {
+					continue;
+				}
+				int family = 0;
+				int friends = 0;
+				for (var en : p.relationships.all().entrySet()) {
+					if (!v.members.contains(en.getKey())) {
+						continue;
+					}
+					Relationship r = en.getValue();
+					if (r.isFamily()) {
+						family++;
+					} else if (r.affinity > 40) {
+						friends++;
+					}
+				}
+				boolean leader = v.society != null && v.society.governance.leader != null && v.society.governance.leader.is(p.profileId.toString());
+				LifeStage stage = p.lifeStage(now).stage();
+				double chance = Migration.leaveChance(p.unhappyDays, family, friends, leader, stage.ordinal() < LifeStage.YOUNG_ADULT.ordinal());
+				if (chance > 0 && random.nextDouble() < chance) {
+					Entity entity = p.entityUuid == null ? null : world.getEntity(p.entityUuid);
+					if (entity instanceof VillagerEntity villager && villager.isAlive()) {
+						leave(world, data, v, p, villager, today, now);
+						v.lastDeparture = day;
+						break;
+					}
+				}
+			}
+		}
+		// arriving
+		if (day - v.lastArrival >= Migration.COOLDOWN_DAYS) {
+			int freeBeds = (int) world.getPointOfInterestStorage().count(t -> t.matchesKey(PointOfInterestTypes.HOME), v.center,
+					VillagersConfig.get().villageRadius, PointOfInterestStorage.OccupationStatus.HAS_SPACE);
+			if (freeBeds <= 0) {
+				return;
+			}
+			var stats = VillageReport.stats(world.getServer(), v, data, now, members);
+			float prosperity = stat(stats, "Prosperity");
+			float happiness = stat(stats, "Happiness");
+			float safety = stat(stats, "Safety");
+			float outsiders = v.society == null ? 50 : v.society.governance.policy(Governance.Policy.OUTSIDERS);
+			float openness = v.society == null ? 0.5f : v.society.customs.outsiders;
+			double attract = Migration.attractiveness(prosperity, happiness, safety, v.economy == null ? 20 : v.economy.foodDays(), outsiders, openness);
+			if (random.nextDouble() < Migration.arrivalChance(attract, freeBeds, members.size())) {
+				if (arrive(world, data, v, now, today, "drawn by its good name") != null) {
+					v.lastArrival = day;
+				}
+			}
+		}
+	}
+
+	private static float stat(List<VillageStats.Stat> stats, String name) {
+		for (VillageStats.Stat s : stats) {
+			if (s.name().equals(name)) {
+				return s.value();
+			}
+		}
+		return 50;
+	}
+
+	/** A villager leaves for distant lands: their entity goes, their record stays. */
+	public static void leave(ServerWorld world, WorldData data, Village v, VillagerProfile p, @Nullable VillagerEntity villager, String today,
+			CalendarInstant now) {
+		String reason = p.moodReasons.isEmpty() ? "unhappy" : "unhappy (" + p.moodReasons.get(0).toLowerCase() + ")";
+		p.addHistory(today + "  Left " + v.name + " for distant lands, " + reason + ".");
+		p.status = ProfileStatus.MOVED_AWAY;
+		v.members.remove(p.profileId);
+		SocietyUpkeep.onDeath(data, p, "moved away");
+		for (var en : p.relationships.all().entrySet()) {
+			VillagerProfile other = data.profile(en.getKey());
+			if (other != null && other.isAlive() && other.hasMind() && (en.getValue().isFamily() || en.getValue().affinity > 30)) {
+				other.memories.add(Memories.of(MemoryType.SAW_FRIEND_LEAVE, p.profileId, p.displayName(), now, p.displayName() + " moved away"));
+			}
+		}
+		v.addChronicle(today + "  " + p.displayName() + " left the village for distant lands, " + reason + ".");
+		if (villager != null) {
+			world.spawnParticles(net.minecraft.particle.ParticleTypes.POOF, villager.getX(), villager.getY() + 1, villager.getZ(), 8, 0.3, 0.5, 0.3, 0.02);
+			villager.discard();
+		}
+		data.markDirty();
+	}
+
+	/** A newcomer arrives at the village bell (or centre). */
+	@Nullable
+	public static VillagerProfile arrive(ServerWorld world, WorldData data, Village v, CalendarInstant now, String today, String why) {
+		BlockPos at = v.bells.isEmpty() ? v.center : v.bells.iterator().next();
+		BlockPos ground = world.getTopPosition(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, at.add(2, 0, 2));
+		VillagerEntity villager = EntityType.VILLAGER.create(world);
+		if (villager == null) {
+			return null;
+		}
+		villager.refreshPositionAndAngles(ground.getX() + 0.5, ground.getY(), ground.getZ() + 0.5, world.random.nextFloat() * 360f, 0);
+		villager.initialize(world, world.getLocalDifficulty(ground), SpawnReason.EVENT, null, null);
+		if (!world.spawnEntity(villager)) {
+			return null;
+		}
+		VillagerProfile p = VillagerTracker.process(world, villager, data);
+		if (p.villageId != v.id) {
+			Village old = data.village(p.villageId);
+			if (old != null) {
+				old.members.remove(p.profileId);
+			}
+			p.villageId = v.id;
+			v.members.add(p.profileId);
+		}
+		p.addHistory(today + "  Arrived in " + v.name + " from distant lands, " + why + ".");
+		if (p.hasMind()) {
+			p.memories.add(Memories.of(MemoryType.ARRIVED, null, "", now, "Came to " + v.name));
+		}
+		v.addChronicle(today + "  " + p.displayName() + " arrived from distant lands, " + why + ".");
+		data.markDirty();
+		return p;
+	}
+
+	// ------------------------------------------------------------------ civic buildings
+
+	static final BuildingKind[] ORDER = {BuildingKind.NOTICE_BOARD, BuildingKind.STOREHOUSE, BuildingKind.TOWN_HALL};
+
+	/** @return true while starter buildings are still to come (so projects wait) */
+	static boolean buildNext(ServerWorld world, WorldData data, Village v, CalendarInstant now) {
+		long day = dayIndex(now);
+		for (BuildingKind kind : ORDER) {
+			if (v.building(kind) == null) {
+				if (day - v.lastBuildAttempt >= BUILD_RETRY_DAYS) {
+					v.lastBuildAttempt = day;
+					build(world, data, v, kind, now);
+				}
+				return true;
+			}
+		}
+		return false;
+	}
+
+	// ------------------------------------------------------------------ projects and policies
+
+	static int freeBeds(ServerWorld world, Village v) {
+		if (!world.getChunkManager().isChunkLoaded(v.center.getX() >> 4, v.center.getZ() >> 4)) {
+			return -1;
+		}
+		return (int) world.getPointOfInterestStorage().count(t -> t.matchesKey(PointOfInterestTypes.HOME), v.center,
+				VillagersConfig.get().villageRadius, PointOfInterestStorage.OccupationStatus.HAS_SPACE);
+	}
+
+	static int daysSinceRaid(@Nullable Society s, CalendarInstant now) {
+		if (s == null || s.lastAttack == null) {
+			return 100_000;
+		}
+		try {
+			CalendarInstant then = CalendarInstant.of(akru.villagers.core.calendar.CalendarDate.parse(s.lastAttack), VillagersConfig.get().startingYear, now.seasonLength());
+			return (int) Math.max(0, dayIndex(now) - dayIndex(then));
+		} catch (RuntimeException e) {
+			return 100_000;
+		}
+	}
+
+	/** At the start of each season the leader looks over the village and nudges its policies. */
+	public static List<PolicyReview.Change> reviewPolicies(ServerWorld world, WorldData data, Village v, List<VillagerProfile> members, CalendarInstant now) {
+		Society s = v.society;
+		Governance g = s.governance;
+		VillagerProfile leader = SocietyLife.profile(data, g.leader);
+		if (leader == null || !leader.hasMind() || members.isEmpty()) {
+			return List.of();
+		}
+		var stats = VillageReport.stats(world.getServer(), v, data, now, members);
+		int beds = freeBeds(world, v);
+		PolicyReview.Situation sit = new PolicyReview.Situation(v.economy == null ? 20 : v.economy.foodDays(),
+				v.economy == null ? 2 : v.economy.treasury / members.size(), daysSinceRaid(s, now), beds < 0 ? 1 : beds,
+				stat(stats, "Happiness"), g.legitimacy, leader.personality.get(akru.villagers.villager.personality.Axis.BOLDNESS),
+				leader.personality.get(akru.villagers.villager.personality.Axis.WARMTH));
+		List<PolicyReview.Change> changes = PolicyReview.review(g, sit);
+		if (!changes.isEmpty()) {
+			List<String> parts = new ArrayList<>();
+			changes.forEach(c -> parts.add(PolicyReview.describe(c)));
+			v.addChronicle(SocietyLife.date(now) + "  " + g.title() + " " + leader.displayName() + " " + String.join(", ", parts) + ".");
+		}
+		return changes;
+	}
+
+	/** Decide on, supply, work on and finish construction projects. */
+	static void projects(ServerWorld world, WorldData data, Village v, List<VillagerProfile> members, CalendarInstant now) {
+		if (v.economy == null) {
+			return;
+		}
+		Society s = v.society;
+		Governance g = s == null ? new Governance() : s.governance;
+		String today = SocietyLife.date(now);
+		long day = dayIndex(now);
+		if (v.project == null) {
+			if (day % 7 != v.id % 7) {
+				return;
+			}
+			int beds = freeBeds(world, v);
+			if (beds < 0) {
+				return;
+			}
+			int stalls = (int) v.buildings.stream().filter(b -> b.kind == BuildingKind.MARKET_STALL).count();
+			boolean tower = v.building(BuildingKind.WATCHTOWER) != null || open(s, Establishment.Kind.WATCHTOWER);
+			var choice = akru.villagers.village.build.Project.choose(members.size(), beds, v.economy.foodDays(), daysSinceRaid(s, now),
+					g.policy(Governance.Policy.DEFENCE), tower, g.policy(Governance.Policy.TRADE), stalls, g.policy(Governance.Policy.BUILDING));
+			if (choice != null) {
+				v.project = akru.villagers.village.build.Project.of(choice.getKey(), choice.getValue(), today);
+				v.addChronicle(today + "  The village set out to build a " + choice.getKey().displayName().toLowerCase() + ", " + choice.getValue() + ".");
+			}
+			return;
+		}
+		akru.villagers.village.build.Project p = v.project;
+		int builders = 0;
+		for (VillagerProfile m : members) {
+			LifeStage st = m.lifeStage(now).stage();
+			builders += st.ordinal() >= LifeStage.YOUNG_ADULT.ordinal() && st != LifeStage.ELDER ? 1 : 0;
+		}
+		p.day(v.economy, builders, g.policy(Governance.Policy.BUILDING));
+		if (!p.ready()) {
+			return;
+		}
+		Building b = build(world, data, v, p.kind, now);
+		if (b != null) {
+			v.project = null;
+			return;
+		}
+		p.failedSites++;
+		if (p.failedSites >= akru.villagers.village.build.Project.MAX_FAILED_SITES) {
+			p.refund(v.economy);
+			v.project = null;
+			v.addChronicle(today + "  The " + p.kind.displayName().toLowerCase() + " was given up: there was no free land for it.");
+		}
+	}
+
+	/** Builds one civic building for the village now, if there's free land. */
+	@Nullable
+	public static Building build(ServerWorld world, WorldData data, Village v, BuildingKind kind, CalendarInstant now) {
+		return build(world, data, v, kind, now, akru.villagers.village.build.SiteFinder.MIN_DISTANCE, akru.villagers.village.build.SiteFinder.MAX_DISTANCE);
+	}
+
+	/** As {@link #build(ServerWorld, WorldData, Village, BuildingKind, CalendarInstant)}, searching only between these distances from the centre. */
+	@Nullable
+	public static Building build(ServerWorld world, WorldData data, Village v, BuildingKind kind, CalendarInstant now, int minDistance, int maxDistance) {
+		String today = SocietyLife.date(now);
+		if (v.heraldry == null) {
+			v.heraldry = arms(v, world.getServer().getOverworld().getSeed());
+		}
+		List<String> types = new ArrayList<>();
+		CultureRegistry.get(v.cultureId).villagerTypes().forEach(t -> types.add(t.toString()));
+		types.add(v.cultureId.toString());
+		String style = Heraldry.style(v.structureId, types);
+		List<String> signs = List.of(v.name + "\nNotice board", "Right-click\nto read", "News\nand laws", "Market\nprices", "Wanted\ngoods", "Village\nledger");
+		Building b = Builder.build(world, v.center, kind, style, signs, v.heraldry, today, minDistance, maxDistance);
+		if (b == null) {
+			return null;
+		}
+		v.buildings.add(b);
+		Society s = v.society;
+		String line = switch (kind) {
+			case NOTICE_BOARD -> "A notice board went up near the centre of " + v.name + ".";
+			case STOREHOUSE -> "The villagers built a storehouse for the village stores.";
+			case TOWN_HALL -> "A town hall was built" + (s != null ? " for the " + s.governance.title().toLowerCase() : "") + ".";
+			case HOUSE -> "A new house was finished, with a bed for a newcomer.";
+			case WATCHTOWER -> "A watchtower was raised to watch for monsters.";
+			case MARKET_STALL -> "A market stall went up.";
+		};
+		v.addChronicle(today + "  " + line);
+		if (s != null) {
+			SocietyLife.event(s, today, HistoricalEvent.Kind.CONSTRUCTION, line, null);
+			Establishment.Kind ek = switch (kind) {
+				case STOREHOUSE -> Establishment.Kind.GRANARY;
+				case TOWN_HALL -> Establishment.Kind.TOWN_HALL;
+				case WATCHTOWER -> Establishment.Kind.WATCHTOWER;
+				case MARKET_STALL -> Establishment.Kind.MARKET;
+				default -> null;
+			};
+			if (ek != null && s.establishments.stream().noneMatch(x -> x.open() && x.kind == ek)) {
+				Establishment est = new Establishment();
+				est.key = kind.id() + "-" + v.id;
+				est.name = switch (kind) {
+					case STOREHOUSE -> "The Storehouse";
+					case WATCHTOWER -> "The Watchtower";
+					case MARKET_STALL -> v.name + " Market";
+					default -> v.name + " Town Hall";
+				};
+				est.kind = ek;
+				est.description = switch (kind) {
+					case STOREHOUSE -> "Keeps the village stores dry and safe; food spoils more slowly here.";
+					case WATCHTOWER -> "A lookout over the village, raised to see monsters coming.";
+					case MARKET_STALL -> "Where goods change hands on market days; it opens the village to trade.";
+					default -> "Where the village's leaders meet and its records are kept.";
+				};
+				est.founded = today;
+				est.founder = s.governance.leader;
+				s.establishments.add(est);
+			}
+		}
+		data.markDirty();
+		return b;
+	}
+
+	/** The village whose building contains this block, and that building. */
+	@Nullable
+	public static Building buildingAt(WorldData data, String dim, BlockPos pos, @Nullable BuildingKind kind) {
+		for (Village v : data.villages()) {
+			if (!v.dimension.equals(dim)) {
+				continue;
+			}
+			for (Building b : v.buildings) {
+				if ((kind == null || b.kind == kind) && b.contains(pos.getX(), pos.getY(), pos.getZ())) {
+					return b;
+				}
+			}
+		}
+		return null;
+	}
+
+	/** Right-clicking a notice board reads it; the town hall's lectern opens the village's records. */
+	public static net.minecraft.util.ActionResult onUseBlock(net.minecraft.server.network.ServerPlayerEntity player, BlockPos pos) {
+		WorldData data = WorldData.get(player.getServer());
+		String dim = player.getServerWorld().getRegistryKey().getValue().toString();
+		Building b = buildingAt(data, dim, pos, null);
+		if (b == null) {
+			return net.minecraft.util.ActionResult.PASS;
+		}
+		Village v = villageOf(data, b);
+		if (v == null) {
+			return net.minecraft.util.ActionResult.PASS;
+		}
+		var state = player.getServerWorld().getBlockState(pos);
+		if (b.kind == BuildingKind.NOTICE_BOARD && !state.isAir()) {
+			akru.villagers.net.VillagersNetworking.openView(player, akru.villagers.net.ViewKind.NOTICE_BOARD, String.valueOf(v.id));
+			return net.minecraft.util.ActionResult.SUCCESS;
+		}
+		if (b.kind == BuildingKind.TOWN_HALL && state.isOf(net.minecraft.block.Blocks.LECTERN)
+				&& !state.get(net.minecraft.block.LecternBlock.HAS_BOOK)) {
+			akru.villagers.net.VillagersNetworking.openView(player, akru.villagers.net.ViewKind.VILLAGE, String.valueOf(v.id));
+			return net.minecraft.util.ActionResult.SUCCESS;
+		}
+		return net.minecraft.util.ActionResult.PASS;
+	}
+
+	@Nullable
+	public static Village villageOf(WorldData data, Building b) {
+		for (Village v : data.villages()) {
+			if (v.buildings.contains(b)) {
+				return v;
+			}
+		}
+		return null;
+	}
+}

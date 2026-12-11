@@ -13,6 +13,10 @@ import akru.villagers.villager.skills.Skill;
 import akru.villagers.villager.skills.Specialisations;
 import akru.villagers.villager.social.MemoryType;
 import akru.villagers.villager.social.SocialLogic;
+import akru.villagers.village.society.HistoricalEvent;
+import akru.villagers.village.society.Ref;
+import akru.villagers.village.society.Society;
+import akru.villagers.village.society.SocietyTemplate;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -27,7 +31,8 @@ import java.util.Set;
 /**
  * Invents a believable past for villages as they are now: the living villagers become the latest
  * generation of family trees that go back to the village's founding, with ancestors who lived and
- * died, siblings who moved away, partnerships, careers, raids, hard winters and good harvests.
+ * died, siblings who moved away, partnerships, careers and raids; then {@link SocietyGenerator} gives the
+ * village the customs, faith, leaders, guilds, places, holidays and politics that grew up around them.
  *
  * <p>Works backwards from the living so everything stays consistent with the world: every parent was
  * a Young adult or Adult when their child was born, nobody outlives the 7-year lifespan, and the
@@ -50,7 +55,10 @@ public final class HistoryGenerator {
 
 	/** A village to give a past to. */
 	public record VillageInput(int id, String name, List<String> givenNames, List<String> familyNames,
-			Map<Trait, Double> traitBias, List<Living> living) {
+			Map<Trait, Double> traitBias, List<Living> living, SocietyTemplate society) {
+		public VillageInput(int id, String name, List<String> givenNames, List<String> familyNames, Map<Trait, Double> traitBias, List<Living> living) {
+			this(id, name, givenNames, familyNames, traitBias, living, SocietyTemplate.DEFAULT);
+		}
 	}
 
 	public record Options(CalendarInstant today, double years, int startingYear, List<String> professions,
@@ -638,22 +646,23 @@ public final class HistoryGenerator {
 				events.add(new String[]{String.valueOf(n.partnered), n.name() + " and " + n.partner.name() + " became partners."});
 			}
 		}
+		// raids are events of the village's society (which gives them consequences)
+		sv.society = new Society();
 		for (double raid : raids) {
-			long killed = people.stream().filter(n -> !Double.isNaN(n.end) && Math.abs(n.end - raid) < 1e-9).count();
-			events.add(new String[]{String.valueOf(raid - 1e-6), "Zombies raided " + v.name() + (killed > 0 ? "; " + killed + " " + (killed == 1 ? "villager was" : "villagers were") + " killed" : "") + "."});
+			if (raid >= now) {
+				continue;
+			}
+			List<Node> killed = people.stream().filter(n -> !Double.isNaN(n.end) && Math.abs(n.end - raid) < 1e-9).toList();
+			HistoricalEvent e = new HistoricalEvent(format(raid, o), HistoricalEvent.Kind.RAID, "Zombies raided " + v.name()
+					+ (killed.isEmpty() ? "." : "; " + killed.size() + " " + (killed.size() == 1 ? "villager was" : "villagers were") + " killed."));
+			e.deaths = killed.size();
+			for (Node k : killed) {
+				e.people.add(new Ref(k.key, k.name()));
+			}
+			sv.society.events.add(e);
 		}
-		String[] good = {"A bountiful harvest filled the stores.", "Fair weather all season; the fields did well.", "Traders from afar passed through."};
-		String[] bad = {"A hard winter; firewood ran short.", "Blight in the fields; a lean year.", "Floods washed out the lower fields."};
 		int firstYear = (int) Math.floor(founded / 4);
 		int lastYear = (int) Math.floor(now / 4);
-		for (int y = firstYear + 1; y <= lastYear; y++) {
-			double r = random.nextDouble();
-			if (r < 0.18) {
-				events.add(new String[]{String.valueOf(y * 4 + random.nextInt(4) + random.nextDouble() * 0.9), good[random.nextInt(good.length)]});
-			} else if (r < 0.32) {
-				events.add(new String[]{String.valueOf(y * 4 + 3 + random.nextDouble() * 0.9), bad[random.nextInt(bad.length)]});
-			}
-		}
 		events.sort(Comparator.comparingDouble(e -> Double.parseDouble(e[0])));
 		for (String[] e : events) {
 			double t = Double.parseDouble(e[0]);
@@ -672,6 +681,10 @@ public final class HistoryGenerator {
 		for (Node n : people) {
 			sv.people.add(person(n, o));
 		}
+		Map<String, String> skills = new LinkedHashMap<>();
+		o.professionSkills().forEach((prof, skill) -> skills.put(prof, skill.id()));
+		SocietyGenerator.populate(sv, new SocietyGenerator.Input(v.name(), v.society(), founded, now, o.startingYear(),
+				o.today().seasonLength(), skills, random.nextLong()));
 		return sv;
 	}
 

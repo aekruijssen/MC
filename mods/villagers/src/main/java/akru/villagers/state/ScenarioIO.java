@@ -15,7 +15,8 @@ import java.util.stream.Stream;
 
 /** Reads and writes scenario files in {@code config/villagers/states/<name>.json}. */
 public final class ScenarioIO {
-	public static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+	public static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping()
+			.registerTypeAdapterFactory(akru.villagers.village.society.LenientEnums.INSTANCE).create();
 
 	private ScenarioIO() {
 	}
@@ -34,7 +35,23 @@ public final class ScenarioIO {
 	}
 
 	public static Scenario fromJson(String json) {
-		return GSON.fromJson(json, Scenario.class);
+		return normalise(GSON.fromJson(json, Scenario.class));
+	}
+
+	/** Fill in what a hand-written file left out. */
+	public static Scenario normalise(Scenario s) {
+		if (s == null) {
+			return null;
+		}
+		if (s.villages == null) {
+			s.villages = new java.util.ArrayList<>();
+		}
+		for (Scenario.ScenarioVillage v : s.villages) {
+			if (v.society != null) {
+				v.society.normalise();
+			}
+		}
+		return s;
 	}
 
 	public static String toJson(Scenario s) {
@@ -50,11 +67,11 @@ public final class ScenarioIO {
 				if (in == null) {
 					throw new IOException("bundled example missing");
 				}
-				return GSON.fromJson(new java.io.InputStreamReader(in, StandardCharsets.UTF_8), Scenario.class);
+				return normalise(GSON.fromJson(new java.io.InputStreamReader(in, StandardCharsets.UTF_8), Scenario.class));
 			}
 		}
 		try (Reader r = Files.newBufferedReader(path(name), StandardCharsets.UTF_8)) {
-			return GSON.fromJson(r, Scenario.class);
+			return normalise(GSON.fromJson(r, Scenario.class));
 		}
 	}
 

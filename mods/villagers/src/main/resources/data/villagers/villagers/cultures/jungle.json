@@ -77,5 +77,170 @@
     "green_thumb": 1.6,
     "wanderer": 1.3,
     "night_owl": 1.3
+  },
+  "society": {
+    "values": {
+      "nature": 0.85,
+      "piety": 0.65,
+      "community": 0.6,
+      "knowledge": 0.55,
+      "tradition": 0.5,
+      "freedom": 0.5,
+      "honour": 0.45,
+      "martial": 0.35,
+      "wealth": 0.3
+    },
+    "attitudes": {
+      "outsiders": -0.2,
+      "trade": 0.2,
+      "violence": -0.2
+    },
+    "governments": {
+      "theocracy": 2.5,
+      "elder_council": 2.5,
+      "hereditary_chief": 1.5,
+      "elected_mayor": 0.8,
+      "strongman": 0.5,
+      "guild_oligarchy": 0.5
+    },
+    "leader_titles": {
+      "theocracy": "Canopy Seer",
+      "elder_council": "Elder of the Roots",
+      "hereditary_chief": "Cacique",
+      "elected_mayor": "Speaker of Leaves"
+    },
+    "council_name": "Circle of Roots",
+    "customs": {
+      "marriage": "Partners plant a vine together; it is said the love lasts as long as the vine.",
+      "funeral": "The dead are returned to the forest floor with seeds in their hands.",
+      "inheritance": "Gardens pass to whoever tended them last.",
+      "coming_of_age": "Teenagers climb to the top of the tallest tree and name what they see.",
+      "greeting": "An open palm laid against the other's.",
+      "dress": "Woven fibre dyed with flowers, and feathers for the holy days.",
+      "foods": [
+        "melon",
+        "cocoa",
+        "baked fish",
+        "sweet berries"
+      ],
+      "taboos": [
+        "Taking the last fruit from a tree.",
+        "Killing an ocelot."
+      ],
+      "sayings": [
+        "The vine climbs slowly but reaches the light.",
+        "Listen to the rain.",
+        "Every leaf turns toward the sun."
+      ]
+    },
+    "faiths": [
+      {
+        "name": "The Green Breath",
+        "focus": "nature",
+        "clergy_title": "Canopy-keeper",
+        "symbol": "a leaf of hammered copper",
+        "description": "The forest breathes, and everything that lives shares its breath.",
+        "worship": "Songs at dawn when the birds begin.",
+        "tenets": [
+          "Take one, plant two.",
+          "All living things share one breath."
+        ],
+        "taboos": [
+          "Burning living wood."
+        ]
+      },
+      {
+        "name": "The Serpent River",
+        "focus": "sea",
+        "clergy_title": "River-singer",
+        "symbol": "a coiled serpent",
+        "description": "The river carries life from the mountains to the sea, and souls with it.",
+        "worship": "Offerings floated downriver.",
+        "tenets": [
+          "Let things flow; do not hoard.",
+          "Respect the river's strength."
+        ],
+        "taboos": [
+          "Damming a stream."
+        ]
+      }
+    ],
+    "festivals": [
+      {
+        "name": "Rains' Return",
+        "kind": "holy_day",
+        "when": "Sp12",
+        "days": 2,
+        "description": "The rains are welcomed with songs and painted faces.",
+        "customs": [
+          "faces painted with clay"
+        ],
+        "faith": "The Green Breath"
+      },
+      {
+        "name": "Cocoa Feast",
+        "kind": "harvest",
+        "when": "Fa12",
+        "days": 2,
+        "description": "The cocoa harvest is shared by every household.",
+        "customs": [
+          "hot cocoa for everyone"
+        ]
+      },
+      {
+        "name": "Festival of Feathers",
+        "kind": "seasonal",
+        "when": "Su8",
+        "days": 1,
+        "description": "Feathered dances honour the birds of the canopy.",
+        "customs": [
+          "parrot-feather crowns"
+        ]
+      },
+      {
+        "name": "River Lights",
+        "kind": "holy_day",
+        "when": "Wi20",
+        "days": 1,
+        "description": "Candles on leaves are floated down the river for the dead.",
+        "customs": [
+          "a candle for each of the year's dead"
+        ],
+        "faith": "The Serpent River"
+      }
+    ],
+    "hazards": [
+      "sickness",
+      "flood",
+      "storm",
+      "fire",
+      "famine"
+    ],
+    "laws": [
+      {
+        "name": "Two for One",
+        "text": "Every tree felled is replaced by two."
+      },
+      {
+        "name": "Quiet Hours",
+        "text": "No drums during the birds' dawn song."
+      },
+      {
+        "name": "Shared Gardens",
+        "text": "Fruit from the common gardens belongs to all."
+      },
+      {
+        "name": "Healer's Due",
+        "text": "The healer is fed by the village."
+      }
+    ],
+    "tavern_words": [
+      "Parrot",
+      "Ocelot",
+      "Vine",
+      "Cocoa Pod",
+      "Jaguar",
+      "Mango"
+    ]
   }
 }

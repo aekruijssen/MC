@@ -28,6 +28,6 @@ public abstract class VillagerEntityMindMixin {
 	@Inject(method = "afterUsing", at = @At("HEAD"))
 	private void villagers$afterTrade(TradeOffer offer, CallbackInfo ci) {
 		VillagerEntity self = (VillagerEntity) (Object) this;
-		VillagerHooks.onTrade(self, self.getCustomer());
+		VillagerHooks.onTrade(self, self.getCustomer(), offer);
 	}
 }

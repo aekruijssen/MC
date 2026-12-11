@@ -43,6 +43,40 @@ public final class Village {
 	public CalendarInstant founded;
 	/** Living population at the start of each year (year number -> people), from history and observation. */
 	public final java.util.TreeMap<Integer, Integer> populationHistory = new java.util.TreeMap<>();
+	/** Customs, faiths, government, groups, places, holidays, events and politics (null until generated or loaded). */
+	@Nullable
+	public akru.villagers.village.society.Society society;
+	/** The land around it (null until surveyed). */
+	@Nullable
+	public akru.villagers.village.environment.EnvironmentProfile environment;
+	/** Stores, treasury, prices (null until the village is first seen with people). */
+	@Nullable
+	public akru.villagers.village.economy.Economy economy;
+	/** Its arms (null until drawn up). */
+	@Nullable
+	public Heraldry heraldry;
+	/** Civic buildings the mod has put up here. */
+	public final List<akru.villagers.village.build.Building> buildings = new ArrayList<>();
+	/** Day index of the last arrival and departure, to space them out. */
+	public long lastArrival = -1000;
+	public long lastDeparture = -1000;
+	/** Day index of the last try at finding land for a civic building. */
+	public long lastBuildAttempt = -1000;
+	/** What the village is building now, if anything. */
+	@Nullable
+	public akru.villagers.village.build.Project project;
+
+	static final com.google.gson.Gson GSON = new com.google.gson.GsonBuilder().create();
+
+	@Nullable
+	public akru.villagers.village.build.Building building(akru.villagers.village.build.BuildingKind kind) {
+		for (akru.villagers.village.build.Building b : buildings) {
+			if (b.kind == kind) {
+				return b;
+			}
+		}
+		return null;
+	}
 
 	public Village(int id) {
 		this.id = id;
@@ -97,6 +131,27 @@ public final class Village {
 		NbtCompound pop = new NbtCompound();
 		populationHistory.forEach((year, n) -> pop.putInt(String.valueOf(year), n));
 		t.put("population", pop);
+		if (society != null) {
+			t.putString("society", society.toJson());
+		}
+		if (environment != null) {
+			t.putString("environment", GSON.toJson(environment));
+		}
+		if (economy != null) {
+			t.putString("economy", economy.toJson());
+		}
+		if (heraldry != null) {
+			t.putString("heraldry", GSON.toJson(heraldry));
+		}
+		if (!buildings.isEmpty()) {
+			t.putString("buildings", GSON.toJson(buildings));
+		}
+		t.putLong("lastArrival", lastArrival);
+		t.putLong("lastDeparture", lastDeparture);
+		t.putLong("lastBuildAttempt", lastBuildAttempt);
+		if (project != null) {
+			t.putString("project", GSON.toJson(project));
+		}
 		return t;
 	}
 
@@ -134,6 +189,45 @@ public final class Village {
 			} catch (NumberFormatException ignored) {
 				// skip
 			}
+		}
+		if (t.contains("society")) {
+			try {
+				v.society = akru.villagers.village.society.Society.fromJson(t.getString("society"));
+			} catch (RuntimeException e) {
+				akru.villagers.Villagers.LOGGER.error("Couldn't read the society of village {}", v.id, e);
+			}
+		}
+		try {
+			if (t.contains("environment")) {
+				v.environment = GSON.fromJson(t.getString("environment"), akru.villagers.village.environment.EnvironmentProfile.class);
+			}
+			if (t.contains("economy")) {
+				v.economy = akru.villagers.village.economy.Economy.fromJson(t.getString("economy"));
+			}
+			if (t.contains("heraldry")) {
+				v.heraldry = GSON.fromJson(t.getString("heraldry"), Heraldry.class);
+			}
+			if (t.contains("project")) {
+				v.project = GSON.fromJson(t.getString("project"), akru.villagers.village.build.Project.class);
+				if (v.project != null && v.project.kind == null) {
+					v.project = null;
+				}
+			}
+			if (t.contains("buildings")) {
+				akru.villagers.village.build.Building[] bs = GSON.fromJson(t.getString("buildings"), akru.villagers.village.build.Building[].class);
+				for (akru.villagers.village.build.Building b : bs) {
+					if (b != null && b.kind != null) {
+						v.buildings.add(b);
+					}
+				}
+			}
+		} catch (RuntimeException e) {
+			akru.villagers.Villagers.LOGGER.error("Couldn't read the land, stores or buildings of village {}", v.id, e);
+		}
+		if (t.contains("lastArrival")) {
+			v.lastArrival = t.getLong("lastArrival");
+			v.lastDeparture = t.getLong("lastDeparture");
+			v.lastBuildAttempt = t.getLong("lastBuildAttempt");
 		}
 		return v;
 	}

@@ -65,6 +65,21 @@ public final class VillagersConfig {
 	public boolean villagerGossip = true;
 	/** Villagers whose loved ones are killed seek justice against the killer. */
 	public boolean seekJustice = true;
+	/**
+	 * Every village gets a society (customs, faith, leaders, groups, holidays) when first recorded,
+	 * and it runs day to day: holidays, elections, groups, laws.
+	 */
+	public boolean villageSocieties = true;
+	/** Villages keep stores: villagers' work fills them, they feed and warm the village, and prices follow supply. */
+	public boolean villageEconomy = true;
+	/** Newcomers move to thriving villages with free beds; villagers unhappy for a long time move away. */
+	public boolean migration = true;
+	/**
+	 * Add a notice board, storehouse and town hall to generated villages (on free land near the
+	 * centre, in the village's style). Settlements players built never get buildings unless an op
+	 * uses {@code /villagers village build}.
+	 */
+	public boolean placeCivicBuildings = true;
 
 	// --- Events / history ---
 	/** Max entries kept in the world event log (older ones are dropped; village chronicles are kept separately). */

@@ -80,6 +80,9 @@ public final class VillagerProfile {
 	public final List<String> past = new ArrayList<>();
 	/** Invented by the history generator or a loaded state (no real villager ever had this life). */
 	public boolean generated;
+	/** Key of the faith they follow in their village's society, if any. */
+	@org.jetbrains.annotations.Nullable
+	public String faith;
 
 	// --- Phase 1: the person ---
 	/** Null until the villager's mind has been initialised (also null for profiles saved by Phase 0). */
@@ -98,6 +101,10 @@ public final class VillagerProfile {
 	/** Recently eaten food item ids (newest last), for diet variety. */
 	public final List<String> recentFoods = new ArrayList<>();
 	public int playerTrades;
+	/** Days in a row spent stressed or miserable (drives leaving the village). */
+	public int unhappyDays;
+	/** Meals the village stores still owe them today. */
+	public float storesMeals;
 	/** Chunks visited (packed ChunkPos), for the Explore goal. */
 	public final Set<Long> placesVisited = new LinkedHashSet<>();
 	/** World time (ticks) of the last simulation update; -1 = never. */
@@ -247,6 +254,9 @@ public final class VillagerProfile {
 		if (generated) {
 			t.putBoolean("generated", true);
 		}
+		if (faith != null) {
+			t.putString("faith", faith);
+		}
 		if (personality != null) {
 			NbtCompound mind = new NbtCompound();
 			mind.put("personality", personality.toNbt());
@@ -266,6 +276,8 @@ public final class VillagerProfile {
 			}
 			mind.put("foods", foods);
 			mind.putInt("playerTrades", playerTrades);
+			mind.putInt("unhappyDays", unhappyDays);
+			mind.putFloat("storesMeals", storesMeals);
 			mind.putLongArray("places", placesVisited.stream().mapToLong(Long::longValue).toArray());
 			mind.putLong("lastSimTick", lastSimTick);
 			if (lastSlowUpdate != null) {
@@ -311,6 +323,7 @@ public final class VillagerProfile {
 			p.past.add(e.asString());
 		}
 		p.generated = t.getBoolean("generated");
+		p.faith = t.contains("faith") ? t.getString("faith") : null;
 		if (t.contains("mind")) {
 			NbtCompound mind = t.getCompound("mind");
 			p.personality = Personality.fromNbt(mind.getCompound("personality"));
@@ -331,6 +344,8 @@ public final class VillagerProfile {
 				p.recentFoods.add(e.asString());
 			}
 			p.playerTrades = mind.getInt("playerTrades");
+			p.unhappyDays = mind.getInt("unhappyDays");
+			p.storesMeals = mind.getFloat("storesMeals");
 			for (long l : mind.getLongArray("places")) {
 				p.placesVisited.add(l);
 			}

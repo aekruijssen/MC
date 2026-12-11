@@ -31,7 +31,13 @@ public enum Mood {
 		return result;
 	}
 
-	public boolean isGood() {
+	/** A representative 0..100 score for this mood (the middle of its band). */
+	public float typicalScore() {
+		int next = ordinal() + 1 < values().length ? values()[ordinal() + 1].minScore : 100;
+		return (minScore + next) / 2f;
+	}
+
+		public boolean isGood() {
 		return this == HAPPY || this == INSPIRED;
 	}
 

@@ -93,5 +93,70 @@ In-game (+3, 26 total): generating gives villages families and a past (and refus
 unless told to replace it, without doubling up); exporting then loading restores the state; hand-written
 states bind to real villagers.
 
-Not yet covered: the Serene Seasons bridge (needs Serene Seasons in the test environment) and the
-client screens (manual check: press **I** in game).
+### Village societies
+
+Unit: generated societies checked over 70 seeds across all seven cultures (and 3,000 when tuning):
+- every person referred to exists;
+- leaders, founders, lawgivers and councillors were alive and grown at the time;
+- terms follow one another and end by the holder's death;
+- members, keepers and heads of faith are alive now;
+- faith shares add up and every villager's faith exists;
+- holidays have valid dates that fit the season;
+- events are in order, in the past, and start with the founding;
+- a society saves and loads unchanged.
+
+Also covered:
+- deadly raids lead to a militia and a day of remembrance;
+- long histories are rich;
+- the same seed gives the same society;
+- cultures shape their villages.
+
+Succession rules:
+- eldest child, then grandchildren, then a sibling's line, then a new line;
+- councils choose an elder, theocracies their clergy, guild councils a guildmaster, strongmen the boldest;
+- popular mayors are usually re-elected.
+
+Holidays: the next date, festivals running into the new year, and short seasons. Hand-written society files are read leniently. A death vacates every role; roles are listed; person keys are remapped. Every bundled culture has a complete society section, and the example states' societies refer only to real people, places and groups.
+
+Live societies (`VillageStatsTest`, `SocietyGeneratorTest`): an average can hide a miserable few (the spread shows them); a militia and an iron golem make a village safer and violent deaths less so; feuds weaken cohesion; stats stay in 0–100; legitimacy follows the village's mood; a society recorded for a village seen for the first time has no invented founding, nothing dated in the future, a leader and a faith for everyone.
+
+### Phase 2: the village as a working place
+
+Unit:
+- `EnvironmentProfileTest`: climates come from temperature and rain; plains by a river are fertile, flood-prone farmland with coal; deserts are dry and bare; snowy coasts fish, freeze and storm; hills are rugged and stony; yields never go negative and follow the seasons; no samples gives defaults.
+- `EconomyDayTest`: farmers feed a village; with no food and no trade people go hungry and food gets dear; traders sell food if there's money; surplus is sold only when trade is open; plenty is cheap and scarcity dear; smiths need ore; cold winters burn wood; feasts eat into the stores and granaries slow spoilage. **The Phase 2 exit check**: villages with the same people on plains, desert and snowy coast grow measurably different economies over three years (grain, fish, firewood, prices, wealth, food). A randomised run of 400 days with any mix of jobs, lands and policies never gives negative, infinite or out-of-range stocks, prices or treasury, and survives a save and load.
+- `GoodsAndPricesTest`: items count as goods (modded items with familiar names too); every profession has a trade; scarce goods cost more and the village pays more for what it lacks.
+- `HeraldryAndMigrationTest`: arms are reproducible, show what the village values, never hide a layer against the field, and add waves by water; style comes from the village or culture; thriving villages draw newcomers but only with free beds; unhappiness drives people away unless family, friends or office hold them, and never children alone.
+- `BuildingPlansTest`: plans stay in their footprint; houses have a front door and the right furniture; turning a plan keeps it in its turned footprint with the front facing the right way; sites are free, flat and face the centre; none on steep or crowded land.
+- `VillageStatsTest`: prosperity reflects the stores when there are some.
+- `PolicyReviewTest`: lean stores mean keeping more and buying food; attacks raise defence, more under a bold leader; a full village builds and a restless one feasts; policies move at most ten a season and stay in range; steady times change little.
+- `ProjectTest`: villages build what they need (a watchtower after an attack, a house when beds are full but not while hungry or against the leaders' will, stalls for a trading village, nothing when content); projects gather materials (never more than half the stores at once) then work, finishing in a sensible time; no work without materials, and abandoning refunds; more hands and will build faster.
+- `BuildingPlansTest` also: a house bed's halves touch, the watchtower ladder reaches the lookout without gaps, and stalls have a full awning.
+
+In-game (`VillagersVillageGameTests`, +10, 42 total), and the state round trip now also restores stores and arms:
+- a new house has a whole bed; a watchtower has a ladder up and counts as the village's watchtower;
+- a leader facing an empty larder raises the stores levy, and the chronicle says why;
+- the stores feed a village: new villages get stores and arms, farmers work, a day counts once, villagers get meals and eat from the stores but no more than their share;
+- trades with players fill the stores and treasury, and prices follow supply both ways;
+- a notice board goes up on free land with six waxed notices, is found by its blocks, is noted in the chronicle and shows notices, market, laws and ledger;
+- a storehouse goes up with barrels, counts as the granary and is never built over itself;
+- a newcomer arrives in the flesh and remembers coming; a leader who moves away is gone from the world, their office passes on and the chronicle notes it;
+- the land can be surveyed and the arms carried on a real banner;
+- a friend wins someone over to a faction, but only with a friend inside and not every day.
+
+In-game (`VillagersSocietyGameTests`, +4, 32 total):
+- a new village gets a recorded society with a leader from among its people and a faith for everyone, and `generate` then replaces it without needing `replace`;
+- elections are held when their date comes round, and the next is scheduled;
+- holidays are celebrated on the day: the chronicle notes it, villagers remember it, and celebrating raises belonging;
+- three villagers in a trade form a guild, which breaks up when they leave the trade; a monster's kill is recorded as a raid and the next day a militia forms without the dead.
+
+In-game (+2, 28 total):
+- generated villages have a society whose people all exist, and that is saved with the world;
+- the village screen shows its tabs;
+- when a leader dies, the office passes on and the chronicle records it;
+- export then load restores a society exactly;
+- hand-written societies bind their keys to real villagers.
+
+Not yet covered: the Serene Seasons bridge (needs Serene Seasons in the test environment), the
+client screens (manual check: press **I** in game, right-click a notice board), and building in a
+real generated village (manual check: visit a village for a few days, or `/villagers village build`).

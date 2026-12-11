@@ -201,6 +201,7 @@ public final class Views {
 		vm.kv("First recorded", date(v.recordedOn));
 		vm.kv("Centre", v.center.toShortString() + " (" + prettyId(v.dimension) + ")");
 		vm.kv("Bells", String.valueOf(v.bells.size()));
+		EconomyViews.overview(vm, v);
 		vm.header("Today");
 		vm.kv("Date", date(now) + "  (" + dateLong(now) + ")");
 		vm.kv("Season length", SeasonService.seasonLength(server.getOverworld()) + " days"
@@ -226,7 +227,8 @@ public final class Views {
 				vm.kv(m.displayName(), String.valueOf(byMood.get(m)));
 			}
 		}
-		vm.todo("Village stats (prosperity, happiness, comfort, safety, cohesion…): Phase 2");
+		SocietyViews.overview(vm, v, data, now);
+		SocietyViews.stats(vm, server, v, data, now, members);
 
 		vm.tab("Population");
 		if (members.isEmpty()) {
@@ -259,26 +261,23 @@ public final class Views {
 
 		familiesTab(vm, v, data);
 
-		vm.tab("Economy").todo("Stockpile, production chains, supply and demand, prices: Phase 2");
-		vm.tab("Governance").todo("Leader, government type, policies, legitimacy, elections: Phase 2");
-		vm.tab("Factions & Guilds").todo("Guilds, factions and family clans: Phase 2");
-		vm.tab("Culture").kv("Culture", CultureRegistry.get(v.cultureId).displayName())
-				.todo("Values, customs, festivals: Phase 2");
-		vm.tab("Environment").todo("Biome profile, native resources, season effects: Phase 2");
-		vm.tab("Buildings").todo("Civic buildings, construction projects: Phase 2");
+		SocietyViews.tabs(vm, v, data, now);
+		EconomyViews.economyTab(vm, v);
+		EconomyViews.environmentTab(vm, v, now);
 		vm.tab("Relations").todo("Relations with other villages: Phase 3");
 
 		vm.tab("Chronicle");
-		if (v.chronicle.isEmpty() && v.past.isEmpty()) {
+		List<String> earlier = SocietyViews.earlierHistory(v);
+		if (v.chronicle.isEmpty() && earlier.isEmpty()) {
 			vm.text("Nothing recorded yet.");
 		}
 		for (int i = v.chronicle.size() - 1; i >= 0; i--) {
 			vm.text(v.chronicle.get(i));
 		}
-		if (!v.past.isEmpty()) {
+		if (!earlier.isEmpty()) {
 			vm.header(v.chronicle.isEmpty() ? "History" : "Earlier history");
-			for (int i = v.past.size() - 1; i >= 0; i--) {
-				vm.text(v.past.get(i));
+			for (String line : earlier) {
+				vm.text(line);
 			}
 		}
 		return vm;
@@ -400,7 +399,7 @@ public final class Views {
 		Village v = data.village(p.villageId);
 		vm.kv("Village", v != null ? v.name : "none");
 		vm.kv("Culture", CultureRegistry.get(p.cultureId).displayName());
-		vm.todo("Guild and faction loyalties: Phase 2");
+		SocietyViews.villager(vm, p, data);
 		vm.todo("Kingdom and belief loyalties: Phase 3");
 	}
 

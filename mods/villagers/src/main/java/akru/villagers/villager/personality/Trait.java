@@ -8,7 +8,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public enum Trait {
 	GREEDY("Greedy", "Drives a hard bargain; wants comfort and wealth."),
-	PIOUS("Pious", "Devout. (Beliefs and rituals arrive in Phase 2.)"),
+	PIOUS("Pious", "Devout; keeps the holy days and may serve the faith."),
 	GOSSIP("Gossip", "Loves talking; makes acquaintances quickly."),
 	BRAVE("Brave", "Doesn't flee easily; feels safe more often."),
 	COWARD("Coward", "Frightened by danger; seeks safety early."),
