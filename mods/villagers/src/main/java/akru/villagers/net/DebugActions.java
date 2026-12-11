@@ -23,8 +23,8 @@ import java.util.function.Function;
  * from building NBT, and tested against the real command tree in-game.
  * <p>
  * Parameter sources ({@code src}): {@code village} (here or any village by id), {@code villageId}
- * (any village by id), {@code villager} (villager profile ids), {@code state} (saved state names), or
- * fixed {@code options}.
+ * (any village by id), {@code villager} (villager profile ids), {@code player} (player names),
+ * {@code state} (saved state names), or fixed {@code options}.
  */
 public final class DebugActions {
 	public static final String VILLAGE = "Village";
@@ -32,7 +32,8 @@ public final class DebugActions {
 	public static final String VILLAGER = "Villager";
 	public static final String WORLD = "World";
 	public static final String STATES = "States";
-	public static final List<String> GROUPS = List.of(VILLAGE, RELATIONS, VILLAGER, WORLD, STATES);
+	public static final String PLAYERS = "Players";
+	public static final List<String> GROUPS = List.of(VILLAGE, RELATIONS, VILLAGER, PLAYERS, WORLD, STATES);
 
 	/** One parameter: a dropdown from a source or options, a number box, or a text box. */
 	public record Param(String key, String label, String type, String src, List<String[]> options, double min, double max, String def, boolean integer) {
@@ -198,6 +199,13 @@ public final class DebugActions {
 		out.add(a(VILLAGER, "Personality", v + "personality {axis} {level}", "From one pole (-100) to the other (100), e.g. cautious to bold.", villager(),
 				enumParam("axis", "Trait", Axis.class, x -> x.negative() + " – " + x.positive()), number("level", "Level (-100-100)", -100, 100, 0, false)));
 		out.add(a(VILLAGER, "Rename", v + "name {name}", "Given name, or given and family name.", villager(), text("name", "New name", "")));
+		// players
+		out.add(a(PLAYERS, "My standing", "villagers standing", "Your standing with every village that knows you."));
+		out.add(a(PLAYERS, "Set standing", e + "standing {player} {level}", "Moves a player's standing with the village to about this (-100 hated, 100 honoured).",
+				village(), new Param("player", "Player", "choice", "player", null, 0, 0, "", false), number("level", "Standing (-100-100)", -100, 100, 50, false)));
+		out.add(a(PLAYERS, "Show requests", e + "requests", "What the village is asking players for.", village()));
+		out.add(a(PLAYERS, "Post requests now", e + "requests post", "Looks over the village's needs now instead of at the week's end.", village()));
+		out.add(a(PLAYERS, "Clear requests", e + "requests clear", "Takes down every request.", village()));
 		// world
 		out.add(a(WORLD, "World screen", "villagers world", "Regions, routes, relations, news and the chronicle."));
 		out.add(a(WORLD, "List villages", "villagers list", "Every recorded village with its id."));

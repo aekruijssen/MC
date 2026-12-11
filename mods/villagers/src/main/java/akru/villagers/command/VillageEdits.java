@@ -162,6 +162,33 @@ public final class VillageEdits {
 		return "The " + p.kind.displayName().toLowerCase() + " was given up; what was gathered went back into the stores.";
 	}
 
+	// ------------------------------------------------------------------ players
+
+	/**
+	 * Moves a player's standing with the village to about {@code target} (-100..100), with a deed
+	 * that makes up the difference. How people feel isn't changed, so it lands near, not exactly.
+	 */
+	public static String standing(akru.villagers.player.Standing s, long day, String date, double target, List<Float> feelings) {
+		double before = akru.villagers.player.Reputation.score(s, day, feelings);
+		double people = feelings.isEmpty() ? 0 : (1 - akru.villagers.player.Reputation.DEEDS_SHARE) * Math.min(1, feelings.size() / 5.0);
+		double wanted = (Math.max(-100, Math.min(100, target)) - before) / (1 - people);
+		s.add(date, day, "An op's command", (float) wanted, false);
+		double after = akru.villagers.player.Reputation.score(s, day, feelings);
+		return s.name + ": " + akru.villagers.player.Reputation.Tier.of(before).displayName() + " (" + n(before) + ") → "
+				+ akru.villagers.player.Reputation.Tier.of(after).displayName() + " (" + n(after) + ").";
+	}
+
+	public static List<String> requests(List<akru.villagers.player.Quest> quests) {
+		List<String> out = new ArrayList<>();
+		for (akru.villagers.player.Quest q : quests) {
+			out.add("#" + q.id + " " + q.title + ": " + q.progress() + (q.complete() ? " (done)" : "") + ".");
+		}
+		if (out.isEmpty()) {
+			out.add("No requests posted.");
+		}
+		return out;
+	}
+
 	// ------------------------------------------------------------------ relations
 
 	public static String opinion(WorldState w, int a, int b, float value, String today) {

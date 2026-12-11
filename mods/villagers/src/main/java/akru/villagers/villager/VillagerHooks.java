@@ -91,9 +91,11 @@ public final class VillagerHooks {
 			JobRank rank = JobRank.of(primary != null, primary == null ? 0 : p.skills.get(primary));
 			factor = PriceLogic.factor(p.mood, affinity, p.traits, rank);
 		}
+		WorldData worldData = WorldData.get(villager.getServer());
+		factor += akru.villagers.player.PlayerLife.tier(worldData, worldData.village(p.villageId), player.getUuid()).priceFactor();
 		akru.villagers.village.Village village = config.villageEconomy ? WorldData.get(villager.getServer()).village(p.villageId) : null;
 		var economy = village == null ? null : village.economy;
-		if (!config.moodAffectsPrices && economy == null) {
+		if (!config.moodAffectsPrices && economy == null && factor == 0) {
 			return;
 		}
 		for (TradeOffer offer : villager.getOffers()) {
@@ -179,6 +181,8 @@ public final class VillagerHooks {
 		p.memories.add(Memories.of(MemoryType.TRADED_WITH, player.getUuid(), player.getName().getString(), data.calendar.now(),
 				"Traded with " + player.getName().getString()));
 		p.skills.practice(Skill.TRADING, 0.5, 1f);
+		akru.villagers.player.PlayerLife.everyday(data, data.village(p.villageId), player.getUuid(), player.getName().getString(), "Traded at the market",
+				akru.villagers.player.Reputation.TRADE, akru.villagers.player.Reputation.TRADE_DAILY_CAP);
 		p.needs.add(Need.RESPECT, 2f);
 		p.needs.add(Need.FULFILMENT, 1f);
 		data.markDirty();
@@ -205,6 +209,8 @@ public final class VillagerHooks {
 			r.addTrust(-20f);
 			r.addFamiliarity(5f);
 			CalendarInstant now = data.calendar.now();
+			akru.villagers.player.PlayerLife.everyday(data, data.village(p.villageId), player.getUuid(), name, "Hurt our people",
+					akru.villagers.player.Reputation.ATTACKED_VILLAGER, 2 * akru.villagers.player.Reputation.ATTACKED_VILLAGER);
 			p.knowledge.learn(Rumours.aboutPlayer("attack:" + player.getUuid() + ":" + p.profileId + ":" + now.seasonIndex() + ":" + now.day(),
 					name + " attacked " + p.displayName(), player.getUuid(), name, -0.5f, now));
 		}
@@ -215,6 +221,9 @@ public final class VillagerHooks {
 
 	/** Sneak + right-click: talk to a villager, hand over what they asked for, or give a gift. Otherwise vanilla. */
 	public static ActionResult onInteract(PlayerEntity player, VillagerEntity villager, Hand hand) {
+		if (!player.isSneaking() && !villager.getWorld().isClient() && refusesTrade(player, villager, hand == Hand.MAIN_HAND)) {
+			return ActionResult.FAIL;
+		}
 		if (!player.isSneaking() || hand != Hand.MAIN_HAND || !VillagersConfig.get().villagerRequests) {
 			return ActionResult.PASS;
 		}
@@ -258,11 +267,74 @@ public final class VillagerHooks {
 			data.markDirty();
 			return ActionResult.SUCCESS;
 		}
+		akru.villagers.village.Village home = data.village(p.villageId);
+		if (home != null && !stack.isEmpty()) {
+			if (akru.villagers.player.PlayerLife.isLetterFor(stack, home)) {
+				say(player, p, akru.villagers.player.PlayerLife.deliverLetter(data, home, player, stack));
+				effects(villager, true);
+				return ActionResult.SUCCESS;
+			}
+			if (stack.isOf(Items.WRITTEN_BOOK) && stack.getNbt() != null && stack.getNbt().contains(akru.villagers.player.PlayerLife.LETTER_TAG)) {
+				akru.villagers.village.Village to = data.village(stack.getNbt().getCompound(akru.villagers.player.PlayerLife.LETTER_TAG).getInt("to"));
+				say(player, p, "That letter isn't for us" + (to == null ? "." : "; it's for " + to.name + "."));
+				return ActionResult.SUCCESS;
+			}
+			String line = akru.villagers.player.PlayerLife.hand(data, home, player, stack);
+			if (line != null) {
+				say(player, p, line);
+				effects(villager, !line.startsWith("We don't"));
+				return ActionResult.SUCCESS;
+			}
+		}
 		if (!stack.isEmpty()) {
 			return gift(player, villager, p, stack, data);
 		}
 		talk(player, p, data);
+		if (home != null) {
+			villageNeeds(player, p, home, data);
+		}
 		return ActionResult.SUCCESS;
+	}
+
+	/** At Hated, nobody in the village will trade with the player. */
+	static boolean refusesTrade(PlayerEntity player, VillagerEntity villager, boolean say) {
+		VillagerProfile p = profile(villager);
+		if (p == null) {
+			return false;
+		}
+		WorldData data = WorldData.get(villager.getServer());
+		akru.villagers.village.Village v = data.village(p.villageId);
+		if (akru.villagers.player.PlayerLife.tier(data, v, player.getUuid()).trades()) {
+			return false;
+		}
+		if (say) {
+			say(player, p, "Nobody in " + v.name + " will trade with you.");
+			effects(villager, false);
+		}
+		return true;
+	}
+
+	/** After a chat: a letter to carry, or what the village needs. */
+	private static void villageNeeds(PlayerEntity player, VillagerProfile p, akru.villagers.village.Village home, WorldData data) {
+		String letter = akru.villagers.player.PlayerLife.takeLetter(data, home, player);
+		if (letter != null) {
+			say(player, p, letter);
+			return;
+		}
+		if (!akru.villagers.player.PlayerLife.tier(data, home, player.getUuid()).trusted()) {
+			return;
+		}
+		for (akru.villagers.player.Quest q : home.players.quests) {
+			if (!q.complete() && q.kind != akru.villagers.player.Quest.Kind.LETTER) {
+				say(player, p, switch (q.kind) {
+					case HUNT -> "Monsters have been at us. Kill them near the village and we'll pay you.";
+					default -> "The village needs " + q.remaining() + " " + q.good.displayName().toLowerCase() + " ("
+							+ akru.villagers.player.PlayerLife.examples(q.good) + "). Bring it to any of us"
+							+ (home.building(akru.villagers.village.build.BuildingKind.NOTICE_BOARD) != null ? " or the notice board." : ".");
+				});
+				return;
+			}
+		}
 	}
 
 	private static ActionResult gift(PlayerEntity player, VillagerEntity villager, VillagerProfile p, ItemStack stack, WorldData data) {
@@ -287,6 +359,8 @@ public final class VillagerHooks {
 		r.addTrust(gain * 0.4f);
 		r.addFamiliarity(2f);
 		r.lastGiftDay = day;
+		akru.villagers.player.PlayerLife.everyday(data, data.village(p.villageId), player.getUuid(), player.getName().getString(), "Brought gifts",
+				akru.villagers.player.Reputation.GIFT, akru.villagers.player.Reputation.GIFT_DAILY_CAP);
 		p.memories.add(Memories.of(MemoryType.GIFT_RECEIVED, player.getUuid(), player.getName().getString(), data.calendar.now(),
 				"Got a gift from " + player.getName().getString()));
 		say(player, p, gain >= 5 ? "For me? How kind of you!" : "Oh, thank you.");
@@ -404,6 +478,10 @@ public final class VillagerHooks {
 			HistoryRecorder.post(data, VillagersEventType.VILLAGER_SEEKS_JUSTICE, List.of(other.profileId), other.villageId,
 					other.displayName() + " swore to seek justice for " + lost.displayName() + " against " + (playerId != null ? "" : "the ") + targetName + ".");
 		}
+		if (playerId != null) {
+			akru.villagers.player.PlayerLife.deed(data, data.village(lost.villageId), playerId, targetName, "Killed " + lost.displayName(),
+					akru.villagers.player.Reputation.KILLED_VILLAGER);
+		}
 		if (playerId != null && villager.getWorld() instanceof ServerWorld world) {
 			Fact news = Rumours.aboutPlayer("killed:" + lost.profileId, targetName + " killed " + lost.displayName(), playerId, targetName, -1f, now);
 			for (VillagerEntity witness : world.getEntitiesByClass(VillagerEntity.class, villager.getBoundingBox().expand(24), e -> e != villager && e.isAlive())) {
@@ -419,12 +497,15 @@ public final class VillagerHooks {
 	}
 
 	/** A monster died: villagers seeking justice against its kind count it. */
-	public static void onMobDeath(LivingEntity entity) {
+	public static void onMobDeath(LivingEntity entity, @Nullable DamageSource source) {
 		if (!(entity instanceof Monster) || entity.getServer() == null || !(entity.getWorld() instanceof ServerWorld world)) {
 			return;
 		}
 		String type = Registries.ENTITY_TYPE.getId(entity.getType()).toString();
 		WorldData data = WorldData.get(entity.getServer());
+		if (source != null && source.getAttacker() instanceof PlayerEntity player) {
+			akru.villagers.player.PlayerLife.killedMonster(data, player, world.getRegistryKey().getValue().toString(), entity.getBlockPos());
+		}
 		for (VillagerEntity v : world.getEntitiesByClass(VillagerEntity.class, entity.getBoundingBox().expand(48), Entity::isAlive)) {
 			VillagerProfile p = profile(v);
 			if (p == null) {

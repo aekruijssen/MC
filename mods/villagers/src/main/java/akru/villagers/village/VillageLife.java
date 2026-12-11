@@ -157,6 +157,7 @@ public final class VillageLife {
 						projects(world, data, v, members, now);
 					}
 				}
+				akru.villagers.player.PlayerLife.requests(server, data, v);
 			} catch (RuntimeException e) {
 				Villagers.LOGGER.error("Village {} had trouble with its day", v.id, e);
 			}
@@ -458,6 +459,11 @@ public final class VillageLife {
 				VillagersConfig.get().villageRadius, PointOfInterestStorage.OccupationStatus.HAS_SPACE);
 	}
 
+	/** Days since monsters or raiders last attacked the village (a large number if never). */
+	public static int daysSinceAttack(Village v, CalendarInstant now) {
+		return daysSinceRaid(v.society, now);
+	}
+
 	static int daysSinceRaid(@Nullable Society s, CalendarInstant now) {
 		if (s == null || s.lastAttack == null) {
 			return 100_000;
@@ -672,6 +678,17 @@ public final class VillageLife {
 		}
 		var state = player.getServerWorld().getBlockState(pos);
 		if (b.kind == BuildingKind.NOTICE_BOARD && !state.isAir()) {
+			if (player.isSneaking()) {
+				// sneak with goods to hand them in; with an empty hand, to take a letter waiting to be carried
+				var stack = player.getMainHandStack();
+				String line = stack.isEmpty() ? akru.villagers.player.PlayerLife.takeLetter(data, v, player)
+						: akru.villagers.player.PlayerLife.hand(data, v, player, stack);
+				if (line != null) {
+					player.sendMessage(net.minecraft.text.Text.literal(v.name + ": ").formatted(net.minecraft.util.Formatting.GOLD)
+							.append(net.minecraft.text.Text.literal(line).formatted(net.minecraft.util.Formatting.WHITE)), false);
+					return net.minecraft.util.ActionResult.SUCCESS;
+				}
+			}
 			akru.villagers.net.VillagersNetworking.openView(player, akru.villagers.net.ViewKind.NOTICE_BOARD, String.valueOf(v.id));
 			return net.minecraft.util.ActionResult.SUCCESS;
 		}

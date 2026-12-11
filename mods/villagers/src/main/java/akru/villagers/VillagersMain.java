@@ -46,7 +46,7 @@ public final class VillagersMain implements ModInitializer {
 			if (entity instanceof VillagerEntity villager && entity.getServer() != null) {
 				VillagerTracker.onDeath(villager, source, entity.getServer());
 			} else {
-				akru.villagers.villager.VillagerHooks.onMobDeath(entity);
+				akru.villagers.villager.VillagerHooks.onMobDeath(entity, source);
 			}
 		});
 		net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player, world, hand, entity, hit) ->
@@ -92,6 +92,7 @@ public final class VillagersMain implements ModInitializer {
 			akru.villagers.village.SocietyLife.daily(data);
 			akru.villagers.village.VillageLife.daily(server, data);
 			akru.villagers.world.WorldLife.daily(server, data);
+			akru.villagers.player.PlayerLife.daily(server, data);
 			if (after.seasonIndex() != before.seasonIndex()) {
 				int startingYear = VillagersConfig.get().startingYear;
 				if (after.year(startingYear) != before.year(startingYear)) {

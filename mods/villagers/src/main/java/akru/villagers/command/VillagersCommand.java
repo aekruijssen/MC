@@ -37,6 +37,7 @@ import java.util.List;
  * /villagers list                 list recorded villages
  * /villagers world                open the world screen (regions, routes, relations, news)
  * /villagers date                 today's date and season
+ * /villagers standing             your standing with every village that knows you
  * /villagers village build|banner|survey   (ops) civic buildings, the village banner, re-survey the land
  * /villagers edit here|<id> ...  (ops) change a village's stores, treasury, policies, values, project, name and relations
  * /villagers debug ...            (ops) ui (the debug screen), scan, advance calendar, show recent events; raid|caravan|war|peace <id> with the village you're in
@@ -73,6 +74,7 @@ public final class VillagersCommand {
 				.then(StateCommand.build())
 				.then(EditCommand.build())
 				.then(CommandManager.literal("date").executes(VillagersCommand::date))
+				.then(CommandManager.literal("standing").executes(VillagersCommand::standing))
 				.then(CommandManager.literal("debug")
 						.requires(src -> src.hasPermissionLevel(2))
 						.then(CommandManager.literal("ui").executes(ctx -> {
@@ -114,6 +116,34 @@ public final class VillagersCommand {
 			ctx.getSource().sendFeedback(() -> Text.literal(result), true);
 			return 1;
 		}));
+	}
+
+	/** Your standing with each village that knows you, best first. */
+	private static int standing(CommandContext<ServerCommandSource> ctx) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+		ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+		WorldData data = WorldData.get(ctx.getSource().getServer());
+		List<Text> lines = new ArrayList<>();
+		List<Village> known = new ArrayList<>();
+		for (Village v : data.villages()) {
+			if (v.players.standing.containsKey(player.getUuidAsString()) || !akru.villagers.player.PlayerLife.feelings(data, v, player.getUuid()).isEmpty()) {
+				known.add(v);
+			}
+		}
+		known.sort((a, b) -> Double.compare(akru.villagers.player.PlayerLife.score(data, b, player.getUuid()),
+				akru.villagers.player.PlayerLife.score(data, a, player.getUuid())));
+		for (Village v : known) {
+			double score = akru.villagers.player.PlayerLife.score(data, v, player.getUuid());
+			var tier = akru.villagers.player.Reputation.Tier.of(score);
+			Formatting colour = score >= 20 ? Formatting.GREEN : score <= -20 ? Formatting.RED : Formatting.GRAY;
+			lines.add(Text.literal("#" + v.id + " " + v.name + ": ").formatted(Formatting.GOLD)
+					.append(Text.literal(tier.displayName() + " (" + Math.round(score) + ")").formatted(colour)));
+		}
+		if (lines.isEmpty()) {
+			ctx.getSource().sendFeedback(() -> Text.literal("No village knows you yet."), false);
+			return 0;
+		}
+		lines.forEach(l -> ctx.getSource().sendFeedback(() -> l, false));
+		return lines.size();
 	}
 
 	private static int inspectLooking(ServerPlayerEntity player) {

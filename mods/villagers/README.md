@@ -176,12 +176,24 @@ A hungry villager with nothing in their pockets eats from the stores (up to thre
 
 **The world in state files.** `/villagers state export` now saves the world too: how every pair of villages stands (opinion, trust, agreements, memories, wars, vassals, truces), region names and the world's history, in the file's `world` section. `load` puts it back (villages bind by their keys). `generate` now also invents the world's past: the same years are played out between the villages, so they start with friendships, old grudges, alliances, vassals and wars that have a history.
 
+## What Phase 4 adds: you and the villages
+
+**Standing.** Every village keeps its own opinion of each player, built from what they've done there: trading, gifts, helping villagers, defending the village from monsters, finishing its requests and carrying its letters raise it; hurting its people lowers it, and killing one lowers it a lot. Small everyday deeds count for less the more of them there are, and all deeds fade over the years. How the village's people feel about you counts too. Standing runs from **hated** through **distrusted**, **stranger**, **welcome** and **friend** to **honoured**. It moves prices (friends get a discount, the distrusted pay more), and nobody in a village that hates you will trade with you or take your help.
+
+**Word travels.** A notable deed (a killing, a finished request, a letter delivered) goes in the village's chronicle and travels to the villages that know it, at a traveller's pace, losing half its weight at each village and going no further than two. Villages that hear of it note "Heard that ..." in their opinion of you.
+
+**Requests.** Each week a village looks at its stores and posts up to four requests on its notice board: food or materials it's running short of, what its building project still needs, a hunt when monsters have been at it, and a letter to carry to a neighbour (a letter of peace to one it has fallen out with). Rewards are paid from the treasury at a fair price, and a village never promises more than half of what it has. Sneak + right-click a villager (or sneak on the notice board) with the goods to hand them in; it takes only what's still wanted and pays as you go. Talk to a villager with an empty hand to be told what the village needs, or be given its letter. A letter is a written book: hand it to anyone in the village it's addressed to. A letter of peace may end the tension between them.
+
+**Screens.** The village screen has **Requests** and **Standing** tabs (your standing there and what it does to prices, what the village remembers of you, how its guilds and factions see you, and how other travellers stand). The notice board shows the requests too.
+
 ## Controls & commands
 
 | Input | What it does |
 |---|---|
 | **I** key (rebindable) | Looking at a villager: open their screen. Otherwise: open the screen of the village you're in. |
-| **Sneak + right-click** a villager | Talk (empty hand), hand over what they asked for, or give a gift. |
+| **Sneak + right-click** a villager | Talk (empty hand; you may be told what the village needs or given its letter), hand over what they or the village asked for, deliver a letter, or give a gift. |
+| **Sneak + right-click** a notice board | With goods in hand: hand them in for the village's requests. Empty-handed: take its letter, if there's one to carry. |
+| `/villagers standing` | Your standing in every village that knows you. |
 | `/villagers inspect [villager]` | Open a villager's screen (the one you're looking at, or a target selector). |
 | `/villagers village [id]` | Open a village's screen (the one you're in, or by id). |
 | `/villagers list` | List recorded villages. |
@@ -199,6 +211,8 @@ A hungry villager with nothing in their pockets eats from the stores (up to thre
 | `/villagers edit here\|<id> project start <kind>\|finish\|cancel` | (op) Start a building project, finish it (it goes up on the village's next day), or give it up (materials go back into the stores). |
 | `/villagers edit here\|<id> relation <other> [opinion <-100..100>\|trust <0..100>\|status <status>]` | (op) Show how two villages stand, or set opinion, trust or status (`peace`, `tension`, `embargo`, `skirmishes`; use `debug war`/`debug peace` for wars). |
 | `/villagers edit here\|<id> relation <other> treaty add\|remove <treaty>` | (op) Agree or break off `trade`, `alliance`, `non_aggression` or `marriage`. Also `truce end`, and `know` to tell both villages the way between them. |
+| `/villagers edit here\|<id> standing <player> [<-100..100>]` | (op) Show or set a player's standing in a village. |
+| `/villagers edit here\|<id> requests [post\|clear]` | (op) Show the village's requests, post this week's now, or take them all down. |
 | `/villagers edit here\|<id> rename <name>` | (op) Rename the village (noted in its chronicle). |
 | `/villagers edit villager <profile id> show\|need\|skill\|personality\|name ...` | (op) Show a villager's needs, skills and personality, or set a need or skill (0–100), a personality trait (-100 to 100, e.g. cautious to bold) or their name. Profile ids are easiest picked in the debug screen. |
 | `/villagers debug ui` | (op) Open the debug screen: every command above as a button, with dropdowns for which village or villager and how, and boxes for amounts. Its output shows in the screen. You can also bind a key to it (Controls → Villagers → Debug screen; unbound by default). |
@@ -241,6 +255,8 @@ On a screen, click blue links to jump to villagers or villages. Use **Back** to 
 | `conflictBlockDamage` | false | Live raids in total war bring a ravager, which tramples crops and leaves |
 | `conflictInvolvesPlayerBuilds` | false | Settlements you built can be raided in the flesh too (their stores are raided either way) |
 | `caravans` | true | Caravans you can see walk into villages near you when a trade route brings goods |
+| `reputation` | true | Villages remember what each player has done there; standing moves prices and can stop trade |
+| `villageRequests` | true | Villages post requests (supplies, building materials, hunts, letters) and pay for them from their treasury |
 | `villageSocieties` | true | Record a society for villages that have none, and run societies day by day (elections, holidays, guilds, militia, legitimacy) |
 
 ## Data packs
@@ -275,6 +291,7 @@ src/main/java/akru/villagers
 │   ├── environment/ climate, land survey, resources, hazards
 │   ├── economy/     goods, trades, stores, the day's economy (pure logic)
 │   └── build/       civic building plans, site finding, styles, the builder
+├── player/         players' standing in villages, word of deeds, village requests and letters
 ├── world/          the world map, travel costs from terrain, regions, relations, trade routes, news, culture drift
 │                   (WorldSim and friends are pure logic; TerrainProbe and WorldLife connect them to the game)
 ├── net/            screen data (built on the server) and networking

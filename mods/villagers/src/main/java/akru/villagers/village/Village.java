@@ -65,6 +65,8 @@ public final class Village {
 	/** What the village is building now, if anything. */
 	@Nullable
 	public akru.villagers.village.build.Project project;
+	/** What it remembers of each player, and what it asks of them. */
+	public akru.villagers.player.VillagePlayers players = new akru.villagers.player.VillagePlayers();
 
 	static final com.google.gson.Gson GSON = new com.google.gson.GsonBuilder().create();
 
@@ -152,6 +154,9 @@ public final class Village {
 		if (project != null) {
 			t.putString("project", GSON.toJson(project));
 		}
+		if (!players.standing.isEmpty() || !players.quests.isEmpty() || players.nextQuest > 1) {
+			akru.villagers.core.LongStrings.put(t, "players", GSON.toJson(players));
+		}
 		return t;
 	}
 
@@ -211,6 +216,13 @@ public final class Village {
 				v.project = GSON.fromJson(t.getString("project"), akru.villagers.village.build.Project.class);
 				if (v.project != null && v.project.kind == null) {
 					v.project = null;
+				}
+			}
+			if (t.contains("players")) {
+				akru.villagers.player.VillagePlayers vp = GSON.fromJson(akru.villagers.core.LongStrings.get(t, "players"), akru.villagers.player.VillagePlayers.class);
+				if (vp != null) {
+					vp.quests.removeIf(q -> q == null || q.kind == null);
+					v.players = vp;
 				}
 			}
 			if (t.contains("buildings")) {

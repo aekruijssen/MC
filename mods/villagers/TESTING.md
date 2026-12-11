@@ -211,6 +211,21 @@ In-game (`VillagersWorldGameTests`, part 1, +5, 47 total):
 - a player who walks from one village to another within ten days carries word between them, but not after a longer journey;
 - the world map is saved with the world.
 
+### Phase 4, part 1: standing and requests
+
+Unit:
+- `ReputationTest`: deeds add up and fade with a half-life; repeated everyday deeds are capped; scores stay within ±100 and map to tiers (only the hated can't trade); people's feelings count more the more of them know you; notable deeds travel at half weight per village over known, passable ways and no further than two villages, and arrive as heard deeds.
+- `QuestBoardTest`: a village short of grain asks for it, a well-stocked content one asks nothing; a building project's missing materials are asked for; hunts after attacks; a letter of peace to the tense neighbour, not the one at war; never more than four open or more than half the treasury promised; a poor village still asks but can't pay; deliveries are paid as they come and shared between helpers; requests come down when done, stale or no longer needed; held items find their request.
+- `VillageTest.standingAndRequestsSurviveSaving`.
+
+In-game (`VillagersPlayerGameTests`, +5, 65 total):
+- a hungry village posts a request for grain; a player hands in wheat by sneak + right-click, only what was wanted is taken, it goes into the stores, is paid from the treasury, raises their standing and names them in the chronicle;
+- killing two villagers makes a player hated, and villagers then refuse to trade;
+- a tense village asks for a letter of peace; an empty-handed chat hands it over; the sending village won't take it back, the other village does, its opinion rises, the carrier is paid and both villages think well of them;
+- word of a killing reaches a neighbour along a known way in a few days, at half weight;
+- killing monsters in a village counts towards its hunt, which pays when done; kills far from any village don't count.
+- Found by these tests: a letter's payment lands in the hand the letter was in (that's fine, but the test assumed an empty hand), and `getSlotWithStack` doesn't find items with NBT.
+
 ### Test states and debug commands
 
 - `ExampleStatesTest` also checks every bundled state: its world section refers to its own villages, wars and overlords are one of the pair, and the test states give every village a place, at least 200 blocks from the others.

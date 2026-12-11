@@ -43,6 +43,36 @@ class VillageTest {
 	}
 
 	@Test
+	void standingAndRequestsSurviveSaving() {
+		Village v = sample(3, new BlockPos(0, 64, 0));
+		UUID alex = UUID.randomUUID();
+		v.players.of(alex.toString(), "Alex").add("4Sp1", 100, "Killed Edda", -45, false);
+		v.players.of(alex.toString(), "Alex").add("4Sp2", 101, "Heard that Alex helped Ashby", 5, true);
+		akru.villagers.player.Quest q = new akru.villagers.player.Quest();
+		q.id = 7;
+		q.kind = akru.villagers.player.Quest.Kind.SUPPLY;
+		q.good = akru.villagers.village.economy.Good.GRAIN;
+		q.count = 40;
+		q.done = 12;
+		q.reward = 5;
+		q.helpers.put(alex.toString(), 12);
+		v.players.quests.add(q);
+		v.players.nextQuest = 8;
+		Village w = Village.fromNbt(v.toNbt());
+		var s = w.players.standing.get(alex.toString());
+		assertEquals("Alex", s.name);
+		assertEquals(2, s.deeds.size());
+		assertTrue(s.deeds.get(1).heard);
+		assertEquals(-40, s.score(101), 1, "the same score back");
+		var back = w.players.quests.get(0);
+		assertEquals(akru.villagers.village.economy.Good.GRAIN, back.good);
+		assertEquals(12, back.done);
+		assertEquals(12, back.helpers.get(alex.toString()));
+		assertEquals(8, w.players.nextQuest);
+		assertTrue(Village.fromNbt(sample(4, BlockPos.ORIGIN).toNbt()).players.standing.isEmpty(), "nothing saved when there's nothing");
+	}
+
+	@Test
 	void playerBuiltHasNoStructure() {
 		Village v = sample(1, BlockPos.ORIGIN);
 		v.origin = VillageOrigin.PLAYER_BUILT;

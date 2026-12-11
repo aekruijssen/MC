@@ -177,6 +177,11 @@ public final class Views {
 	}
 
 	public static ViewModel village(MinecraftServer server, Village v) {
+		return village(server, v, null);
+	}
+
+	/** @param viewer the player looking, for their own standing */
+	public static ViewModel village(MinecraftServer server, Village v, @org.jetbrains.annotations.Nullable java.util.UUID viewer) {
 		WorldData data = WorldData.get(server);
 		CalendarInstant now = data.calendar.now();
 		List<VillagerProfile> members = new ArrayList<>();
@@ -265,6 +270,8 @@ public final class Views {
 		EconomyViews.economyTab(vm, v);
 		EconomyViews.environmentTab(vm, v, now);
 		WorldViews.relationsTab(vm, v, data);
+		akru.villagers.player.PlayerViews.requestsTab(vm, v, data);
+		akru.villagers.player.PlayerViews.standingTab(vm, v, data, viewer);
 
 		vm.tab("Chronicle");
 		List<String> earlier = SocietyViews.earlierHistory(v);

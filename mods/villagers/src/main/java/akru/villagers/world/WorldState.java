@@ -64,6 +64,8 @@ public final class WorldState {
 	public long lastDay = -1;
 	/** Set when the map changed, so regions are worked out again. */
 	public boolean regionsStale = true;
+	/** Word of what players did, on its way between villages. */
+	public List<akru.villagers.player.Reputation.Word> word = new ArrayList<>();
 
 	// lookups, rebuilt when the lists change size (they're only ever added to or removed from)
 	private transient Map<Long, Edge> edgeIndex;
@@ -202,6 +204,8 @@ public final class WorldState {
 		if (w.eventsSeen == null) w.eventsSeen = new TreeMap<>();
 		if (w.regionNames == null) w.regionNames = new TreeMap<>();
 		if (w.regionHistory == null) w.regionHistory = new TreeMap<>();
+		if (w.word == null) w.word = new ArrayList<>();
+		w.word.removeIf(x -> x == null || x.player == null);
 		w.relations.removeIf(r -> r == null);
 		w.edges.removeIf(e -> e == null);
 		for (Relation r : w.relations) {

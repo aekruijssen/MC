@@ -261,6 +261,10 @@ final class GoalPursuit {
 			p.goals.addBonus(r.goal, 0.3f);
 		}
 		p.needs.add(Need.FULFILMENT, 15f);
+		if (!apology) {
+			akru.villagers.player.PlayerLife.deed(data, data.village(p.villageId), player.getUuid(), name, "Helped " + p.displayName(),
+					akru.villagers.player.Reputation.HELPED_VILLAGER);
+		}
 		p.needs.add(Need.RESPECT, 5f);
 		p.memories.add(Memories.of(MemoryType.HELPED_BY, player.getUuid(), name, now,
 				(apology ? "Accepted an apology from " : "Was helped by ") + name));

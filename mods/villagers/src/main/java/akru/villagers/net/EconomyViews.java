@@ -245,6 +245,8 @@ public final class EconomyViews {
 			vm.text("Villagers' trade prices follow these: they charge more for what's scarce and pay more for what the village needs.");
 		}
 
+		akru.villagers.player.PlayerViews.requestsTab(vm, v, data);
+
 		vm.tab("Laws");
 		List<Governance.Law> laws = s == null ? List.of() : s.governance.laws.stream().filter(l -> l.repealed == null).toList();
 		if (laws.isEmpty()) {

@@ -97,6 +97,12 @@ public final class VillagersConfig {
 	/** Caravans you can see: a trader and llamas walk into a village near you when a trade route brings goods. */
 	public boolean caravans = true;
 
+	// --- Players (Phase 4) ---
+	/** Villages remember what each player does, word of it travels, and standing moves prices (Hated: no trade). */
+	public boolean reputation = true;
+	/** Villages post requests from what they really need (supplies, materials, hunts, letters), paid from their treasury. */
+	public boolean villageRequests = true;
+
 	// --- Events / history ---
 	/** Max entries kept in the world event log (older ones are dropped; village chronicles are kept separately). */
 	public int maxWorldEvents = 5000;

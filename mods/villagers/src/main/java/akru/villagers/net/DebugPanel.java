@@ -117,6 +117,14 @@ public final class DebugPanel {
 			Villagers.LOGGER.warn("Could not list states for the debug screen", e);
 		}
 		root.put("states", states);
+		NbtList players = new NbtList();
+		for (String name : akru.villagers.command.EditCommand.playerNames(player.getServer())) {
+			NbtCompound t = new NbtCompound();
+			t.putString("v", name);
+			t.putString("l", name.equals(player.getName().getString()) ? name + " (you)" : name);
+			players.add(t);
+		}
+		root.put("players", players);
 		NbtList groups = new NbtList();
 		DebugActions.GROUPS.forEach(g -> groups.add(NbtString.of(g)));
 		root.put("groups", groups);

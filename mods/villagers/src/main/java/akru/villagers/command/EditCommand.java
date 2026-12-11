@@ -129,6 +129,30 @@ public final class EditCommand {
 			return List.of(old + " is now called " + name + ".");
 		}))));
 
+		// players
+		root.then(CommandManager.literal("standing").then(CommandManager.argument("player", StringArgumentType.word()).suggests(PLAYERS)
+				.then(CommandManager.argument("level", FloatArgumentType.floatArg(-100, 100)).executes(run(target, (ctx, d, v) -> {
+					String name = StringArgumentType.getString(ctx, "player");
+					java.util.UUID id = playerId(ctx, d, name);
+					var s = v.players.of(id.toString(), name);
+					return List.of(VillageEdits.standing(s, akru.villagers.player.PlayerLife.today(d), Views.date(d.calendar.now()),
+							FloatArgumentType.getFloat(ctx, "level"), akru.villagers.player.PlayerLife.feelings(d, v, id)));
+				})))));
+		root.then(CommandManager.literal("requests").executes(run(target, (ctx, d, v) -> VillageEdits.requests(v.players.quests)))
+				.then(CommandManager.literal("post").executes(run(target, (ctx, d, v) -> {
+					if (v.economy == null) {
+						throw new IllegalArgumentException(v.name + " has no stores yet (its economy starts on its first day).");
+					}
+					v.players.planned = -1000;
+					akru.villagers.player.PlayerLife.requests(ctx.getSource().getServer(), d, v);
+					return VillageEdits.requests(v.players.quests);
+				})))
+				.then(CommandManager.literal("clear").executes(run(target, (ctx, d, v) -> {
+					int n = v.players.quests.size();
+					v.players.quests.clear();
+					return List.of("Took down " + n + " request" + (n == 1 ? "" : "s") + ".");
+				}))));
+
 		// projects
 		root.then(CommandManager.literal("project")
 				.then(CommandManager.literal("start").then(CommandManager.argument("kind", StringArgumentType.word()).suggests(suggest(BuildingKind.class))
@@ -220,6 +244,35 @@ public final class EditCommand {
 			throw new IllegalArgumentException(v.name + " has no society yet (it's founded on the village's first day).");
 		}
 		return v.society;
+	}
+
+	/** Online players and every player a village remembers, by name. */
+	private static final SuggestionProvider<ServerCommandSource> PLAYERS = (ctx, builder) ->
+			CommandSource.suggestMatching(playerNames(ctx.getSource().getServer()), builder);
+
+	public static List<String> playerNames(net.minecraft.server.MinecraftServer server) {
+		java.util.TreeSet<String> names = new java.util.TreeSet<>(List.of(server.getPlayerNames()));
+		for (Village v : WorldData.get(server).villages()) {
+			v.players.standing.values().forEach(s -> names.add(s.name));
+		}
+		names.remove("");
+		return new java.util.ArrayList<>(names);
+	}
+
+	/** A player's id by name: online, or remembered by some village. */
+	static java.util.UUID playerId(CommandContext<ServerCommandSource> ctx, WorldData data, String name) {
+		var online = ctx.getSource().getServer().getPlayerManager().getPlayer(name);
+		if (online != null) {
+			return online.getUuid();
+		}
+		for (Village v : data.villages()) {
+			for (var e : v.players.standing.entrySet()) {
+				if (e.getValue().name.equalsIgnoreCase(name)) {
+					return java.util.UUID.fromString(e.getKey());
+				}
+			}
+		}
+		throw new IllegalArgumentException("No player called " + name + " is online or known to any village.");
 	}
 
 	private static Village other(CommandContext<ServerCommandSource> ctx, WorldData data, Village v) {
