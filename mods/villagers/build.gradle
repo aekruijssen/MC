@@ -89,6 +89,13 @@ tasks.named("check") {
 	dependsOn "runGametest"
 }
 
+// Every in-game test run starts from a fresh world, so tests never depend on what earlier runs left behind
+tasks.named("runGametest") {
+	doFirst {
+		delete(layout.buildDirectory.dir("gametest/world"))
+	}
+}
+
 jar {
 	from("LICENSE") {
 		rename { "${it}_${project.base.archivesName.get()}" }

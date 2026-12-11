@@ -11,5 +11,7 @@ public enum ViewKind {
 	/** The village the player is standing in. */
 	VILLAGE_HERE,
 	/** A village's notice board: news, laws, the market and the ledger, by village id. */
-	NOTICE_BOARD
+	NOTICE_BOARD,
+	/** The world: regions, routes, relations between villages, news and the world chronicle. */
+	WORLD
 }

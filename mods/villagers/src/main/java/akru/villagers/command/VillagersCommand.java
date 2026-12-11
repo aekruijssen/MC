@@ -34,6 +34,7 @@ import java.util.List;
  * /villagers inspect [villager]   open the villager screen (target or the one you're looking at)
  * /villagers village [id]         open the village screen (by id, or the one you're in)
  * /villagers list                 list recorded villages
+ * /villagers world                open the world screen (regions, routes, relations, news)
  * /villagers date                 today's date and season
  * /villagers village build|banner|survey   (ops) civic buildings, the village banner, re-survey the land
  * /villagers debug ...            (ops) scan, advance calendar, show recent events
@@ -63,6 +64,10 @@ public final class VillagersCommand {
 						.then(CommandManager.literal("banner").requires(src -> src.hasPermissionLevel(2)).executes(VillagersCommand::banner))
 						.then(CommandManager.literal("survey").requires(src -> src.hasPermissionLevel(2)).executes(VillagersCommand::survey)))
 				.then(CommandManager.literal("list").executes(VillagersCommand::list))
+				.then(CommandManager.literal("world").executes(ctx -> {
+					VillagersNetworking.openView(ctx.getSource().getPlayerOrThrow(), ViewKind.WORLD, "");
+					return 1;
+				}))
 				.then(StateCommand.build())
 				.then(CommandManager.literal("date").executes(VillagersCommand::date))
 				.then(CommandManager.literal("debug")

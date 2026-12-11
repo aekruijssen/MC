@@ -149,6 +149,26 @@ A hungry villager with nothing in their pockets eats from the stores (up to thre
 
 **Factions** now also recruit through friendship: someone who leans their way and has a good friend inside may be won over.
 
+## What Phase 3 adds (part 1): the world beyond the village
+
+**The map.** Every village goes on a world map, with a way to every other village within 2000 blocks. The mod reads the land along each way straight from the world generator (heights and biomes), so it works for land nobody has visited and never loads chunks. Flat land is quick, forests and swamps slow, mountains and steep climbs hard. Travelling along a river is easy but crossing one isn't. The open sea cuts off land routes, though two villages on the coast can go by boat. Each way gets a route ("along the river", "over the mountains", "by sea") and a number of days' travel.
+
+**Knowing each other.** Villages within 400 blocks know each other from the start. Others learn of each other through the neighbours they share (faster between trading partners), through rare explorers who cross even mountains, and through you: walk from one village to another within ten days and you bring word of each to the other.
+
+**Regions.** Villages joined by easy ways form regions; mountains, seas and long distances divide them. A region is named for its biggest village and its land ("the Ashford Valley", "the Duneholm Coast", "the Kestrel Highlands"), and keeps its name as villages join it.
+
+**Relations.** Every pair of villages that know each other has a standing: opinion, trust, memories and agreements. Opinion settles where their values, culture and faith, the trade between them, their memories of each other and their openness to outsiders put it, and moves weekly. Leaders' temperaments matter: warm leaders send envoys with gifts, hot-tempered ones trade insults. Friendly villages with goods to swap make **trade agreements**, then **pacts of peace**, **alliances** and **marriages** between leading families. Villages that fall out grow tense, put **embargoes** on each other and break alliances. Each village's chronicle records all this, and the world keeps its own.
+
+**Trade routes.** Goods move daily along trade routes from where they're plentiful to where they're scarce, and emeralds move back. Easy ways carry more.
+
+**News.** Notable events (raids, fires, famines, good harvests, elections, coups, schisms, new buildings...) travel from village to village along known ways at a traveller's pace, and fade after a few villages.
+
+**Cultures.** Trade and alliances slowly pull cultures together; villages cut off from each other drift apart.
+
+**Screens.** The village screen's **Relations** tab shows the village's region and every village it knows: the way there, how they stand, their agreements, trade and recent memories. `/villagers world` opens the **world screen**: regions, routes, relations between villages, news on the roads and the world's chronicle.
+
+Still to come in part 2: raids and wars, peace and vassalage, caravans you can see, and the `world` section of state files.
+
 ## Controls & commands
 
 | Input | What it does |
@@ -158,6 +178,7 @@ A hungry villager with nothing in their pockets eats from the stores (up to thre
 | `/villagers inspect [villager]` | Open a villager's screen (the one you're looking at, or a target selector). |
 | `/villagers village [id]` | Open a village's screen (the one you're in, or by id). |
 | `/villagers list` | List recorded villages. |
+| `/villagers world` | Open the world screen: regions, routes, relations, news and the world's chronicle. |
 | `/villagers date` | Today's date and season. |
 | `/villagers state generate\|export\|load\|list` | (op) Pre-seed history; see above. |
 | `/villagers village build <kind> [again]` | (op) Build one now in the village you're in (any village, including your own settlements): `notice_board`, `storehouse`, `town_hall`, `house`, `watchtower` or `market_stall`. A village gets only one of each civic building unless you add `again`; houses and stalls can always repeat. |
@@ -230,6 +251,8 @@ src/main/java/akru/villagers
 │   ├── environment/ climate, land survey, resources, hazards
 │   ├── economy/     goods, trades, stores, the day's economy (pure logic)
 │   └── build/       civic building plans, site finding, styles, the builder
+├── world/          the world map, travel costs from terrain, regions, relations, trade routes, news, culture drift
+│                   (WorldSim and friends are pure logic; TerrainProbe and WorldLife connect them to the game)
 ├── net/            screen data (built on the server) and networking
 ├── command/        /villagers
 └── mixin/          births, breeding, prices, trades

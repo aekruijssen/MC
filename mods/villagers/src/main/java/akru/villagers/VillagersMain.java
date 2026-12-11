@@ -81,6 +81,7 @@ public final class VillagersMain implements ModInitializer {
 		if (server.getTicks() % 200 == 0) {
 			akru.villagers.village.SocietyLife.ensureAll(data);
 			akru.villagers.village.VillageLife.ensureAll(server, data);
+			akru.villagers.world.WorldLife.ensureAll(server, data);
 		}
 	}
 
@@ -90,6 +91,7 @@ public final class VillagersMain implements ModInitializer {
 			data.markDirty();
 			akru.villagers.village.SocietyLife.daily(data);
 			akru.villagers.village.VillageLife.daily(server, data);
+			akru.villagers.world.WorldLife.daily(server, data);
 			if (after.seasonIndex() != before.seasonIndex()) {
 				int startingYear = VillagersConfig.get().startingYear;
 				if (after.year(startingYear) != before.year(startingYear)) {

@@ -36,6 +36,8 @@ public final class WorldData extends PersistentState {
 	private final Map<Integer, Village> villages = new LinkedHashMap<>();
 	private int nextVillageId = 1;
 	private final Deque<VillagersEvent> events = new ArrayDeque<>();
+	/** The world above the villages: the map, relations, regions, news (Phase 3). */
+	public akru.villagers.world.WorldState world = new akru.villagers.world.WorldState();
 
 	public static WorldData get(MinecraftServer server) {
 		return server.getOverworld().getPersistentStateManager().getOrCreate(WorldData::fromNbt, WorldData::new, KEY);
@@ -90,6 +92,20 @@ public final class WorldData extends PersistentState {
 		return villages.get(id);
 	}
 
+	/** Forget a village entirely (its people stay recorded, without a village). Used by tests and repairs. */
+	public void removeVillage(int id) {
+		Village v = villages.remove(id);
+		if (v != null) {
+			for (VillagerProfile p : profiles.values()) {
+				if (p.villageId == id) {
+					p.villageId = -1;
+				}
+			}
+			world.remove(id);
+			markDirty();
+		}
+	}
+
 	public Village newVillage() {
 		Village v = new Village(nextVillageId++);
 		villages.put(v.id, v);
@@ -138,6 +154,7 @@ public final class WorldData extends PersistentState {
 			e.add(event.toNbt());
 		}
 		nbt.put("events", e);
+		nbt.putString("world", world.toJson());
 		return nbt;
 	}
 
@@ -176,6 +193,13 @@ public final class WorldData extends PersistentState {
 			VillagersEvent e = VillagersEvent.fromNbt((NbtCompound) el);
 			if (e != null) {
 				data.events.addLast(e);
+			}
+		}
+		if (nbt.contains("world", NbtElement.STRING_TYPE)) {
+			try {
+				data.world = akru.villagers.world.WorldState.fromJson(nbt.getString("world"));
+			} catch (Exception ex) {
+				Villagers.LOGGER.error("The world map couldn't be read; it will be drawn again", ex);
 			}
 		}
 		return data;
