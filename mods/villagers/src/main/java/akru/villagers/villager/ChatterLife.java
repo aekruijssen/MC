@@ -100,6 +100,7 @@ public final class ChatterLife {
 		NbtCompound n = new NbtCompound();
 		n.putString("text", Text.Serializer.toJson(Text.literal(text)));
 		n.putString("billboard", "center");
+		n.putString("alignment", "center"); // (read even when absent, with an error in the log)
 		n.putInt("line_width", 140);
 		n.putInt("background", 0x90000000);
 		n.putFloat("view_range", 0.5f);
