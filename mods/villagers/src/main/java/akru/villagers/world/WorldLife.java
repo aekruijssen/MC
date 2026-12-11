@@ -88,6 +88,7 @@ public final class WorldLife {
 			}
 		}
 		travellers(server, data);
+		TrafficLife.check(server, data);
 	}
 
 	public static boolean addVillage(MinecraftServer server, WorldData data, Village v) {
@@ -112,7 +113,7 @@ public final class WorldLife {
 	}
 
 	@Nullable
-	static ServerWorld world(MinecraftServer server, String dimension) {
+	public static ServerWorld world(MinecraftServer server, String dimension) {
 		Identifier id = Identifier.tryParse(dimension);
 		return id == null ? null : server.getWorld(RegistryKey.of(RegistryKeys.WORLD, id));
 	}
@@ -464,7 +465,7 @@ public final class WorldLife {
 	 * where mobs move: land that's merely loaded would leave raiders or a caravan standing frozen.
 	 */
 	@Nullable
-	static net.minecraft.util.math.BlockPos approach(ServerWorld world, Village to, Village from, int distance) {
+	public static net.minecraft.util.math.BlockPos approach(ServerWorld world, Village to, Village from, int distance) {
 		double dx = from.center.getX() - to.center.getX();
 		double dz = from.center.getZ() - to.center.getZ();
 		double len = Math.max(1, Math.hypot(dx, dz));

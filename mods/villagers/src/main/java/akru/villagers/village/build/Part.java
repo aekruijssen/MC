@@ -5,5 +5,21 @@ public enum Part {
 	FLOOR, WALL, CORNER, BEAM, ROOF_STAIRS, ROOF_SLAB, ROOF_TOP, FENCE, DOOR_LOWER, DOOR_UPPER, WINDOW, LIGHT, BOARD, SIGN,
 	BARREL, CHEST, LECTERN, BANNER, TABLE, SEAT, AIR, BED_HEAD, BED_FOOT, LADDER, AWNING,
 	/** A post at deck level that carries on down through the water to the bed. */
-	PILE
+	PILE,
+	/** The sign by the door with the place's name on it. */
+	NAME_SIGN,
+	/** A cloth over a table (carpet in the village's colour). */
+	TABLE_TOP,
+	/** Stone of the village's foundation, for well rims and hearths. */
+	STONE, WATER, CANDLE, BOOKSHELF,
+	// workstations: the vanilla job sites, so the right villagers come to work here
+	CRAFTING, SMITHING, ANVIL, GRINDSTONE, BREWING, CAULDRON, COMPOSTER, CARTOGRAPHY, FLETCHING, LOOM, SMOKER, BLAST_FURNACE, STONECUTTER;
+
+	/** True for blocks that are a vanilla villager's job site. */
+	public boolean jobSite() {
+		return switch (this) {
+			case BARREL, LECTERN, SMITHING, GRINDSTONE, BREWING, CAULDRON, COMPOSTER, CARTOGRAPHY, FLETCHING, LOOM, SMOKER, BLAST_FURNACE, STONECUTTER -> true;
+			default -> false;
+		};
+	}
 }

@@ -415,6 +415,9 @@ public final class Views {
 			return p.goalAction.displayName() + (p.goalTargetName != null ? " (" + p.goalTargetName + ")" : "")
 					+ ", to " + p.goals.describe(p.focusGoal).toLowerCase();
 		}
+		if (p.intent == Intent.FOLLOW_ROUTINE && p.duty != akru.villagers.villager.Duties.Duty.NONE) {
+			return String.format(p.duty.displayName(), p.dutyName == null ? "their place" : p.dutyName);
+		}
 		return p.intent.displayName();
 	}
 

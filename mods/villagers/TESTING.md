@@ -267,6 +267,23 @@ In-game (`VillagersPlayerGameTests`, +2, 70 total):
 
 Manual check: in a generated village with someone watching, break a bed (fine, Standing tab shows it), `/villagers justice`, hand emeralds to a villager; `/villagers edit here justice <you> charge murder` and watch the golem; `/villagers edit here justice <you> pardon`.
 
+### Phase 4, part 5: places, routines, roads and traffic
+
+Unit:
+- `PlacesTest`: every establishment but a burial ground has a building, and every building founds a place that lives in it; establishments without a building come in order (well and tavern first), closed ones never, a dock only on the shore, and an old building counts for the first of its kind; new places are named for the village; signs wrap names into four lines of fifteen letters; each establishment's building has its workstations and its name over the door (on solid wall, outside); the way in from the door is left clear; establishment projects cost something.
+- `DutiesTest`: children at school in the morning only, and only if there's a school; keepers keep their places in working hours, the innkeeper until late, and keeping comes first; the leader's morning office hours; the militia on watch by day (with days off) and all at dusk, never at night; builders on the road, traders at the afternoon market, the sociable at the tavern; wares by profession; a villager's roll is fixed for the day.
+- `RoadsTest`: paths can be walked side to side (no corner-cutting) and keep to the straight line; door paths run to the centre once and stop short of it, the rest dropped when they meet a road, none for buildings out in the fields; trails have a signpost beside the start pointing the way, a lamp every sixteen blocks, run out to their reach (or halfway to a near neighbour), and none to a village next door; planning stops when there's too much to do, and remembers to plan later.
+- `TrafficTest`: busier with trade, quieter in tension and embargo, none at war, never overboard; boats by sea, peddlers and caravans by land; boats steer for their mark, round an island by turning off, give up when boxed in, and turn gradually the short way round.
+
+In-game (`VillagersVillageGameTests`, +5, 75 total):
+- the tavern gets a house built for the village's own tavern (not a second one), with a smoker and barrels and its name on the sign;
+- a workshop founds itself with its tools, which are job sites a villager can take;
+- a builder at the door lays the path, clearing the grass, until it meets the old road; a lamp post and a signpost pointing to Saltmere;
+- a boat sails down a channel and lands its trader on the bank;
+- a farmer carries bread to the market stall and comes back with an emerald, and puts it away off duty; the teacher heads into the school they keep.
+
+Manual check: in a generated village, `/villagers edit here roads plan` then watch the builders (or `/villagers edit here roads lay 50`); `/villagers village build tavern` and read the sign; `/villagers edit here traffic boat in <other id>` on the coast and `traffic caravan out <other id>`; watch the market stall in the afternoon and the school in the morning.
+
 ### Test states and debug commands
 
 - `ExampleStatesTest` also checks every bundled state: its world section refers to its own villages, wars and overlords are one of the pair, and the test states give every village a place, at least 200 blocks from the others.

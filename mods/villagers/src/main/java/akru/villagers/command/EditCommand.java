@@ -255,6 +255,52 @@ public final class EditCommand {
 			return List.of("Ended " + n + " disaster" + (n == 1 ? "" : "s") + ".");
 		})));
 		root.then(disaster);
+		// roads: see what's planned, plan now, or lay some at once
+		var roads = CommandManager.literal("roads").executes(run(target, (ctx, d, v) -> List.of(roadState(v))));
+		roads.then(CommandManager.literal("plan").executes(run(target, (ctx, d, v) -> {
+			akru.villagers.village.RoadLife.plan(d, v);
+			return List.of(roadState(v));
+		})));
+		roads.then(CommandManager.literal("lay").then(CommandManager.argument("steps", IntegerArgumentType.integer(1, 2000)).executes(run(target, (ctx, d, v) -> {
+			var world = ctx.getSource().getServer().getWorld(net.minecraft.registry.RegistryKey.of(net.minecraft.registry.RegistryKeys.WORLD,
+					new net.minecraft.util.Identifier(v.dimension)));
+			int n = IntegerArgumentType.getInteger(ctx, "steps");
+			int laid = 0;
+			for (int i = 0; i < n && world != null && v.roads.busy(); i++) {
+				var step = v.roads.next();
+				var r = akru.villagers.village.RoadLife.lay(world, v, step);
+				if (r == akru.villagers.village.RoadLife.Result.WAIT) {
+					break;
+				}
+				v.roads.done(r == akru.villagers.village.RoadLife.Result.LAID);
+				if (r == akru.villagers.village.RoadLife.Result.JOINED) {
+					v.roads.joined(step.road);
+				}
+				laid += r == akru.villagers.village.RoadLife.Result.LAID ? 1 : 0;
+			}
+			return List.of("Laid " + laid + " (" + roadState(v) + ").");
+		}))));
+		root.then(roads);
+		// traffic: send someone along the way to or from another village
+		var traffic = CommandManager.literal("traffic");
+		for (akru.villagers.world.Traffic.Kind tk : akru.villagers.world.Traffic.Kind.values()) {
+			for (String way : new String[]{"in", "out"}) {
+				traffic.then(CommandManager.literal(tk.name().toLowerCase()).then(CommandManager.literal(way)
+						.then(CommandManager.argument("other", IntegerArgumentType.integer(0)).executes(run(target, (ctx, d, v) -> {
+							Village o = other(ctx, d, v);
+							var world = ctx.getSource().getServer().getWorld(net.minecraft.registry.RegistryKey.of(net.minecraft.registry.RegistryKeys.WORLD,
+									new net.minecraft.util.Identifier(v.dimension)));
+							var t = world == null ? null : akru.villagers.world.TrafficLife.spawn(world, v, o, tk, way.equals("out"));
+							if (t == null) {
+								throw new IllegalArgumentException(tk == akru.villagers.world.Traffic.Kind.BOAT
+										? "No open water near " + v.name + " toward " + o.name + " (loaded, and out to sea that way)."
+										: "No loaded ground on the way between " + v.name + " and " + o.name + ".");
+							}
+							return List.of(t.getName().getString() + " at " + t.getBlockPos().toShortString() + ".");
+						})))));
+			}
+		}
+		root.then(traffic);
 
 		// projects
 		root.then(CommandManager.literal("project")
@@ -398,6 +444,13 @@ public final class EditCommand {
 			}
 		}
 		throw new IllegalArgumentException("No player called " + name + " is online or known to any village.");
+	}
+
+	private static String roadState(Village v) {
+		var r = v.roads;
+		var next = r.next();
+		return r.laid + " laid, " + r.todo.size() + " to lay" + (next != null ? ", next at " + next.x + " " + next.z + " (" + next.road + ")" : "")
+				+ "; planned: " + (r.planned.isEmpty() ? "nothing yet" : String.join(", ", r.planned));
 	}
 
 	private static Village other(CommandContext<ServerCommandSource> ctx, WorldData data, Village v) {

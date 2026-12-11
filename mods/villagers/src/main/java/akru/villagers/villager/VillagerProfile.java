@@ -119,6 +119,14 @@ public final class VillagerProfile {
 	public transient Mood mood = Mood.CONTENT;
 	public transient List<String> moodReasons = List.of();
 	public transient Intent intent = Intent.FOLLOW_ROUTINE;
+	/** What their routine has them doing (at school, on the watch), and the item we put in their hand for it. */
+	public transient Duties.Duty duty = Duties.Duty.NONE;
+	@Nullable
+	public transient String dutyName;
+	@Nullable
+	public transient String carrying;
+	/** The day they last sold at market. */
+	public transient long soldDay = -1;
 	public transient List<DecisionMaker.Option> lastOptions = List.of();
 	@Nullable
 	public transient UUID mentor;

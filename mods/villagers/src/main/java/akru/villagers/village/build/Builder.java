@@ -116,6 +116,13 @@ public final class Builder {
 	@Nullable
 	public static Building build(ServerWorld world, BlockPos center, BuildingKind kind, String style, List<String> signText,
 			@Nullable Heraldry arms, String date, int minDistance, int maxDistance) {
+		return build(world, center, kind, style, signText, arms, date, minDistance, maxDistance, null);
+	}
+
+	/** As above, with the name to put on the sign by the door. */
+	@Nullable
+	public static Building build(ServerWorld world, BlockPos center, BuildingKind kind, String style, List<String> signText,
+			@Nullable Heraldry arms, String date, int minDistance, int maxDistance, @Nullable String name) {
 		SiteFinder.Ground ground = ground(world);
 		boolean dock = kind == BuildingKind.DOCK;
 		SiteFinder.Site site = dock
@@ -186,6 +193,15 @@ public final class Builder {
 				sign.setText(lines(text), true);
 				sign.setWaxed(true);
 			}
+			if (b.part() == Part.NAME_SIGN && world.getBlockEntity(p) instanceof SignBlockEntity sign) {
+				sign.setText(lines(Signs.text(name != null ? name : kind.displayName())), true);
+				sign.setWaxed(true);
+				sign.markDirty();
+			}
+			if (b.part() == Part.LIGHT && world.getBlockState(p.down()).isOf(pal.fence())) {
+				// a lantern set on a table
+				world.setBlockState(p, Blocks.LANTERN.getDefaultState(), Block.NOTIFY_ALL);
+			}
 			if (b.part() == Part.BANNER) {
 				bannerAt = p;
 				bannerFacing = dir;
@@ -204,6 +220,7 @@ public final class Builder {
 		building.height = plan.height;
 		building.facing = site.facing();
 		building.built = date;
+		building.name = name;
 		Villagers.LOGGER.info("Built a {} at {} {} {}", kind.displayName(), building.x, building.y, building.z);
 		return building;
 	}
@@ -261,7 +278,28 @@ public final class Builder {
 			case DOOR_UPPER -> pal.door().getDefaultState().with(DoorBlock.FACING, dir.getOpposite()).with(DoorBlock.HALF, DoubleBlockHalf.UPPER);
 			case WINDOW -> pal.window().getDefaultState();
 			case LIGHT -> pal.light() instanceof LanternBlock ? pal.light().getDefaultState().with(LanternBlock.HANGING, false) : pal.light().getDefaultState();
-			case SIGN -> pal.wallSign().getDefaultState().with(WallSignBlock.FACING, dir);
+			case SIGN, NAME_SIGN -> pal.wallSign().getDefaultState().with(WallSignBlock.FACING, dir);
+			case TABLE_TOP -> {
+				Block carpet = net.minecraft.registry.Registries.BLOCK.get(new Identifier("minecraft", colour + "_carpet"));
+				yield (carpet == Blocks.AIR ? Blocks.RED_CARPET : carpet).getDefaultState();
+			}
+			case STONE -> pal.foundation().getDefaultState();
+			case WATER -> Blocks.WATER.getDefaultState();
+			case CANDLE -> Blocks.CANDLE.getDefaultState().with(net.minecraft.block.CandleBlock.CANDLES, 3).with(net.minecraft.block.CandleBlock.LIT, true);
+			case BOOKSHELF -> Blocks.BOOKSHELF.getDefaultState();
+			case CRAFTING -> Blocks.CRAFTING_TABLE.getDefaultState();
+			case SMITHING -> Blocks.SMITHING_TABLE.getDefaultState();
+			case ANVIL -> facing(Blocks.ANVIL.getDefaultState(), dir);
+			case GRINDSTONE -> facing(Blocks.GRINDSTONE.getDefaultState(), dir).with(Properties.WALL_MOUNT_LOCATION, net.minecraft.block.enums.WallMountLocation.FLOOR);
+			case BREWING -> Blocks.BREWING_STAND.getDefaultState();
+			case CAULDRON -> Blocks.WATER_CAULDRON.getDefaultState().with(net.minecraft.block.LeveledCauldronBlock.LEVEL, 3);
+			case COMPOSTER -> Blocks.COMPOSTER.getDefaultState();
+			case CARTOGRAPHY -> Blocks.CARTOGRAPHY_TABLE.getDefaultState();
+			case FLETCHING -> Blocks.FLETCHING_TABLE.getDefaultState();
+			case LOOM -> facing(Blocks.LOOM.getDefaultState(), dir);
+			case SMOKER -> facing(Blocks.SMOKER.getDefaultState(), dir);
+			case BLAST_FURNACE -> facing(Blocks.BLAST_FURNACE.getDefaultState(), dir);
+			case STONECUTTER -> facing(Blocks.STONECUTTER.getDefaultState(), dir);
 			case BARREL -> Blocks.BARREL.getDefaultState().with(Properties.FACING, dir);
 			case CHEST -> Blocks.CHEST.getDefaultState().with(HorizontalFacingBlock.FACING, dir);
 			case LECTERN -> Blocks.LECTERN.getDefaultState().with(HorizontalFacingBlock.FACING, dir);
@@ -270,6 +308,10 @@ public final class Builder {
 			case SEAT -> pal.seat().getDefaultState().with(StairsBlock.FACING, dir);
 			case AIR -> Blocks.AIR.getDefaultState();
 		};
+	}
+
+	private static BlockState facing(BlockState s, Direction dir) {
+		return s.contains(Properties.HORIZONTAL_FACING) ? s.with(Properties.HORIZONTAL_FACING, dir) : s;
 	}
 
 	private static void placeBanner(ServerWorld world, BlockPos pos, Direction facing, Heraldry arms) {

@@ -25,6 +25,9 @@ public final class Project {
 	public double workNeeded;
 	/** Times no free land was found when it was ready. */
 	public int failedSites;
+	/** Key of the establishment this is the building for, if any. */
+	@Nullable
+	public String establishment;
 
 	public static final int MAX_FAILED_SITES = 3;
 
@@ -58,6 +61,31 @@ public final class Project {
 				p.needs.put(Good.WOOL, 6.0);
 				p.emeralds = 2;
 				p.workNeeded = 8;
+			}
+			case WELL -> {
+				p.needs.put(Good.STONE, 20.0);
+				p.needs.put(Good.WOOD, 6.0);
+				p.emeralds = 1;
+				p.workNeeded = 6;
+			}
+			case SHRINE, HEALER -> {
+				p.needs.put(Good.WOOD, 30.0);
+				p.needs.put(Good.STONE, 15.0);
+				p.emeralds = 3;
+				p.workNeeded = 16;
+			}
+			case TAVERN -> {
+				p.needs.put(Good.WOOD, 50.0);
+				p.needs.put(Good.STONE, 25.0);
+				p.needs.put(Good.WOOL, 4.0);
+				p.emeralds = 5;
+				p.workNeeded = 28;
+			}
+			case SCHOOL, LIBRARY, WORKSHOP -> {
+				p.needs.put(Good.WOOD, 40.0);
+				p.needs.put(Good.STONE, 25.0);
+				p.emeralds = 4;
+				p.workNeeded = 22;
 			}
 			default -> {
 				p.needs.put(Good.WOOD, 30.0);

@@ -209,7 +209,7 @@ public final class VillagerSimulation {
 		p.goalTargetName = plan.targetName();
 		p.goalTargetId = plan.targetProfile();
 		p.goalTarget = plan.target();
-		act(world, villager, p, s, choice.intent(), config, plan);
+		act(world, villager, p, s, choice.intent(), config, plan, data);
 
 		// --- visible mood ---
 		if (config.moodParticles && world.random.nextFloat() < 0.15f) {
@@ -692,13 +692,20 @@ public final class VillagerSimulation {
 	}
 
 	private static void act(ServerWorld world, VillagerEntity v, VillagerProfile p, Surroundings s, Intent intent, VillagersConfig config,
-			GoalPursuit.Plan plan) {
+			GoalPursuit.Plan plan, WorldData data) {
+		boolean steer = config.decisionsSteerMovement && !v.isSleeping() && !v.hasCustomer()
+				&& !v.getBrain().hasActivity(net.minecraft.entity.ai.brain.Activity.PANIC);
+		// their routine: school, the town hall, the watch, the market, the road
+		BlockPos duty = steer && config.routines && intent == Intent.FOLLOW_ROUTINE && !s.night ? DutyLife.target(world, v, p, data) : DutyLife.off(v, p);
 		if (intent == Intent.EAT) {
 			eat(world, v, p);
 			return;
 		}
-		if (!config.decisionsSteerMovement || v.isSleeping() || v.hasCustomer() || v.isBaby()
-				|| v.getBrain().hasActivity(net.minecraft.entity.ai.brain.Activity.PANIC)) {
+		if (duty != null) {
+			v.getBrain().remember(MemoryModuleType.WALK_TARGET, new WalkTarget(duty, 0.5f, 1));
+			return;
+		}
+		if (!steer || v.isBaby()) {
 			return;
 		}
 		BlockPos target = switch (intent) {

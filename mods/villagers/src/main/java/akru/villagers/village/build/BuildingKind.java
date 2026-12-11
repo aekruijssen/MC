@@ -9,7 +9,14 @@ public enum BuildingKind {
 	WATCHTOWER("Watchtower", 3, 3),
 	MARKET_STALL("Market stall", 3, 3),
 	/** A pier out over the water: the last two rows stand on the shore, the rest over water. */
-	DOCK("Dock", 3, 9);
+	DOCK("Dock", 3, 9),
+	WELL("Well", 3, 3),
+	TAVERN("Tavern", 9, 8),
+	SCHOOL("Schoolhouse", 7, 7),
+	LIBRARY("Library", 7, 7),
+	SHRINE("Shrine", 5, 6),
+	HEALER("Healer's house", 5, 6),
+	WORKSHOP("Workshop", 7, 6);
 
 	/** Rows of a dock that stand on land, at the end nearest the village. */
 	public static final int DOCK_LAND_ROWS = 2;

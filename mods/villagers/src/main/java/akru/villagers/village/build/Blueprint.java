@@ -23,7 +23,7 @@ public final class Blueprint {
 		this.kind = kind;
 	}
 
-	enum Furnish { STORE, HALL, HOME }
+	enum Furnish { STORE, HALL, HOME, TAVERN, SCHOOL, LIBRARY, SHRINE, HEALER, WORKSHOP }
 
 	public static Blueprint of(BuildingKind kind) {
 		Blueprint b = new Blueprint(kind);
@@ -35,6 +35,13 @@ public final class Blueprint {
 			case WATCHTOWER -> b.watchtower();
 			case MARKET_STALL -> b.stall();
 			case DOCK -> b.dock();
+			case WELL -> b.well();
+			case TAVERN -> b.house(9, 8, 4, Furnish.TAVERN);
+			case SCHOOL -> b.house(7, 7, 3, Furnish.SCHOOL);
+			case LIBRARY -> b.house(7, 7, 4, Furnish.LIBRARY);
+			case SHRINE -> b.house(5, 6, 4, Furnish.SHRINE);
+			case HEALER -> b.house(5, 6, 3, Furnish.HEALER);
+			case WORKSHOP -> b.house(7, 6, 4, Furnish.WORKSHOP);
 		}
 		for (Block x : b.blocks) {
 			b.height = Math.max(b.height, x.y() + 1);
@@ -126,6 +133,26 @@ public final class Blueprint {
 				put(x, top + 4, z, Part.ROOF_SLAB);
 			}
 		}
+		put(0, 1, 3, Part.NAME_SIGN, "south");
+	}
+
+	/** A stone-rimmed well with water in the middle, posts at the corners and a little roof. */
+	private void well() {
+		for (int x = 0; x < 3; x++) {
+			for (int z = 0; z < 3; z++) {
+				boolean middle = x == 1 && z == 1;
+				put(x, 0, z, middle ? Part.WATER : Part.STONE);
+				put(x, 1, z, middle ? Part.AIR : Part.STONE);
+				put(x, 4, z, Part.ROOF_SLAB);
+			}
+		}
+		for (int y = 2; y < 4; y++) {
+			put(0, y, 0, Part.FENCE);
+			put(2, y, 0, Part.FENCE);
+			put(0, y, 2, Part.FENCE);
+			put(2, y, 2, Part.FENCE);
+		}
+		put(1, 1, 3, Part.NAME_SIGN, "south");
 	}
 
 	/** A market stall: posts, a counter with a barrel, and an awning in the village's colours. */
@@ -145,6 +172,7 @@ public final class Blueprint {
 				put(x, 3, z, Part.AWNING);
 			}
 		}
+		put(1, 3, 3, Part.NAME_SIGN, "south");
 	}
 
 	/**
@@ -199,27 +227,124 @@ public final class Blueprint {
 		// inside
 		put(1, 1, d - 2, Part.LIGHT);
 		put(w - 2, 1, d - 2, Part.LIGHT);
-		if (furnish == Furnish.HOME) {
-			put(1, 1, 1, Part.BED_HEAD, "north");
-			put(1, 1, 2, Part.BED_FOOT, "north");
-			put(w - 2, 1, 1, Part.CHEST, "south");
-			put(w - 2, 1, 2, Part.TABLE);
-		} else if (furnish == Furnish.STORE) {
-			for (int x = 1; x < w - 1; x++) {
-				put(x, 1, 1, Part.BARREL, "south");
-				put(x, 2, 1, Part.BARREL, "south");
+		switch (furnish) {
+			case HOME -> {
+				put(1, 1, 1, Part.BED_HEAD, "north");
+				put(1, 1, 2, Part.BED_FOOT, "north");
+				put(w - 2, 1, 1, Part.CHEST, "south");
+				put(w - 2, 1, 2, Part.TABLE);
+				put(w - 2, 1, 3, Part.CRAFTING);
 			}
-			put(1, 1, 2, Part.CHEST, "east");
-			put(w - 2, 1, 2, Part.CHEST, "west");
-		} else {
-			put(half, 1, 1, Part.LECTERN, "south");
-			put(half, 3, 1, Part.BANNER, "south");
-			for (int z = 3; z < d - 2; z += 2) {
-				put(1, 1, z, Part.SEAT, "east");
-				put(w - 2, 1, z, Part.SEAT, "west");
+			case STORE -> {
+				for (int x = 1; x < w - 1; x++) {
+					put(x, 1, 1, Part.BARREL, "south");
+					put(x, 2, 1, Part.BARREL, "south");
+				}
+				put(1, 1, 2, Part.CHEST, "east");
+				put(w - 2, 1, 2, Part.CHEST, "west");
+				// the farmers' composter by the door, for what can't be kept
+				put(w - 1, 1, d, Part.COMPOSTER);
 			}
-			put(half - 1, 1, 2, Part.TABLE);
-			put(half + 1, 1, 2, Part.TABLE);
+			case HALL -> {
+				put(half, 1, 1, Part.LECTERN, "south");
+				put(half, 3, 1, Part.BANNER, "south");
+				for (int z = 3; z < d - 2; z += 2) {
+					put(1, 1, z, Part.SEAT, "east");
+					put(w - 2, 1, z, Part.SEAT, "west");
+				}
+				put(half - 1, 1, 2, Part.TABLE);
+				put(half - 1, 2, 2, Part.TABLE_TOP);
+				put(half + 1, 1, 2, Part.TABLE);
+				put(half + 1, 2, 2, Part.TABLE_TOP);
+				// maps of the land, and a chest for the village's papers
+				put(1, 1, 1, Part.CARTOGRAPHY);
+				put(w - 2, 1, 1, Part.CHEST, "south");
+			}
+			case TAVERN -> tavern(w, d);
+			case SCHOOL -> {
+				// the teacher's lectern at the front, books behind, desks in rows facing it
+				put(half, 1, 1, Part.LECTERN, "south");
+				for (int x = 1; x < w - 1; x++) {
+					if (x != half) {
+						put(x, 1, 1, Part.BOOKSHELF);
+						put(x, 1, 3, Part.TABLE);
+						put(x, 2, 3, Part.TABLE_TOP);
+						put(x, 1, 4, Part.SEAT, "south");
+					}
+				}
+			}
+			case LIBRARY -> {
+				for (int z = 1; z < d - 2; z++) {
+					for (int y = 1; y <= wallH - 1; y++) {
+						put(1, y, z, Part.BOOKSHELF);
+						put(w - 2, y, z, Part.BOOKSHELF);
+					}
+				}
+				put(half, 1, 1, Part.LECTERN, "south");
+				put(half, 1, 3, Part.TABLE);
+				put(half, 2, 3, Part.LIGHT);
+				put(half - 1, 1, 3, Part.SEAT, "west");
+				put(half + 1, 1, 3, Part.SEAT, "east");
+			}
+			case SHRINE -> {
+				// an altar with candles, the keeper's brewing stand, and benches facing it
+				put(half, 1, 1, Part.BEAM);
+				put(half, 2, 1, Part.CANDLE);
+				put(half - 1, 1, 1, Part.CANDLE);
+				put(half + 1, 1, 1, Part.BREWING);
+				put(half, 3, 1, Part.BANNER, "south");
+				put(half - 1, 1, 3, Part.SEAT, "south");
+				put(half + 1, 1, 3, Part.SEAT, "south");
+			}
+			case HEALER -> {
+				put(1, 1, 1, Part.BED_HEAD, "north");
+				put(1, 1, 2, Part.BED_FOOT, "north");
+				put(w - 2, 1, 1, Part.BREWING);
+				put(w - 2, 1, 2, Part.CAULDRON);
+				put(half, 1, 1, Part.CHEST, "south");
+			}
+			case WORKSHOP -> {
+				// a forge along the back wall, the anvil and a chest of tools in the middle
+				put(1, 1, 1, Part.SMITHING);
+				put(2, 1, 1, Part.CRAFTING);
+				put(half, 1, 1, Part.GRINDSTONE, "south");
+				put(w - 3, 1, 1, Part.BLAST_FURNACE, "south");
+				put(w - 2, 1, 1, Part.STONECUTTER, "south");
+				put(1, 1, 2, Part.ANVIL, "east");
+				put(w - 2, 1, 2, Part.CHEST, "west");
+			}
 		}
+		if (furnish != Furnish.HOME) {
+			// the name above the door
+			put(half, 3, d, Part.NAME_SIGN, "south");
+		}
+	}
+
+	/** Barrels and the cook's smoker behind a bar, stools at it, and tables with benches. */
+	private void tavern(int w, int d) {
+		int half = w / 2;
+		for (int x = 1; x < w - 1; x++) {
+			put(x, 1, 1, x == 3 ? Part.SMOKER : Part.BARREL, "south");
+		}
+		put(1, 2, 1, Part.BARREL, "south");
+		put(w - 2, 2, 1, Part.BARREL, "south");
+		// the bar, with a way round at the east end
+		for (int x = 1; x < w - 2; x++) {
+			put(x, 1, 3, Part.BEAM);
+		}
+		put(1, 2, 3, Part.LIGHT);
+		for (int x = 1; x < w - 2; x += 2) {
+			put(x, 1, 4, Part.SEAT, "south");
+		}
+		// two tables, one with a cloth and one with a lantern
+		put(2, 1, d - 3, Part.TABLE);
+		put(2, 2, d - 3, Part.TABLE_TOP);
+		put(1, 1, d - 3, Part.SEAT, "west");
+		put(3, 1, d - 3, Part.SEAT, "east");
+		put(w - 3, 1, d - 3, Part.TABLE);
+		put(w - 3, 2, d - 3, Part.LIGHT);
+		put(w - 4, 1, d - 3, Part.SEAT, "west");
+		put(w - 2, 1, d - 3, Part.SEAT, "east");
+		put(half, 3, 1, Part.BANNER, "south");
 	}
 }

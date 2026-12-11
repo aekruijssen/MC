@@ -196,6 +196,14 @@ A hungry villager with nothing in their pockets eats from the stores (up to thre
 
 **Laws that matter.** Some laws now do something, by name, in every culture and in data packs: a lantern law or fire right means fewer fires, a night watch catches more wrongdoers, a blood price lets a killing be paid for, guest right forgives a stranger's first small offence, a forest law or no felling protects the trees, a healer's due eases sickness, and a water right or shade law eases droughts. The notice board's Laws tab says what each does, with the village's recent cases.
 
+**Places you can see.** Each of a village's establishments gets a building of its own in time, built one at a time as a project from its stores: a well, a tavern (barrels and the cook's smoker behind a bar, stools, tables), a shrine (altar candles, the keeper's brewing stand, benches), a healer's house (brewing stand, cauldron, a sickbed), a workshop (smithing table, grindstone, blast furnace, stonecutter, anvil), a schoolhouse (the teacher's lectern, desks in rows), a library, and the market stall, storehouse, town hall, watchtower and dock as before. Each has its name on a sign over the door ("The Drunken Goose"), and its workstations are the vanilla job sites, so the right villagers come to work there. The Establishments tab says where each one's building stands, or that it has none yet.
+
+**Routines.** Villagers keep a day by who they are: children go to school in the morning, the teacher, healer, smith and other keepers to the places they keep, the innkeeper to the tavern until late, the leader to the town hall for morning office hours, the militia on the watch (at the watchtower or walking a round of the village, sword in hand), tradesmen to the market stall in the afternoon carrying what they make (bread, fish, wool, tools...) and back with an emerald, and most grown folk to the tavern of an evening, the sociable more often. The villager screen says what they're about ("At school", "Keeping The Drunken Goose").
+
+**Roads.** Builders (the unemployed, masons and a few others, with a shovel) lay a path from each new building's door to the centre, a block at a time, stopping where it meets a road already there, and a trail out toward each village they know by land, with a signpost where it leaves ("To Saltmere, 420 blocks") and a lamp post every sixteen blocks. Paths are dirt paths on grass, sandstone on sand, and plank bridges over water; they go round floors, crops and stone.
+
+**Traffic.** While you're in a village, peddlers and caravans (a trader with pack llamas) walk its trails in and out, and on sea routes boats with a trader aboard sail in to its dock (landing them to walk into the village) or out to sea. Routes that trade more are busier, enemies' are empty, and there are never more than three about at once.
+
 **Screens.** The village screen has **Requests** and **Standing** tabs (your standing there and what it does to prices, what the village remembers of you, how its guilds and factions see you, citizenship and the coming election, and how other travellers stand). The notice board shows the requests too.
 
 ## Controls & commands
@@ -281,6 +289,9 @@ On a screen, click blue links to jump to villagers or villages. Use **Back** to 
 | `justice` | true | Players' offences in villages are judged (fines, outlawry, golems), and villagers steal and brawl and are punished |
 | `disasters` | true | Villages suffer fires, floods, droughts, harsh winters, storms, rockfalls and sickness from their land and the season |
 | `disasterRate` | 1.0 | How often disasters strike (0.5 half as often, 2 twice) |
+| `routines` | true | Villagers keep routines by who they are (school, office hours, the watch, market, the tavern, the road) |
+| `roads` | true | Villages lay paths to their buildings and trails with lamps and signposts toward villages they know by land |
+| `traffic` | true | Peddlers, caravans and boats come and go on the ways between villages while players are about |
 | `citizenship` | true | Players can become citizens of a village, vote in its elections, stand, and lead it (needs `reputation`) |
 | `villageSocieties` | true | Record a society for villages that have none, and run societies day by day (elections, holidays, guilds, militia, legitimacy) |
 

@@ -69,6 +69,8 @@ public final class Village {
 	public akru.villagers.village.justice.JusticeBook justice = new akru.villagers.village.justice.JusticeBook();
 	/** Disasters under way. */
 	public List<akru.villagers.village.disaster.Disaster> disasters = new ArrayList<>();
+	/** Roads being laid, and those already planned. */
+	public akru.villagers.village.build.Roads roads = new akru.villagers.village.build.Roads();
 	/** What it remembers of each player, and what it asks of them. */
 	public akru.villagers.player.VillagePlayers players = new akru.villagers.player.VillagePlayers();
 
@@ -161,6 +163,9 @@ public final class Village {
 		if (!justice.empty()) {
 			akru.villagers.core.LongStrings.put(t, "justice", GSON.toJson(justice));
 		}
+		if (!roads.planned.isEmpty()) {
+			akru.villagers.core.LongStrings.put(t, "roads", GSON.toJson(roads));
+		}
 		if (!disasters.isEmpty()) {
 			t.putString("disasters", GSON.toJson(disasters));
 		}
@@ -241,6 +246,13 @@ public final class Village {
 						jb.cases = new java.util.ArrayList<>();
 					}
 					v.justice = jb;
+				}
+			}
+			if (t.contains("roads")) {
+				akru.villagers.village.build.Roads r = GSON.fromJson(akru.villagers.core.LongStrings.get(t, "roads"), akru.villagers.village.build.Roads.class);
+				if (r != null && r.todo != null && r.planned != null) {
+					r.todo.removeIf(x -> x == null || x.kind == null);
+					v.roads = r;
 				}
 			}
 			if (t.contains("disasters")) {

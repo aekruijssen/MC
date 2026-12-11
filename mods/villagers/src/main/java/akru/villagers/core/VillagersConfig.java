@@ -98,6 +98,12 @@ public final class VillagersConfig {
 	public boolean disasters = true;
 	/** How often disasters strike: 1 as designed, 0.5 half as often, 2 twice. */
 	public double disasterRate = 1.0;
+	/** Villagers keep routines by who they are: lessons, office hours, the watch, market, the tavern, and laying roads. */
+	public boolean routines = true;
+	/** Villages lay roads: paths to their buildings, and trails with lamps and signposts toward villages they know by land. */
+	public boolean roads = true;
+	/** Peddlers, caravans and boats come and go on the ways between villages while players are about. */
+	public boolean traffic = true;
 	/** Settlements players built themselves can be raided in the flesh too (their stores are raided either way). */
 	public boolean conflictInvolvesPlayerBuilds = false;
 	/** Caravans you can see: a trader and llamas walk into a village near you when a trade route brings goods. */

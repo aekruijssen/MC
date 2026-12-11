@@ -159,6 +159,9 @@ public final class VillageLife {
 						projects(world, data, v, members, now);
 					}
 				}
+				if (config.roads && !members.isEmpty() && (generated || !v.buildings.isEmpty())) {
+					RoadLife.plan(data, v);
+				}
 				akru.villagers.player.PlayerLife.requests(server, data, v);
 			} catch (RuntimeException e) {
 				Villagers.LOGGER.error("Village {} had trouble with its day", v.id, e);
@@ -532,6 +535,17 @@ public final class VillageLife {
 			if (choice != null) {
 				v.project = akru.villagers.village.build.Project.of(choice.getKey(), choice.getValue(), today);
 				v.addChronicle(today + "  The village set out to build a " + choice.getKey().displayName().toLowerCase() + ", " + choice.getValue() + ".");
+			} else if (s != null && members.size() >= 3 && g.policy(Governance.Policy.BUILDING) >= 20 && v.economy.foodDays() >= 5) {
+				// otherwise give one of the village's places a building of its own
+				List<Establishment> waiting = akru.villagers.village.build.Places.unhoused(s.establishments, v.buildings, shore(data, v));
+				if (!waiting.isEmpty()) {
+					Establishment e = waiting.get(0);
+					BuildingKind kind = akru.villagers.village.build.Places.kindFor(e.kind);
+					v.project = akru.villagers.village.build.Project.of(kind, "to give " + e.name + " a home of its own", today);
+					v.project.establishment = e.key;
+					v.addChronicle(today + "  The village set out to build " + (kind == BuildingKind.WELL ? "a well" : "a " + kind.displayName().toLowerCase())
+							+ " for " + e.name + ".");
+				}
 			}
 			return;
 		}
@@ -545,7 +559,9 @@ public final class VillageLife {
 		if (!p.ready()) {
 			return;
 		}
-		Building b = build(world, data, v, p.kind, now);
+		Building b = p.kind == BuildingKind.DOCK ? build(world, data, v, p.kind, now)
+				: build(world, data, v, p.kind, now, akru.villagers.village.build.SiteFinder.MIN_DISTANCE, akru.villagers.village.build.SiteFinder.MAX_DISTANCE
+						+ 8 * p.failedSites, p.establishment);
 		if (b != null) {
 			v.project = null;
 			return;
@@ -587,22 +603,42 @@ public final class VillageLife {
 	/** As {@link #build(ServerWorld, WorldData, Village, BuildingKind, CalendarInstant)}, searching only between these distances from the centre. */
 	@Nullable
 	public static Building build(ServerWorld world, WorldData data, Village v, BuildingKind kind, CalendarInstant now, int minDistance, int maxDistance) {
+		return build(world, data, v, kind, now, minDistance, maxDistance, null);
+	}
+
+	/**
+	 * As above, as the home of an establishment: the given one, else the first of its kind still
+	 * without a building, else a new one founded with it.
+	 */
+	@Nullable
+	public static Building build(ServerWorld world, WorldData data, Village v, BuildingKind kind, CalendarInstant now, int minDistance, int maxDistance,
+			@Nullable String establishment) {
 		String today = SocietyLife.date(now);
 		if (v.heraldry == null) {
 			v.heraldry = arms(v, world.getServer().getOverworld().getSeed());
 		}
-		List<String> types = new ArrayList<>();
-		CultureRegistry.get(v.cultureId).villagerTypes().forEach(t -> types.add(t.toString()));
-		types.add(v.cultureId.toString());
-		String style = Heraldry.style(v.structureId, types);
+		String style = style(v);
 		List<String> signs = List.of(v.name + "\nNotice board", "Right-click\nto read", "News\nand laws", "Market\nprices", "Wanted\ngoods", "Village\nledger");
-		Building b = Builder.build(world, v.center, kind, style, signs, v.heraldry, today, minDistance, maxDistance);
+		Society s = v.society;
+		Establishment.Kind ek = akru.villagers.village.build.Places.placeFor(kind);
+		Establishment home = null;
+		if (s != null && ek != null) {
+			for (Establishment e : s.establishments) {
+				if (establishment != null ? e.key.equals(establishment) : e.open() && akru.villagers.village.build.Places.kindFor(e.kind) == kind
+						&& akru.villagers.village.build.Places.unhoused(List.of(e), v.buildings, true).contains(e)) {
+					home = e;
+					break;
+				}
+			}
+		}
+		String name = home != null ? home.name : ek != null ? akru.villagers.village.build.Places.name(kind, v.name) : null;
+		Building b = Builder.build(world, v.center, kind, style, signs, v.heraldry, today, minDistance, maxDistance, name);
 		if (b == null) {
 			return null;
 		}
 		v.buildings.add(b);
-		Society s = v.society;
-		String line = switch (kind) {
+		String line = home != null ? "The villagers built " + (kind == BuildingKind.WELL ? "a well" : "a " + kind.displayName().toLowerCase())
+				+ " for " + home.name + "." : switch (kind) {
 			case NOTICE_BOARD -> "A notice board went up near the centre of " + v.name + ".";
 			case STOREHOUSE -> "The villagers built a storehouse for the village stores.";
 			case TOWN_HALL -> "A town hall was built" + (s != null ? " for the " + s.governance.title().toLowerCase() : "") + ".";
@@ -610,39 +646,23 @@ public final class VillageLife {
 			case WATCHTOWER -> "A watchtower was raised to watch for monsters.";
 			case MARKET_STALL -> "A market stall went up.";
 			case DOCK -> "A dock was built out over the water, for the boats and the catch.";
+			default -> name + " opened its doors.";
 		};
 		v.addChronicle(today + "  " + line);
 		if (s != null) {
 			SocietyLife.event(s, today, HistoricalEvent.Kind.CONSTRUCTION, line, null);
-			Establishment.Kind ek = switch (kind) {
-				case STOREHOUSE -> Establishment.Kind.GRANARY;
-				case TOWN_HALL -> Establishment.Kind.TOWN_HALL;
-				case WATCHTOWER -> Establishment.Kind.WATCHTOWER;
-				case MARKET_STALL -> Establishment.Kind.MARKET;
-				case DOCK -> Establishment.Kind.DOCK;
-				default -> null;
-			};
-			if (ek != null && s.establishments.stream().noneMatch(x -> x.open() && x.kind == ek)) {
+			if (home != null) {
+				b.establishment = home.key;
+			} else if (ek != null && (kind == BuildingKind.MARKET_STALL ? s.establishments.stream().noneMatch(x -> x.open() && x.kind == ek) : true)) {
 				Establishment est = new Establishment();
-				est.key = kind.id() + "-" + v.id;
-				est.name = switch (kind) {
-					case STOREHOUSE -> "The Storehouse";
-					case WATCHTOWER -> "The Watchtower";
-					case MARKET_STALL -> v.name + " Market";
-					case DOCK -> v.name + " Dock";
-					default -> v.name + " Town Hall";
-				};
+				est.key = kind.id() + "-" + v.id + (s.establishments.stream().anyMatch(x -> x.key.equals(kind.id() + "-" + v.id)) ? "-" + v.buildings.size() : "");
+				est.name = name;
 				est.kind = ek;
-				est.description = switch (kind) {
-					case STOREHOUSE -> "Keeps the village stores dry and safe; food spoils more slowly here.";
-					case WATCHTOWER -> "A lookout over the village, raised to see monsters coming.";
-					case MARKET_STALL -> "Where goods change hands on market days; it opens the village to trade.";
-					case DOCK -> "Boats tie up here and the catch is landed; voyages set out from it.";
-					default -> "Where the village's leaders meet and its records are kept.";
-				};
+				est.description = akru.villagers.village.build.Places.description(kind);
 				est.founded = today;
 				est.founder = s.governance.leader;
 				s.establishments.add(est);
+				b.establishment = est.key;
 			}
 		}
 		if (kind == BuildingKind.DOCK) {
@@ -653,6 +673,14 @@ public final class VillageLife {
 		}
 		data.markDirty();
 		return b;
+	}
+
+	/** The building style of the village, from its structure and culture ("plains", "desert", ...). */
+	public static String style(Village v) {
+		List<String> types = new ArrayList<>();
+		CultureRegistry.get(v.cultureId).villagerTypes().forEach(t -> types.add(t.toString()));
+		types.add(v.cultureId.toString());
+		return Heraldry.style(v.structureId, types);
 	}
 
 	/** The village whose building contains this block, and that building. */

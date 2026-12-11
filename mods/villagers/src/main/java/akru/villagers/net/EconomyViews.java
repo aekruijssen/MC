@@ -52,7 +52,7 @@ public final class EconomyViews {
 		if (!v.buildings.isEmpty()) {
 			List<String> names = new ArrayList<>();
 			for (Building b : v.buildings) {
-				names.add(b.kind.displayName().toLowerCase() + " (" + b.x + " " + b.y + " " + b.z + ")");
+				names.add((b.name != null ? b.name + ", " + b.kind.displayName().toLowerCase() : b.kind.displayName().toLowerCase()) + " (" + b.x + " " + b.y + " " + b.z + ")");
 			}
 			vm.kv("Civic buildings", String.join(", ", names));
 		}

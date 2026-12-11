@@ -500,4 +500,203 @@ public class VillagersVillageGameTests implements FabricGameTest {
 		check(f.members.stream().anyMatch(r -> r.is(friend.profileId.toString())) && lines.get(0).contains("won over"), "and joined");
 		ctx.complete();
 	}
+
+	/** A wide flat field for the bigger buildings. */
+	private static void field(TestContext ctx) {
+		for (int x = 0; x < 18; x++) {
+			for (int z = 0; z < 18; z++) {
+				ctx.setBlockState(new BlockPos(x, 0, z), Blocks.DIRT);
+				ctx.setBlockState(new BlockPos(x, 1, z), Blocks.GRASS_BLOCK);
+				for (int y = 2; y < 18; y++) {
+					ctx.setBlockState(new BlockPos(x, y, z), Blocks.AIR);
+				}
+			}
+		}
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_tavern", tickLimit = 100)
+	public void theTavernGetsAHouseWithItsNameOverTheDoor(TestContext ctx) {
+		field(ctx);
+		WorldData data = WorldData.get(ctx.getWorld().getServer());
+		List<VillagerProfile> people = new ArrayList<>();
+		Village v = village(ctx, 4, people);
+		SocietyLife.found(data, v);
+		v.center = ctx.getAbsolutePos(new BlockPos(9, 2, 9));
+		Establishment goose = new Establishment();
+		goose.key = "place-goose";
+		goose.name = "The Drunken Goose";
+		goose.kind = Establishment.Kind.TAVERN;
+		goose.founded = "1.1.1";
+		v.society.establishments.add(goose);
+		check(akru.villagers.village.build.Places.unhoused(v.society.establishments, v.buildings, false).contains(goose), "the tavern has no house yet");
+		Building b = VillageLife.build(ctx.getWorld(), data, v, BuildingKind.TAVERN, data.calendar.now(), 0, 8);
+		check(b != null, "there was room for a tavern");
+		check("place-goose".equals(b.establishment) && "The Drunken Goose".equals(b.name), "built for the Goose: " + b.establishment);
+		check(v.society.establishments.stream().filter(e -> e.kind == Establishment.Kind.TAVERN).count() == 1, "and no second tavern founded");
+		boolean smoker = false;
+		int barrels = 0;
+		String sign = null;
+		for (int x = b.x - 1; x <= b.x + b.width; x++) {
+			for (int z = b.z - 1; z <= b.z + b.depth; z++) {
+				for (int y = b.y; y < b.y + 5; y++) {
+					BlockPos p = new BlockPos(x, y, z);
+					var st = ctx.getWorld().getBlockState(p);
+					smoker |= st.isOf(Blocks.SMOKER);
+					barrels += st.isOf(Blocks.BARREL) ? 1 : 0;
+					if (ctx.getWorld().getBlockEntity(p) instanceof net.minecraft.block.entity.SignBlockEntity se) {
+						StringBuilder t = new StringBuilder();
+						for (var line : se.getFrontText().getMessages(false)) {
+							t.append(line.getString()).append(' ');
+						}
+						sign = t.toString().trim();
+					}
+				}
+			}
+		}
+		check(smoker && barrels >= 4, "a cook's smoker and barrels behind the bar: " + smoker + " " + barrels);
+		check(sign != null && sign.contains("Drunken") && sign.contains("Goose"), "the name over the door: " + sign);
+		check(v.chronicle.stream().anyMatch(l -> l.contains("for The Drunken Goose")), "the chronicle notes it");
+		check(!akru.villagers.village.build.Places.unhoused(v.society.establishments, v.buildings, false).contains(goose), "now housed");
+		ctx.complete();
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_workshop", tickLimit = 100)
+	public void aWorkshopFoundsItselfWithItsTools(TestContext ctx) {
+		field(ctx);
+		WorldData data = WorldData.get(ctx.getWorld().getServer());
+		List<VillagerProfile> people = new ArrayList<>();
+		Village v = village(ctx, 2, people);
+		SocietyLife.found(data, v);
+		v.center = ctx.getAbsolutePos(new BlockPos(9, 2, 9));
+		Building b = VillageLife.build(ctx.getWorld(), data, v, BuildingKind.WORKSHOP, data.calendar.now(), 0, 8);
+		check(b != null, "there was room for a workshop");
+		check(v.society.establishments.stream().anyMatch(e -> e.key.equals(b.establishment) && e.kind == Establishment.Kind.WORKSHOP
+				&& e.name.equals(v.name + " Workshop")), "a workshop founded with it");
+		java.util.Set<net.minecraft.block.Block> tools = new java.util.HashSet<>();
+		for (int x = b.x; x < b.x + b.width; x++) {
+			for (int z = b.z; z < b.z + b.depth; z++) {
+				tools.add(ctx.getWorld().getBlockState(new BlockPos(x, b.y + 1, z)).getBlock());
+			}
+		}
+		for (net.minecraft.block.Block t : List.of(Blocks.SMITHING_TABLE, Blocks.GRINDSTONE, Blocks.BLAST_FURNACE, Blocks.STONECUTTER, Blocks.ANVIL)) {
+			check(tools.contains(t), "the workshop has a " + t.getName().getString());
+		}
+		// the job sites are real points of interest a villager can take up
+		long sites = ctx.getWorld().getPointOfInterestStorage().count(t -> t.isIn(net.minecraft.registry.tag.PointOfInterestTypeTags.ACQUIRABLE_JOB_SITE),
+				new BlockPos(b.x, b.y, b.z), 12, net.minecraft.world.poi.PointOfInterestStorage.OccupationStatus.ANY);
+		check(sites >= 4, "job sites a villager can take: " + sites);
+		ctx.complete();
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_roads", tickLimit = 100)
+	public void buildersLayAPathToTheDoorUntilItMeetsTheRoad(TestContext ctx) {
+		field(ctx);
+		var world = ctx.getWorld();
+		WorldData data = WorldData.get(world.getServer());
+		List<VillagerProfile> people = new ArrayList<>();
+		Village v = village(ctx, 1, people);
+		v.center = ctx.getAbsolutePos(new BlockPos(9, 2, 2));
+		ctx.setBlockState(new BlockPos(9, 1, 8), Blocks.DIRT_PATH); // the village's old road
+		ctx.setBlockState(new BlockPos(9, 2, 12), Blocks.GRASS); // a tuft in the way
+		BlockPos door = ctx.getAbsolutePos(new BlockPos(9, 2, 14));
+		check(v.roads.planDoor(door.getX(), door.getZ(), v.center.getX(), v.center.getZ()), "a path planned to the door");
+		VillagerEntity builder = (VillagerEntity) world.getEntity(people.get(0).entityUuid);
+		builder.refreshPositionAndAngles(door.getX() + 0.5, door.getY(), door.getZ() + 0.5, 0, 0);
+		check(akru.villagers.village.RoadLife.work(world, builder, v, data), "the builder at the door set to work");
+		check(ctx.getBlockState(new BlockPos(9, 1, 14)).isOf(Blocks.DIRT_PATH), "the first of it laid at the door");
+		for (int i = 0; i < 40 && v.roads.busy(); i++) {
+			var step = v.roads.next();
+			var r = akru.villagers.village.RoadLife.lay(world, v, step);
+			v.roads.done(r == akru.villagers.village.RoadLife.Result.LAID);
+			if (r == akru.villagers.village.RoadLife.Result.JOINED) {
+				v.roads.joined(step.road);
+			}
+		}
+		for (int z = 9; z <= 14; z++) {
+			check(ctx.getBlockState(new BlockPos(9, 1, z)).isOf(Blocks.DIRT_PATH), "path at z " + z);
+		}
+		check(ctx.getBlockState(new BlockPos(9, 2, 12)).isAir(), "the grass cleared off it");
+		check(ctx.getBlockState(new BlockPos(9, 1, 7)).isOf(Blocks.GRASS_BLOCK), "it stopped where it met the old road");
+		check(!v.roads.busy() && v.roads.laid == 6, "and the rest was dropped: " + v.roads.laid);
+		// a lamp and a signpost on a trail
+		BlockPos lampAt = ctx.getAbsolutePos(new BlockPos(3, 2, 3));
+		var lamp = akru.villagers.village.build.Roads.Step.of(lampAt.getX(), lampAt.getZ(), akru.villagers.village.build.Roads.Kind.LAMP, "to:9", false);
+		check(akru.villagers.village.RoadLife.lay(world, v, lamp) == akru.villagers.village.RoadLife.Result.LAID, "a lamp post put up");
+		check(ctx.getBlockState(new BlockPos(3, 3, 3)).isOf(Blocks.LANTERN) && ctx.getBlockState(new BlockPos(3, 2, 3)).isIn(net.minecraft.registry.tag.BlockTags.FENCES),
+				"a lantern on a post");
+		BlockPos signAt = ctx.getAbsolutePos(new BlockPos(14, 2, 3));
+		var sign = akru.villagers.village.build.Roads.Step.of(signAt.getX(), signAt.getZ(), akru.villagers.village.build.Roads.Kind.SIGN, "to:9", false);
+		sign.text = "Saltmere\n400 blocks";
+		check(akru.villagers.village.RoadLife.lay(world, v, sign) == akru.villagers.village.RoadLife.Result.LAID, "a signpost put up");
+		var be = world.getBlockEntity(ctx.getAbsolutePos(new BlockPos(14, 3, 3)));
+		check(be instanceof SignBlockEntity se && se.getFrontText().getMessage(1, false).getString().equals("Saltmere"), "pointing the way to Saltmere");
+		ctx.complete();
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_boat", tickLimit = 400)
+	public void aBoatSailsInAndLandsItsTrader(TestContext ctx) {
+		// a channel of water running north-south, with a bank at the south end
+		for (int x = 0; x < 5; x++) {
+			for (int z = 0; z < 20; z++) {
+				boolean bank = z >= 17;
+				ctx.setBlockState(new BlockPos(x, 0, z), Blocks.DIRT);
+				ctx.setBlockState(new BlockPos(x, 1, z), bank ? Blocks.GRASS_BLOCK : Blocks.WATER);
+				for (int y = 2; y < 6; y++) {
+					ctx.setBlockState(new BlockPos(x, y, z), Blocks.AIR);
+				}
+			}
+		}
+		WorldData data = WorldData.get(ctx.getWorld().getServer());
+		Village v = village(ctx, 0, new ArrayList<>());
+		v.center = ctx.getAbsolutePos(new BlockPos(2, 2, 19));
+		var trader = akru.villagers.world.TrafficLife.launch(ctx.getWorld(), ctx.getAbsolutePos(new BlockPos(2, 2, 1)),
+				ctx.getAbsolutePos(new BlockPos(2, 2, 15)), "Boat from Saltmere", false, v);
+		check(trader != null && trader.hasVehicle(), "a trader aboard a boat");
+		var boat = trader.getVehicle();
+		double startZ = boat.getZ();
+		ctx.runAtTick(30, () -> check(boat.getZ() > startZ + 2, "under way: " + (boat.getZ() - startZ)));
+		ctx.addInstantFinalTask(() -> {
+			check(!trader.hasVehicle(), "the trader is still aboard at " + ctx.getRelativePos(boat.getBlockPos()).toShortString() + " yaw " + boat.getYaw()
+					+ " v " + boat.getVelocity() + " sailing " + akru.villagers.world.TrafficLife.sailing());
+			check(!ctx.getWorld().getBlockState(trader.getBlockPos().down()).isOf(Blocks.WATER), "landed on the bank, not in the water");
+		});
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_market", tickLimit = 100)
+	public void aFarmerTakesBreadToMarketAndATeacherGoesToSchool(TestContext ctx) {
+		field(ctx);
+		var world = ctx.getWorld();
+		WorldData data = WorldData.get(world.getServer());
+		List<VillagerProfile> people = new ArrayList<>();
+		Village v = village(ctx, 2, people, "minecraft:farmer", "minecraft:librarian");
+		SocietyLife.found(data, v);
+		v.center = ctx.getAbsolutePos(new BlockPos(9, 2, 9));
+		Building stall = VillageLife.build(world, data, v, BuildingKind.MARKET_STALL, data.calendar.now(), 0, 8);
+		check(stall != null, "room for a stall");
+		VillagerProfile farmer = people.get(0);
+		VillagerEntity e = (VillagerEntity) world.getEntity(farmer.entityUuid);
+		farmer.profession = "minecraft:farmer";
+		var to = akru.villagers.villager.DutyLife.perform(world, e, farmer, data, v, akru.villagers.villager.Duties.Duty.MARKET, null);
+		int[] door = stall.door();
+		check(to != null && to.getX() == door[0] && to.getZ() == door[2], "off to the stall: " + to);
+		check(e.getMainHandStack().isOf(Items.BREAD), "carrying bread: " + e.getMainHandStack());
+		e.refreshPositionAndAngles(door[0] + 0.5, door[1], door[2] + 0.5, 0, 0);
+		check(akru.villagers.villager.DutyLife.perform(world, e, farmer, data, v, akru.villagers.villager.Duties.Duty.MARKET, null) == null, "arrived");
+		check(e.getMainHandStack().isOf(Items.EMERALD), "sold it for an emerald: " + e.getMainHandStack());
+		check(farmer.soldDay == VillageLife.dayIndex(data.calendar.now()), "and won't go again today");
+		akru.villagers.villager.DutyLife.off(e, farmer);
+		check(e.getMainHandStack().isEmpty(), "puts it away when off duty");
+		// the teacher keeps the school
+		Building school = VillageLife.build(world, data, v, BuildingKind.SCHOOL, data.calendar.now(), 0, 8);
+		check(school != null, "room for a school");
+		VillagerProfile teacher = people.get(1);
+		VillagerEntity te = (VillagerEntity) world.getEntity(teacher.entityUuid);
+		var place = v.society.establishments.stream().filter(x -> x.key.equals(school.establishment)).findFirst().orElseThrow();
+		place.keeper = new Ref(teacher.profileId.toString(), teacher.displayName());
+		var where = akru.villagers.villager.DutyLife.perform(world, te, teacher, data, v, akru.villagers.villager.Duties.Duty.KEEP, school);
+		int[] mid = school.centre();
+		check(where != null && where.getX() == mid[0] && where.getZ() == mid[2], "the teacher heads into the school: " + where);
+		check(te.getMainHandStack().isEmpty(), "with nothing in hand");
+		ctx.complete();
+	}
 }
