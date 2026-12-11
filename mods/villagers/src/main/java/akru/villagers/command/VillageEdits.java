@@ -39,7 +39,8 @@ public final class VillageEdits {
 	}
 
 	static String n(double x) {
-		return Math.abs(x - Math.rint(x)) < 1e-6 ? String.valueOf((long) Math.rint(x)) : String.format(Locale.ROOT, "%.1f", x);
+		String one = String.format(Locale.ROOT, "%.1f", x);
+		return one.endsWith(".0") ? one.substring(0, one.length() - 2).replace("-0", "0") : one;
 	}
 
 	static Economy needEconomy(@Nullable Economy e) {
