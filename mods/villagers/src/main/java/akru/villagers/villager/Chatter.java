@@ -333,6 +333,14 @@ public final class Chatter {
 			double w = 0.35;
 			String text;
 			float stance = 0;
+			if (p.relation() != null && p.relation().startsWith("ruin:")) {
+				String fate = p.relation().substring(5);
+				text = any(r, "There are ruins out to the " + p.side() + ". " + p.name() + ", it was. They say " + fate + ".",
+						"Don't go poking about in the ruins of " + p.name() + ". Bad luck, that place.",
+						"My grandmother said " + p.name() + " was a fine village, before " + fate + ".");
+				out.add(new Line(Topic.VILLAGE, text, 0.3, p.name(), 0));
+				continue;
+			}
 			if (p.relation() != null && (p.relation().contains("war") || p.relation().contains("Raiding"))) {
 				text = any(r, "If " + p.name() + " comes again, we'll be ready.", p.name() + "... after what they've done, I can't forgive them.");
 				w = 1.0;

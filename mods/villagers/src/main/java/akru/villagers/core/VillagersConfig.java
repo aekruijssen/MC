@@ -106,6 +106,8 @@ public final class VillagersConfig {
 	public boolean roads = true;
 	/** Peddlers, caravans and boats come and go on the ways between villages while players are about. */
 	public boolean traffic = true;
+	/** Villages that empty out fall into ruin, sacked villages are left half ruined (with conflictBlockDamage), and lost villages of the past stand in ruins near living ones. Only the mod's own buildings ever decay. */
+	public boolean ruins = true;
 	/** Settlements players built themselves can be raided in the flesh too (their stores are raided either way). */
 	public boolean conflictInvolvesPlayerBuilds = false;
 	/** Caravans you can see: a trader and llamas walk into a village near you when a trade route brings goods. */

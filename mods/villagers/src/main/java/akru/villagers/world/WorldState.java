@@ -48,7 +48,26 @@ public final class WorldState {
 		public long posted;
 	}
 
+	/** A village that's gone: where its ruins stand, and its story. */
+	public static final class Ruin {
+		public String name = "";
+		public String dimension = "minecraft:overworld";
+		public int x;
+		public int z;
+		/** How it came to its end ("raiders from Brook burnt it"). */
+		public String fate = "";
+		public int yearsAgo;
+		/** The village nearest it, whose people remember it. */
+		public int near;
+		/** Its ruins are in the world (or it was a real village that fell). */
+		public boolean built;
+		/** The building style of its ruins. */
+		public String style = "";
+	}
+
 	public Map<Integer, Node> nodes = new TreeMap<>();
+	/** Villages that are gone, and where their ruins stand. */
+	public List<Ruin> ruins = new ArrayList<>();
 	public List<Edge> edges = new ArrayList<>();
 	public List<Relation> relations = new ArrayList<>();
 	public List<Region> regions = new ArrayList<>();
@@ -203,6 +222,7 @@ public final class WorldState {
 		if (w.regions == null) w.regions = new ArrayList<>();
 		if (w.news == null) w.news = new ArrayList<>();
 		if (w.kingdoms == null) w.kingdoms = new ArrayList<>();
+		if (w.ruins == null) w.ruins = new ArrayList<>();
 		if (w.chronicle == null) w.chronicle = new ArrayList<>();
 		if (w.eventsSeen == null) w.eventsSeen = new TreeMap<>();
 		if (w.regionNames == null) w.regionNames = new TreeMap<>();

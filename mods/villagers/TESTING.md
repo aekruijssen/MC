@@ -375,6 +375,16 @@ In-game (`VillagersVillageGameTests`, +2, 86 total):
 - a wheat field is tilled, sown, watered and fenced with a gate; the farmer goes to the ripe wheat, harvests it into their pockets with a hoe in hand, and sows it again;
 - a cow farm is stocked with its herd (and not overstocked), and the butcher milks the cows.
 
+### Phase 4, part 14: ruins
+
+Unit:
+- `RuinsTest`: nothing falls in a building left whole, roofs go before the ground floor, old ruins have less standing but never nothing; glass, doors, beds, lights, workstations and signs go, stone weathers mossy or cracked, paths to coarse dirt; a lost village's fate may name a real neighbour as its raiders or its heirs, never "null", and it lies 90 to 180 blocks off; the diary is paged to fit, losing nothing; graves say who lies there.
+
+In-game (`VillagersRuinGameTests`, 89 total):
+- an emptied village isn't given up at once, then is, is remembered by the world as a ruin, and falls into ruin when its land is loaded: no doors or beds, the roof falling in, a diary of its last days in a chest, and a grave for its dead; it's lived in again when people come back;
+- a lost village's ruins are raised: a well, houses and (fallen to raiders) a watchtower, with no doors or beds left, a diary telling of its end, and graves.
+(Both put the land back afterwards. `aNewHouseWallsNoOneIn` can fail now and then when its pig wanders back; it passes on a rerun.)
+
 ### Phase 4, part 13: kingdoms
 
 Unit:

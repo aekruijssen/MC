@@ -562,6 +562,16 @@ public final class ChatterLife {
 			out.add(new Chatter.Place(o.name, visited, newsDays, side, faith, o.building(BuildingKind.DOCK) != null, leader, leaderTitle, hungry,
 					counted > 0 && unhappy * 2 > counted, oneFamily, clash, o.members.size() > home.members.size() + 3, relation));
 		}
+		// ruins of villages that are gone, near enough to be talked of
+		for (akru.villagers.world.WorldState.Ruin r : data.world.ruins) {
+			double dx = r.x - home.center.getX();
+			double dz = r.z - home.center.getZ();
+			if (!r.dimension.equals(home.dimension) || r.name.equals(home.name) || Math.hypot(dx, dz) > 400) {
+				continue;
+			}
+			String side = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? "east" : "west") : (dz > 0 ? "south" : "north");
+			out.add(new Chatter.Place(r.name, false, 99, side, null, false, null, null, false, false, false, null, false, "ruin:" + r.fate));
+		}
 		return out;
 	}
 

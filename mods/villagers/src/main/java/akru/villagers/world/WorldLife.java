@@ -110,6 +110,7 @@ public final class WorldLife {
 		String today = Views.date(data.calendar.now());
 		WorldSim.addNode(data.world, n, today, (other, edge) -> TerrainProbe.survey(world, n, other, edge));
 		data.world.eventsSeen.put(v.id, v.society == null ? 0 : v.society.events.size());
+		akru.villagers.village.RuinLife.remember(data, v, world.getSeed(), today);
 		return true;
 	}
 
@@ -388,6 +389,12 @@ public final class WorldLife {
 
 		@Override
 		public void peace(Site a, Site b, String terms, String today) {
+			if (terms.contains(" sacked ")) {
+				Village loser = data.village(b.id);
+				if (loser != null) {
+					akru.villagers.village.RuinLife.sacked(loser); // shown on its buildings when its land is next loaded
+				}
+			}
 			event(a.id, today, HistoricalEvent.Kind.RECONCILIATION, "Peace with " + b.name + ": " + terms);
 			event(b.id, today, HistoricalEvent.Kind.RECONCILIATION, "Peace with " + a.name + ": " + terms);
 		}

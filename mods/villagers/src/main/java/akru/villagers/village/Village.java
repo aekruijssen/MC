@@ -62,6 +62,13 @@ public final class Village {
 	public long lastDeparture = -1000;
 	/** Day index of the last try at finding land for a civic building. */
 	public long lastBuildAttempt = -1000;
+	/** The day the last of its people were gone, or {@link #PEOPLED} while it has people. */
+	public long emptySince = PEOPLED;
+	public static final long PEOPLED = Long.MIN_VALUE;
+	/** When it was given up as abandoned, or null. */
+	public String abandoned;
+	/** Ruin waiting for its land to be loaded: "abandon" (every building) or "sack" (a few). */
+	public List<String> pendingRuin = new ArrayList<>();
 	/** What the village is building now, if anything. */
 	@Nullable
 	public akru.villagers.village.build.Project project;
@@ -170,6 +177,13 @@ public final class Village {
 		t.putLong("lastArrival", lastArrival);
 		t.putLong("lastDeparture", lastDeparture);
 		t.putLong("lastBuildAttempt", lastBuildAttempt);
+		t.putLong("emptySince", emptySince);
+		if (abandoned != null) {
+			t.putString("abandoned", abandoned);
+		}
+		if (!pendingRuin.isEmpty()) {
+			t.putString("pendingRuin", String.join(",", pendingRuin));
+		}
 		if (project != null) {
 			t.putString("project", GSON.toJson(project));
 		}
@@ -313,6 +327,11 @@ public final class Village {
 			v.lastArrival = t.getLong("lastArrival");
 			v.lastDeparture = t.getLong("lastDeparture");
 			v.lastBuildAttempt = t.getLong("lastBuildAttempt");
+		}
+		v.emptySince = t.contains("emptySince") ? t.getLong("emptySince") : PEOPLED;
+		v.abandoned = t.contains("abandoned") ? t.getString("abandoned") : null;
+		if (t.contains("pendingRuin") && !t.getString("pendingRuin").isEmpty()) {
+			v.pendingRuin.addAll(List.of(t.getString("pendingRuin").split(",")));
 		}
 		return v;
 	}

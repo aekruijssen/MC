@@ -96,6 +96,7 @@ public final class VillagersMain implements ModInitializer {
 			akru.villagers.village.SocietyLife.ensureAll(data);
 			akru.villagers.village.VillageLife.ensureAll(server, data);
 			akru.villagers.world.WorldLife.ensureAll(server, data);
+			akru.villagers.village.RuinLife.tick(server, data);
 		}
 	}
 

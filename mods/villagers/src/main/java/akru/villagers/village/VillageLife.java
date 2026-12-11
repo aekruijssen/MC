@@ -136,6 +136,7 @@ public final class VillageLife {
 			try {
 				ensure(server, data, v);
 				List<VillagerProfile> members = SocietyLife.living(data, v);
+				RuinLife.daily(data, v, members, now);
 				moods(members);
 				akru.villagers.village.disaster.DisasterLife.daily(server, data, v, members, new Random(v.id * 7_919L + dayIndex(now) * 31));
 				akru.villagers.village.justice.JusticeLife.daily(server, data, v, members, new Random(v.id * 104_729L + dayIndex(now) * 17));
