@@ -86,5 +86,174 @@
     "greedy": 1.5,
     "honest": 1.3,
     "brave": 1.2
+  },
+  "society": {
+    "values": {
+      "wealth": 0.75,
+      "honour": 0.7,
+      "community": 0.6,
+      "piety": 0.55,
+      "tradition": 0.55,
+      "knowledge": 0.5,
+      "martial": 0.45,
+      "freedom": 0.4,
+      "nature": 0.35
+    },
+    "attitudes": {
+      "outsiders": 0.5,
+      "trade": 0.8,
+      "violence": -0.1
+    },
+    "governments": {
+      "guild_oligarchy": 3,
+      "hereditary_chief": 2.5,
+      "elder_council": 1.5,
+      "elected_mayor": 0.8,
+      "theocracy": 1,
+      "strongman": 0.6
+    },
+    "leader_titles": {
+      "hereditary_chief": "Emir of the Wells",
+      "guild_oligarchy": "Master of the Caravans",
+      "elder_council": "First Elder",
+      "theocracy": "Voice of the Sun"
+    },
+    "council_name": "Council of the Wells",
+    "customs": {
+      "marriage": "Partners share water from one cup before the oldest well.",
+      "funeral": "The dead are laid in cool stone tombs facing the dawn.",
+      "inheritance": "The eldest daughter keeps the house; sons are given trade goods.",
+      "coming_of_age": "Teenagers lead a caravan to the next well and back.",
+      "greeting": "A hand on the heart: \"Water and shade.\"",
+      "dress": "Loose linen in sand and saffron, with indigo for the rich.",
+      "foods": [
+        "flatbread",
+        "dates",
+        "spiced rabbit",
+        "melon"
+      ],
+      "taboos": [
+        "Refusing water to a traveller.",
+        "Breaking a bargain sealed with salt."
+      ],
+      "sayings": [
+        "The well remembers who drew last.",
+        "A fair price is a long friendship.",
+        "Shade is shared or it is stolen."
+      ]
+    },
+    "faiths": [
+      {
+        "name": "The Way of the Sun",
+        "focus": "sky",
+        "clergy_title": "Sunspeaker",
+        "symbol": "a disc of beaten gold",
+        "description": "The sun sees every deed; walk honestly beneath it.",
+        "worship": "Prayers at dawn and dusk on the temple roof.",
+        "tenets": [
+          "Deal honestly, for the sun sees all.",
+          "Give the first water of the day to the thirsty."
+        ],
+        "taboos": [
+          "Lying to a guest under one's own roof."
+        ]
+      },
+      {
+        "name": "The Hidden Spring",
+        "focus": "sea",
+        "clergy_title": "Well-warden",
+        "symbol": "a ring of blue glass",
+        "description": "Beneath the sand runs the water of life; it rewards the patient.",
+        "worship": "Silent vigils at the wells.",
+        "tenets": [
+          "Waste nothing.",
+          "Patience is a kind of prayer."
+        ],
+        "taboos": [
+          "Fouling a well."
+        ]
+      }
+    ],
+    "festivals": [
+      {
+        "name": "Feast of First Water",
+        "kind": "holy_day",
+        "when": "Sp1",
+        "days": 2,
+        "description": "The wells are cleaned and the first water is drawn with songs.",
+        "customs": [
+          "a procession to every well"
+        ],
+        "faith": "The Hidden Spring"
+      },
+      {
+        "name": "Sun's Height",
+        "kind": "holy_day",
+        "when": "Su15",
+        "days": 1,
+        "description": "At noon on the longest day the whole village stands in the sun.",
+        "customs": [
+          "gold is shown, never spent, that day"
+        ],
+        "faith": "The Way of the Sun"
+      },
+      {
+        "name": "Caravan Fair",
+        "kind": "fair",
+        "when": "Fa5",
+        "days": 3,
+        "description": "Caravans gather and the market spills into every street.",
+        "customs": [
+          "the best trader is crowned with a date-palm wreath"
+        ]
+      },
+      {
+        "name": "Night of Cool Stars",
+        "kind": "seasonal",
+        "when": "Wi10",
+        "days": 1,
+        "description": "Families sleep on the roofs and name the stars.",
+        "customs": [
+          "sweet tea is shared with neighbours"
+        ]
+      }
+    ],
+    "hazards": [
+      "drought",
+      "storm",
+      "sickness",
+      "famine",
+      "fire"
+    ],
+    "laws": [
+      {
+        "name": "Water Right",
+        "text": "No one may own a well; water is shared by turns."
+      },
+      {
+        "name": "Salt Bargains",
+        "text": "A bargain sealed with salt is binding before the council."
+      },
+      {
+        "name": "Guest Right",
+        "text": "A guest is fed and sheltered for three days without question."
+      },
+      {
+        "name": "Fair Weights",
+        "text": "Every trader's scales are checked each season."
+      },
+      {
+        "name": "Shade Law",
+        "text": "No new building may shade a neighbour's garden at noon."
+      }
+    ],
+    "tavern_words": [
+      "Oasis",
+      "Camel",
+      "Lantern",
+      "Date Palm",
+      "Scorpion",
+      "Sand Rose"
+    ]
   }
 }

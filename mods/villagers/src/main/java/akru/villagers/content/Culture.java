@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import net.minecraft.util.Identifier;
 
 import akru.villagers.villager.personality.Trait;
+import akru.villagers.village.society.SocietyTemplate;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -14,7 +15,7 @@ import java.util.Map;
 
 /**
  * A culture template, loaded from {@code data/<namespace>/villagers/cultures/<name>.json}.
- * Covers identity, naming and trait tendencies; values, customs, governance preferences etc. come in Phase 2.
+ * Covers identity, naming, trait tendencies and how its villages organise themselves ({@link SocietyTemplate}).
  */
 public record Culture(
 		Identifier id,
@@ -27,7 +28,8 @@ public record Culture(
 		List<String> waterSuffixes,
 		List<String> hillSuffixes,
 		List<String> forestSuffixes,
-		Map<Trait, Double> traitBias) {
+		Map<Trait, Double> traitBias,
+		SocietyTemplate society) {
 
 	public static Culture fromJson(Identifier id, JsonObject json) {
 		JsonObject names = json.has("names") ? json.getAsJsonObject("names") : new JsonObject();
@@ -50,7 +52,8 @@ public record Culture(
 				strings(settlement, "water_suffixes"),
 				strings(settlement, "hill_suffixes"),
 				strings(settlement, "forest_suffixes"),
-				traitBias(json));
+				traitBias(json),
+				SocietyTemplate.fromCulture(json));
 	}
 
 	/** Optional "trait_bias": {"brave": 1.5, ...}: multiplies how often a trait appears. Unknown traits are ignored. */

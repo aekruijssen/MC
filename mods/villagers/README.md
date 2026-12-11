@@ -61,12 +61,12 @@ or distributed; you need your own copy of the game.
 
 To see a lived-in world without waiting for decades of play, generate or load a history.
 
-- **Generate.** `/villagers state generate <years>` gives every recorded village a past of 1–200 years. It works back from today's villagers: parents, grandparents and further ancestors (mostly dead now), siblings, cousins, partners, people who moved away, raids, good and bad years, and how the population changed. The living get memories, relationships, knowledge, skills, ranks and specialisations that fit that past, and their family names follow their parents. `village <id>` limits it to one village. Villages that already have a past are skipped unless you add `replace`. Generated people who were already there are replaced, never doubled up. Generating is reproducible: the same world seed gives the same history.
-- **Export.** `/villagers state export <name> [village <id>]` saves everything (villages, chronicles, people living and dead, families, relationships, memories, knowledge) to `config/villagers/states/<name>.json`.
+- **Generate.** `/villagers state generate <years>` gives every recorded village a past of 1–200 years. It works back from today's villagers: parents, grandparents and further ancestors (mostly dead now), siblings, cousins, partners, people who moved away, raids, and how the population changed. It also gives each village a **society** that grew up over those years (see below). The living get memories, relationships, knowledge, skills, ranks and specialisations that fit that past, and their family names follow their parents. `village <id>` limits it to one village. Villages that already have a past, or a generated or loaded society, are skipped unless you add `replace`. A society that was only recorded in play (see below) doesn't count, so a new world can still be given a history. Generated people who were already there are replaced, never doubled up. Generating is reproducible: the same world seed gives the same history.
+- **Export.** `/villagers state export <name> [village <id>]` saves everything (villages, their societies, stores and arms, chronicles, people living and dead, families, relationships, memories, knowledge, faiths) to `config/villagers/states/<name>.json`.
 - **Load.** `/villagers state load <name> [spawn]` applies a saved or hand-written state. Villages bind by id, or else to the nearest village. Living people bind to existing villagers of a similar age; with `spawn`, missing ones are spawned. The dead and moved away are recorded as history. The bundled example `millbrook` (three generations of the Miller, Reed and Cooper families) works in any world with a village.
 - **List.** `/villagers state list` shows saved states and bundled examples.
 
-All of these need op (level 2). `generate` and `load` first save a backup of the current state as `backup-<date>-<time>` in the same folder, so you can always go back. Note that `generate` rewrites the living villagers' personalities, traits, family names and pasts.
+All of these need op (level 2). `generate` and `load` first save a backup of the current state (only when they're about to change something) as `backup-<date>-<time>` in the same folder, so you can always go back. Note that `generate` rewrites the living villagers' personalities, traits, family names and pasts.
 
 A state file is plain JSON. A minimal example:
 
@@ -95,9 +95,59 @@ A state file is plain JSON. A minimal example:
 }
 ```
 
-Leave any field out to keep what's there. `world` is reserved for regional state (kingdoms, wars, trade routes, culture) in Phase 3. See `src/main/resources/villagers/example_states/millbrook.json` for every field in use.
+Add a `"society"` object to a village to give it customs, faiths, government, groups, places, holidays, events and politics. People in it are `{"id": "<person key>", "name": "..."}`. Kinds such as `"elected_mayor"`, `"guild"` or `"tavern"` can be written in any case. Leave any field out to keep what's there. `world` is reserved for regional state (kingdoms, wars, trade routes, culture) in Phase 3. See `src/main/resources/villagers/example_states/millbrook.json` for every field in use, including a full society.
+
+**Village societies.** Every generated or loaded village can have a society, shaped by its culture (each culture file has a `society` section a data pack can change):
+
+- **Culture.** What it holds dear (community, tradition, faith, honour, wealth, knowledge, strength, freedom, the land), its attitudes to outsiders, trade and violence, and its customs: greetings, partnerships, funerals, inheritance, coming of age, dress, foods, taboos and sayings.
+- **Faith.** One or more invented faiths, with tenets, taboos, a symbol, a head of the faith, and how devout people are. Long histories can see a schism, where a newer teaching splits off. Each villager follows one.
+- **Government.** Elder council, elected mayor, hereditary chief, guild council, theocracy or strongman, with culture-flavoured titles ("Reeve", "Jarl", "Emir of the Wells"). There's a leader, a council, legitimacy, policies, laws and every past leader: how they came to power (heir, vote, the council's choice, a coup) and how their term ended. A village may reform its government once, or rise up if things go badly.
+- **Politics.** Factions (for example "The Old Ways" and "The New Furrow"), alliances, rivalries, family feuds that may end in reconciliation, and the questions the village is arguing about now.
+- **Guilds and groups.** Guilds form when enough villagers share a trade, a militia forms after raids, plus religious orders and societies. Each has a founder, a leader, members, influence and a motto.
+- **Establishments.** The well, shrine or temple, burial ground, market, tavern, town hall, school, library, mill, granary, watchtower, healer's house, guild halls and family workshops. Each has a founder and a keeper, and some burn down and are rebuilt. These are records for now; Phase 2 puts buildings in the world.
+- **Holidays.** Seasonal festivals, holy days, the village's founding day, days of remembrance after deadly raids, and fairs. Each has a date, its customs and how it began. The village overview shows the next holiday, and today's if one is on.
+- **Events.** Founding, raids, fires, floods, famines, fevers, hard winters, droughts, good harvests, visitors and discoveries, elections, successions, coups, reforms, new laws, new groups, feuds and schisms. Events have consequences: a famine leads to a granary and a tithe law, a deadly raid to a militia, a watchtower and a day of remembrance.
+
+**Societies in play.** A village that has none (a new world, or one made before this version) gets one recorded from the people living there: today's leader chosen by its culture's rules, a well and shrine, its culture's faith and holidays, but no invented past. Then the society runs day by day:
+- children take their parents' faith; leaders who die or leave are replaced, and elections are held when their date comes round;
+- on a holiday the village celebrates: villagers who aren't busy feel they belong and are fulfilled (more so the pious on their own faith's holy days), remember it, and the chronicle notes it;
+- legitimacy drifts with how happy the village is; once a year a law may be passed, old arguments settle, feuds may end, and a village whose leaders have lost all trust may rise up;
+- guilds form when three villagers share a trade and break up when fewer than two remain; members join and leave as they change trade;
+- a monster killing a villager is recorded as an attack, shakes trust in the leaders, and, if there are bold adults, a village watch forms.
+
+**Village stats.** The village overview shows Prosperity, Happiness, Comfort, Fulfilment, Safety, Cohesion, Culture strength and Renown, each with what drives it. Happiness, Comfort and Fulfilment also show their spread (lowest, highest and how many are struggling), so a good average can't hide a miserable few.
+
+It's all consistent with the people: every leader, founder, member and keeper was alive and grown at the time. Villagers' life histories mention their part, the living know some of the lore, and feuding families think less of each other. When a leader dies in the game, the office passes on by the village's own rules: an heir, an early election, the council's choice. Groups get new leaders, and family or the same trade takes over the places they kept.
+
+The village screen's **Governance**, **Politics**, **Guilds & Groups**, **Culture**, **Faith**, **Holidays** and **Establishments** tabs show all of this. A villager's **Allegiances** tab shows their faith and roles, and the **Chronicle** merges these events into the village's history.
 
 **Family trees.** The villager screen has a **Family Tree** tab: ancestors up to great-grandparents, partner, siblings and half-siblings, and descendants, each with their lifespan and a link. The village screen has a **Families** tab listing each family, how many generations it spans, and who's alive. Life History shows "Before we knew them", the Chronicle shows "Earlier history", and Population charts the population over the years.
+
+## What Phase 2 adds: the village as a working place
+
+**The land.** When the area around a village is loaded, the mod surveys it: climate (frozen, cold, temperate, tropical, hot and dry), rainfall, water (wells only, ponds, a river, the sea), woods, soil, pasture, fish, stone and ores near the surface, which biomes and animals are there, which crops grow, and its hazards (floods, droughts, harsh winters, wildfires, storms, rockfalls, night raiders). Everything comes from biome data and tags, never biome names, so modded biomes work too. The village screen's **Environment** tab shows it, along with what the current season means for crops and fuel.
+
+**The stores.** Each village keeps stores of grain, vegetables and fruit, meat, fish, wood, stone, ore and coal, tools, arms and armour, wool, leather, paper and herbs, plus a treasury of emeralds. Every day:
+- villagers work: what they make depends on their trade, skill, mood, the land and the season (farmers feed about eight people on good land, fewer on sand or snow, and little grows in a frozen winter); smiths turn ore and wood into tools and arms; the jobless cut wood, quarry and dig, and tend gardens when food runs low; without tools, work goes slower;
+- the stores feed people (a mix of what's there), warm homes in the cold, clothe people and heal the old; food spoils, more slowly in a granary or storehouse;
+- surplus is sold to passing traders and shortages bought, if there's money and the village is open to trade;
+- prices follow supply. Villagers' trade prices follow them too: they charge more for what's scarce and pay more for what the village needs. Goods players sell go into the stores and the emeralds they pay go into the treasury.
+
+A hungry villager with nothing in their pockets eats from the stores (up to three meals a day, fewer when food is short). Lean stores leave the village hungry, cold homes in winter cost warmth, and a shortage is noted in the chronicle. Policies matter: the stores levy decides how much is kept back, openness to trade how much is bought and sold, festival spending how much a feast eats, defence how many arms the militia uses. The **Economy** tab shows the stores, how long they'll last, prices, and what was made, used, sold, bought and spoiled this season and last. Prosperity now comes from the stores and treasury as well as work.
+
+**Moving in and out.** Thriving, happy, safe villages with free beds that welcome outsiders draw newcomers, who arrive at the bell. Villagers who stay stressed or miserable for ten days or more may leave for distant lands; family, friends and holding office make them likelier to stay. Their record stays, their offices pass on, and their friends remember them going.
+
+**Arms.** Each village has arms drawn from its culture's colours and what it values most (a cross for faith, a saltire for strength, a roundel for community, a lozenge for wealth, waves for a river or sea village), described on the overview. `/villagers village banner` gives you one.
+
+**Civic buildings.** Generated villages get a **notice board**, then a **storehouse** (it counts as the village granary) and a **town hall** (with the village banner inside), built a few days apart in the village's style (plains, desert, savanna, taiga, snowy, jungle, swamp) on free, flat land near the centre. They're only built on natural ground with nothing standing on it, never over houses, paths, farms or trees. Settlements players build themselves never get buildings unless an op uses `/villagers village build`.
+
+**Building projects.** Once a generated village has its starter buildings, it decides for itself what else to build: a **house** when every bed is taken (if there's food and the leaders favour building), a **watchtower** after monsters attack or when defence is a priority, and **market stalls** in a village open to trade (awnings in the village's colours). Materials (wood, stone, wool) and emeralds come out of the stores, never more than half of what's there at once; then the work takes days, faster with more hands and a higher Building policy. A new house means a free bed, which can bring a newcomer. If there's no free land it tries again a few times, then gives up and returns the materials. The overview and notice board show what's being built and how far along it is.
+
+**Leaders set policy.** At the start of each season the leader looks over the village and nudges its policies, at most ten points at a time: keep more in store and buy food when the larder is low, more for defence after attacks (more still under a bold leader), more building when the village is full, feasts when it's restless, and a warmer or cooler welcome for outsiders depending on room. The chronicle says what changed and why.
+
+**The notice board.** Right-click it to read the village's notices: who leads, the next election and holiday, what the village is arguing about and the latest news; the market (what the village pays well for and what's going cheap); its laws; and its ledger. The lectern in the town hall opens the village's records.
+
+**Factions** now also recruit through friendship: someone who leans their way and has a good friend inside may be won over.
 
 ## Controls & commands
 
@@ -110,6 +160,10 @@ Leave any field out to keep what's there. `world` is reserved for regional state
 | `/villagers list` | List recorded villages. |
 | `/villagers date` | Today's date and season. |
 | `/villagers state generate\|export\|load\|list` | (op) Pre-seed history; see above. |
+| `/villagers village build <kind> [again]` | (op) Build one now in the village you're in (any village, including your own settlements): `notice_board`, `storehouse`, `town_hall`, `house`, `watchtower` or `market_stall`. A village gets only one of each civic building unless you add `again`; houses and stalls can always repeat. |
+| `/villagers village banner` | (op) Get a banner with the arms of the village you're in. |
+| `/villagers village survey` | (op) Survey the land around the village you're in again. |
+| **Right-click** a notice board | Read it. The town hall's lectern opens the village screen. |
 | `/villagers debug scan` | (op) Update all loaded villagers now. |
 | `/villagers debug advance <days>` | (op) Move the calendar forward. Disabled while Serene Seasons controls the date. |
 | `/villagers debug events [count]` | (op) Show the most recent world events. |
@@ -139,6 +193,10 @@ On a screen, click blue links to jump to villagers or villages. Use **Back** to 
 | `villagerRequests` | true | Villagers ask players for items; sneak + right-click to talk, give and gift. If off, sneak + right-click trades as in vanilla. |
 | `villagerGossip` | true | Villagers pass on rumours, places and techniques in conversation |
 | `seekJustice` | true | Villagers whose loved ones are killed seek justice |
+| `villageEconomy` | true | Villages keep stores; work fills them, they feed and warm the village, prices follow supply |
+| `migration` | true | Newcomers move to thriving villages with free beds; long-unhappy villagers move away |
+| `placeCivicBuildings` | true | Generated villages get a notice board, storehouse and town hall (player-built settlements never do on their own) |
+| `villageSocieties` | true | Record a society for villages that have none, and run societies day by day (elections, holidays, guilds, militia, legitimacy) |
 
 ## Data packs
 
@@ -148,6 +206,8 @@ Professions map to skills in `data/<namespace>/villagers/professions/*.json` (`{
 
 Specialisations live in `data/<namespace>/villagers/specialisations/*.json`, e.g. `{ "minecraft:farmer": ["Orchardist", { "name": "Herbalist", "traits": ["green_thumb"] }] }`. Listed traits make that specialisation likelier.
 
+
+A culture's optional `society` section sets how its villages organise themselves: `values`, `attitudes`, government weights (`governments`) and `leader_titles`, `customs`, invented `faiths`, `festivals` (a festival's `faith` names one of its faiths), the `hazards` its villages face, traditional `laws` and `tavern_words`. Anything left out comes from a built-in default. See `data/villagers/villagers/cultures/plains.json`.
 ## Code layout
 
 ```
@@ -165,7 +225,11 @@ src/main/java/akru/villagers
 │   ├── goals/       life goals, goal actions, requests, justice
 │   ├── knowledge/   places, rumours, techniques, gossip
 │   └── ai/          decisions, price logic
-├── village/        villages, detection, naming
+├── village/        villages, detection, naming, stats, daily life (SocietyLife, VillageLife), migration, arms
+│   ├── society/     customs, faiths, government, groups, places, holidays, events (plain data)
+│   ├── environment/ climate, land survey, resources, hazards
+│   ├── economy/     goods, trades, stores, the day's economy (pure logic)
+│   └── build/       civic building plans, site finding, styles, the builder
 ├── net/            screen data (built on the server) and networking
 ├── command/        /villagers
 └── mixin/          births, breeding, prices, trades

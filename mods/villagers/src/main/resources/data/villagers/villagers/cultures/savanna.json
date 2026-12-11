@@ -83,5 +83,170 @@
     "wanderer": 1.6,
     "gossip": 1.3,
     "brave": 1.2
+  },
+  "society": {
+    "values": {
+      "freedom": 0.75,
+      "community": 0.7,
+      "nature": 0.65,
+      "honour": 0.6,
+      "martial": 0.5,
+      "tradition": 0.5,
+      "piety": 0.45,
+      "knowledge": 0.4,
+      "wealth": 0.4
+    },
+    "attitudes": {
+      "outsiders": 0.4,
+      "trade": 0.5,
+      "violence": 0.0
+    },
+    "governments": {
+      "elected_mayor": 2.5,
+      "elder_council": 2.5,
+      "hereditary_chief": 2,
+      "strongman": 1,
+      "theocracy": 0.5,
+      "guild_oligarchy": 0.5
+    },
+    "leader_titles": {
+      "elected_mayor": "Speaker",
+      "elder_council": "Grandmother of the Council",
+      "hereditary_chief": "Headman",
+      "strongman": "Lion"
+    },
+    "council_name": "Circle under the Acacia",
+    "customs": {
+      "marriage": "Partners run together to the great acacia; the families walk behind.",
+      "funeral": "The dead are given to the open sky on a high platform, then buried with drums.",
+      "inheritance": "Herds are split between all children equally.",
+      "coming_of_age": "Teenagers spend a season with the herds far from the village.",
+      "greeting": "Two claps and \"May your herds grow.\"",
+      "dress": "Bright woven cloth in ochre, red and green.",
+      "foods": [
+        "roast mutton",
+        "flatbread",
+        "melon",
+        "beetroot soup"
+      ],
+      "taboos": [
+        "Cutting down an acacia.",
+        "Eating before the eldest has eaten."
+      ],
+      "sayings": [
+        "The grass bends but does not break.",
+        "A story told is a debt repaid.",
+        "Walk far, but come home."
+      ]
+    },
+    "faiths": [
+      {
+        "name": "The Wide Sky",
+        "focus": "sky",
+        "clergy_title": "Rainmaker",
+        "symbol": "a feather and a stone",
+        "description": "The sky is the roof of the whole world, and everyone under it is kin.",
+        "worship": "Dances for rain at the turning of the seasons.",
+        "tenets": [
+          "Every traveller is a cousin.",
+          "Rain is shared, as is drought."
+        ],
+        "taboos": [
+          "Turning a traveller from the fire."
+        ]
+      },
+      {
+        "name": "The Ancestor Tree",
+        "focus": "ancestors",
+        "clergy_title": "Root-keeper",
+        "symbol": "a carved acacia branch",
+        "description": "The ancestors live in the great trees and counsel the living.",
+        "worship": "Offerings of milk at the roots of the great acacia.",
+        "tenets": [
+          "Ask the elders before you act.",
+          "Plant a tree for every child."
+        ],
+        "taboos": [
+          "Felling a tree without asking the ancestors."
+        ]
+      }
+    ],
+    "festivals": [
+      {
+        "name": "The Long Rains",
+        "kind": "holy_day",
+        "when": "Sp15",
+        "days": 2,
+        "description": "The return of the rains is met with drums and dancing.",
+        "customs": [
+          "drums from dusk to dawn"
+        ],
+        "faith": "The Wide Sky"
+      },
+      {
+        "name": "Herd Coming Home",
+        "kind": "seasonal",
+        "when": "Fa8",
+        "days": 2,
+        "description": "The herds return from the far grass and are counted.",
+        "customs": [
+          "the best herder is given a red cloth"
+        ]
+      },
+      {
+        "name": "Night of Stories",
+        "kind": "midwinter",
+        "when": "Wi12",
+        "days": 1,
+        "description": "The oldest stories are told by the fire, and new ones are made.",
+        "customs": [
+          "every child tells one story"
+        ]
+      },
+      {
+        "name": "Tree Day",
+        "kind": "holy_day",
+        "when": "Su5",
+        "days": 1,
+        "description": "New trees are planted for every child born that year.",
+        "customs": [
+          "milk poured at the roots"
+        ],
+        "faith": "The Ancestor Tree"
+      }
+    ],
+    "hazards": [
+      "drought",
+      "fire",
+      "famine",
+      "storm",
+      "sickness"
+    ],
+    "laws": [
+      {
+        "name": "Open Grazing",
+        "text": "The grasslands belong to every herd."
+      },
+      {
+        "name": "The Elder's Ear",
+        "text": "Any villager may bring a grievance to the circle."
+      },
+      {
+        "name": "No Felling",
+        "text": "No acacia may be felled within sight of the village."
+      },
+      {
+        "name": "Herd Marks",
+        "text": "Every animal carries its family's mark."
+      }
+    ],
+    "tavern_words": [
+      "Acacia",
+      "Lion",
+      "Drum",
+      "Zebra",
+      "Calabash",
+      "Termite Mound"
+    ]
   }
 }

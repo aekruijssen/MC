@@ -46,6 +46,9 @@ public final class ScenarioExporter {
 			sv.past.addAll(v.past);
 			sv.chronicle.addAll(v.chronicle);
 			v.populationHistory.forEach((year, n) -> sv.population.put(String.valueOf(year), n));
+			sv.society = v.society != null ? v.society.copy() : null;
+			sv.economy = v.economy != null ? akru.villagers.village.economy.Economy.fromJson(v.economy.toJson()) : null;
+			sv.heraldry = v.heraldry;
 			for (VillagerProfile p : data.profiles()) {
 				boolean belongs = p.villageId == v.id || (p.villageId < 0 && p.birthVillageId == v.id);
 				if (belongs) {
@@ -57,7 +60,7 @@ public final class ScenarioExporter {
 		return s;
 	}
 
-	static Scenario.Person person(VillagerProfile p) {
+	public static Scenario.Person person(VillagerProfile p) {
 		Scenario.Person out = new Scenario.Person();
 		out.key = p.profileId.toString();
 		out.profile = p.profileId.toString();
@@ -76,6 +79,7 @@ public final class ScenarioExporter {
 		out.deathCause = p.deathCause;
 		out.profession = p.profession;
 		out.specialisation = p.specialisation;
+		out.faith = p.faith;
 		for (UUID parent : p.parents) {
 			out.parents.add(parent.toString());
 		}

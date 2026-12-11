@@ -105,5 +105,181 @@
     "green_thumb": 1.5,
     "honest": 1.3,
     "homebody": 1.2
+  },
+  "society": {
+    "values": {
+      "community": 0.8,
+      "tradition": 0.6,
+      "nature": 0.6,
+      "honour": 0.5,
+      "piety": 0.5,
+      "wealth": 0.4,
+      "knowledge": 0.45,
+      "martial": 0.3,
+      "freedom": 0.5
+    },
+    "attitudes": {
+      "outsiders": 0.3,
+      "trade": 0.4,
+      "violence": -0.4
+    },
+    "governments": {
+      "elder_council": 3,
+      "elected_mayor": 3,
+      "hereditary_chief": 1,
+      "guild_oligarchy": 0.8,
+      "theocracy": 0.5,
+      "strongman": 0.2
+    },
+    "leader_titles": {
+      "elected_mayor": "Reeve",
+      "elder_council": "Eldest",
+      "hereditary_chief": "Thane"
+    },
+    "council_name": "Village Moot",
+    "customs": {
+      "marriage": "Partners jump the hearth fire together, watched by both families.",
+      "funeral": "The dead are buried under an apple tree planted in their name.",
+      "inheritance": "House and fields go to whichever child stays to work them.",
+      "coming_of_age": "At the first harvest after their apprenticeship, teenagers cut their own sheaf.",
+      "greeting": "\"Fair fields to you.\"",
+      "dress": "Undyed wool, with a green ribbon at festivals.",
+      "foods": [
+        "bread",
+        "apple pie",
+        "baked potatoes",
+        "pumpkin stew"
+      ],
+      "taboos": [
+        "Cutting the last sheaf alone.",
+        "Moving a boundary stone."
+      ],
+      "sayings": [
+        "A full store is a quiet winter.",
+        "Many hands raise the roof.",
+        "Plant for your grandchildren."
+      ]
+    },
+    "faiths": [
+      {
+        "name": "The Old Hearth",
+        "focus": "ancestors",
+        "clergy_title": "Hearth-keeper",
+        "symbol": "an ember in a clay bowl",
+        "description": "The ancestors watch over the living from the hearth fire.",
+        "worship": "A fire kept burning at the shrine; the names of the dead are spoken on holy days.",
+        "tenets": [
+          "Remember the dead by name.",
+          "Keep a place at the hearth for the stranger."
+        ],
+        "taboos": [
+          "Letting the shrine fire go out."
+        ]
+      },
+      {
+        "name": "The Green Covenant",
+        "focus": "harvest",
+        "clergy_title": "Sower",
+        "symbol": "a sprouting seed",
+        "description": "The land gives freely to those who keep faith with it.",
+        "worship": "Blessings over the fields at sowing and reaping.",
+        "tenets": [
+          "Return to the soil what you take from it.",
+          "No field is ever truly owned."
+        ],
+        "taboos": [
+          "Burning a field in anger."
+        ]
+      }
+    ],
+    "festivals": [
+      {
+        "name": "Harvest Home",
+        "kind": "harvest",
+        "when": "Fa20",
+        "days": 2,
+        "description": "The last sheaf is carried in and the whole village eats together.",
+        "customs": [
+          "the last sheaf is plaited into a figure",
+          "a long table in the square"
+        ]
+      },
+      {
+        "name": "Longest Night",
+        "kind": "midwinter",
+        "when": "Wi15",
+        "days": 1,
+        "description": "Lanterns are lit and kept burning until dawn.",
+        "customs": [
+          "lanterns in every window",
+          "stories of the founders"
+        ],
+        "faith": "The Old Hearth"
+      },
+      {
+        "name": "Blossom Day",
+        "kind": "seasonal",
+        "when": "Sp10",
+        "days": 1,
+        "description": "The orchards are walked and the blossom is counted for luck.",
+        "customs": [
+          "flower crowns for the children"
+        ]
+      },
+      {
+        "name": "Seedfast",
+        "kind": "holy_day",
+        "when": "Sp2",
+        "days": 1,
+        "description": "Seed is blessed before the first sowing.",
+        "customs": [
+          "a handful of every seed is buried at the shrine"
+        ],
+        "faith": "The Green Covenant"
+      }
+    ],
+    "hazards": [
+      "fire",
+      "harsh_winter",
+      "famine",
+      "flood",
+      "storm",
+      "sickness"
+    ],
+    "laws": [
+      {
+        "name": "The Lantern Law",
+        "text": "No open flames in thatched houses after dark."
+      },
+      {
+        "name": "Common Fields",
+        "text": "The common fields are worked by every household in turn."
+      },
+      {
+        "name": "Guest Right",
+        "text": "A traveller may stay three nights before asking the Reeve's leave."
+      },
+      {
+        "name": "The Ledger",
+        "text": "Every birth, partnership and death is written in the village ledger."
+      },
+      {
+        "name": "Fallow Year",
+        "text": "Each field lies fallow one year in seven."
+      },
+      {
+        "name": "Fair Weights",
+        "text": "Every trader's scales are checked at the start of each season."
+      }
+    ],
+    "tavern_words": [
+      "Kettle",
+      "Plough",
+      "Wheatsheaf",
+      "Goose",
+      "Barrel",
+      "Haystack",
+      "Pippin"
+    ]
   }
 }
