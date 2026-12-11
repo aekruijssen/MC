@@ -80,6 +80,11 @@ public final class StateService {
 				+ r.bound() + " living, " + r.created() + " from the past).");
 		lines.addAll(r.notes());
 		try {
+			lines.addAll(akru.villagers.world.WorldLife.inventPast(world.getServer(), data, targets, years, replace, seed));
+		} catch (RuntimeException e) {
+			lines.add("Couldn't invent the world's past: " + e.getMessage());
+		}
+		try {
 			ScenarioIO.write("last-generated", s);
 			lines.add("Saved as state 'last-generated' (config/villagers/states).");
 		} catch (IOException e) {

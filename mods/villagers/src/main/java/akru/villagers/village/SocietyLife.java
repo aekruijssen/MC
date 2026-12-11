@@ -675,7 +675,7 @@ public final class SocietyLife {
 		s.events.add(e);
 	}
 
-	static List<VillagerProfile> living(WorldData data, Village v) {
+	public static List<VillagerProfile> living(WorldData data, Village v) {
 		List<VillagerProfile> out = new ArrayList<>();
 		for (UUID id : v.members) {
 			VillagerProfile p = data.profile(id);
@@ -687,7 +687,7 @@ public final class SocietyLife {
 	}
 
 	@Nullable
-	static VillagerProfile profile(WorldData data, @Nullable Ref r) {
+	public static VillagerProfile profile(WorldData data, @Nullable Ref r) {
 		if (r == null || r.id == null) {
 			return null;
 		}

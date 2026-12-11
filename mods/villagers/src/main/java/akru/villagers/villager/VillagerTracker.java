@@ -114,6 +114,10 @@ public final class VillagerTracker {
 			Culture culture = CultureRegistry.get(profile.cultureId);
 			Village village = VillageDetector.assign(world, villager, data, culture);
 			moveTo(profile, village, data);
+		} else if (profile.status == ProfileStatus.DEAD || profile.status == ProfileStatus.MOVED_AWAY) {
+			// they died (in a raid, say) or moved away while their land wasn't loaded: the world catches up with the record
+			villager.discard();
+			return profile;
 		}
 
 		profile.profession = Registries.VILLAGER_PROFESSION.getId(villager.getVillagerData().getProfession()).toString();

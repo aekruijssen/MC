@@ -26,7 +26,10 @@ public final class Scenario {
 	/** Today's date when the state was made (informational; the calendar isn't changed). */
 	public String date;
 	public List<ScenarioVillage> villages = new ArrayList<>();
-	/** Reserved for Phase 3: regions, cultures, trade routes, diplomacy, wars. Kept as-is. */
+	/**
+	 * How the villages stand with each other (opinion, trust, agreements, memories, wars, vassals),
+	 * region names and the world's history: see {@link akru.villagers.world.WorldSection}.
+	 */
 	public JsonObject world;
 
 	public static final class ScenarioVillage {
