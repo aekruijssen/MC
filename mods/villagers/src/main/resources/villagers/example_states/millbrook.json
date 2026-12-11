@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "name": "millbrook",
+  "description": "A hand-written example: three generations of the Miller and Reed families. Load it near a village with at least three villagers.",
+  "villages": [
+    {
+      "key": "millbrook",
+      "name": "Millbrook",
+      "founded": "1Sp1",
+      "past": [
+        "1Sp1  Millbrook was founded by Oswin Miller and Hild Reed.",
+        "3Su4  A bountiful harvest filled the stores.",
+        "4Wi20  A hard winter; firewood ran short.",
+        "6Fa2  Zombies raided Millbrook; 1 villager was killed.",
+        "6Fa2  Edda Miller was killed by zombies in a raid.",
+        "7Sp1  Oswin Miller passed away peacefully of old age."
+      ],
+      "population": { "1": 2, "3": 5, "5": 7, "7": 6, "9": 6 },
+      "people": [
+        {
+          "key": "oswin", "given": "Oswin", "family": "Miller", "status": "dead",
+          "born": "0Sp1", "died": "7Sp1", "deathCause": "Oswin Miller passed away peacefully of old age",
+          "profession": "minecraft:farmer", "specialisation": "Orchardist", "partner": "hild",
+          "traits": ["green_thumb", "homebody"],
+          "past": ["1Sp1  Founded Millbrook with Hild Reed.", "2Su1  Became a master farmer."]
+        },
+        {
+          "key": "hild", "given": "Hild", "family": "Reed", "status": "dead",
+          "born": "0Su3", "died": "7Su2", "deathCause": "Hild Reed died in a fall",
+          "profession": "minecraft:librarian", "partner": "oswin", "traits": ["honest"]
+        },
+        {
+          "key": "edda", "given": "Edda", "family": "Miller", "status": "dead", "parents": ["oswin", "hild"],
+          "born": "2Sp5", "died": "6Fa2", "deathCause": "Edda Miller was killed by zombies in a raid",
+          "profession": "minecraft:armorer", "traits": ["brave"]
+        },
+        {
+          "key": "bram", "given": "Bram", "family": "Miller", "status": "moved_away", "parents": ["oswin", "hild"],
+          "born": "2Wi9", "died": "5Sp1", "deathCause": "Bram left to seek a life in distant lands",
+          "traits": ["wanderer"]
+        },
+        {
+          "key": "cora", "given": "Cora", "family": "Miller", "parents": ["edda"],
+          "born": "4Sp10", "profession": "minecraft:armorer",
+          "traits": ["brave", "ambitious"],
+          "personality": { "boldness": 0.7, "warmth": 0.2, "diligence": 0.6, "curiosity": 0.1, "temper": -0.2 },
+          "skills": { "smithing": 52 },
+          "goals": ["MASTER_CRAFT", "EARN_RESPECT"],
+          "partner": "finn",
+          "relationships": [
+            { "to": "dain", "affinity": -45, "trust": 15, "familiarity": 70 }
+          ],
+          "memories": [
+            { "type": "RELATIVE_DIED", "about": "edda", "date": "6Fa2", "text": "Edda Miller was killed by zombies", "weight": -0.3 },
+            { "type": "FOUND_PARTNER", "about": "finn", "date": "7Su5", "text": "Became partners with Finn Reed" }
+          ],
+          "knowledge": [
+            { "kind": "LORE", "key": "lore:founding:millbrook", "text": "Millbrook was founded in 1Sp1 by Oswin Miller and Hild Reed", "date": "5Sp1", "heardFrom": "Oswin Miller" },
+            { "kind": "LORE", "key": "lore:raid:6Fa2", "text": "The zombie raid on Millbrook in 6Fa2", "date": "6Fa2" },
+            { "kind": "TECHNIQUE", "key": "technique:smithing:journeyman", "text": "Journeyman techniques of smithing", "date": "7Sp3" }
+          ],
+          "past": ["4Sp10  Born to Edda Miller in Millbrook.", "6Fa2  Lost their mother in the zombie raid.", "7Su5  Became partners with Finn Reed."]
+        },
+        {
+          "key": "finn", "given": "Finn", "family": "Reed",
+          "born": "4Fa3", "profession": "minecraft:fisherman", "traits": ["romantic", "forgiving"],
+          "partner": "cora",
+          "past": ["4Fa3  Born in Millbrook.", "7Su5  Became partners with Cora Miller."]
+        },
+        {
+          "key": "dain", "given": "Dain", "family": "Cooper",
+          "born": "5Sp2", "traits": ["schemer", "greedy"],
+          "relationships": [
+            { "to": "cora", "affinity": -50, "trust": 10, "familiarity": 70 }
+          ],
+          "past": ["5Sp2  Born in Millbrook.", "8Su1  Quarrelled with Cora Miller over a debt."]
+        }
+      ]
+    }
+  ]
+}

@@ -76,6 +76,10 @@ public final class VillagerProfile {
 
 	/** Life history, as short dated lines (newest last). Memories are separate. */
 	public final List<String> history = new ArrayList<>();
+	/** History from before we observed them (generated or loaded), dated lines oldest first. */
+	public final List<String> past = new ArrayList<>();
+	/** Invented by the history generator or a loaded state (no real villager ever had this life). */
+	public boolean generated;
 
 	// --- Phase 1: the person ---
 	/** Null until the villager's mind has been initialised (also null for profiles saved by Phase 0). */
@@ -233,6 +237,16 @@ public final class VillagerProfile {
 			h.add(NbtString.of(line));
 		}
 		t.put("history", h);
+		if (!past.isEmpty()) {
+			NbtList pl = new NbtList();
+			for (String line : past) {
+				pl.add(NbtString.of(line));
+			}
+			t.put("past", pl);
+		}
+		if (generated) {
+			t.putBoolean("generated", true);
+		}
 		if (personality != null) {
 			NbtCompound mind = new NbtCompound();
 			mind.put("personality", personality.toNbt());
@@ -293,6 +307,10 @@ public final class VillagerProfile {
 		for (NbtElement e : t.getList("history", NbtElement.STRING_TYPE)) {
 			p.history.add(e.asString());
 		}
+		for (NbtElement e : t.getList("past", NbtElement.STRING_TYPE)) {
+			p.past.add(e.asString());
+		}
+		p.generated = t.getBoolean("generated");
 		if (t.contains("mind")) {
 			NbtCompound mind = t.getCompound("mind");
 			p.personality = Personality.fromNbt(mind.getCompound("personality"));

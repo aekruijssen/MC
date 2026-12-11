@@ -435,6 +435,7 @@ When a village loads, it **reconciles** abstract state into the world: spawn/des
 
 **Debug tools:**
 - Commands: `/villagers inspect`, `/villagers tick <n>`, `/villagers simulate <days>`, `/villagers event <type>`, seed control for reproducible tests.
+- **Pre-seeded state (built 2026-12-10):** `/villagers state generate <years>` invents a consistent past (family trees, the dead, memories, relationships, knowledge, skills, population over time, chronicle); `state export`/`state load` save and apply JSON state files, with automatic backups. The file format has a reserved `world` section that Phase 3 fills with regional state: relations between villages, past wars, trade routes, transport and culture spread. The generator should then also invent regional history.
 - **Headless simulation harness**: run the abstract tier for 100 in-game years in a unit test to tune balance (do villages die out? does everyone go to war?).
 
 ### 6.6 Proposed package layout
@@ -567,6 +568,7 @@ Deliberately left for later, because they depend on later systems: goals that ne
 - Abstract simulation tier + load/unload reconciliation
 - World graph with terrain-sampled travel costs, river bonus, discovery
 - Region detection & naming
+- Fill the `world` section of state files (`/villagers state`): regional history, past wars, trade routes, transport, culture
 - Trade routes & caravans; price propagation
 - Diplomacy states, treaties, memory
 - Conflict escalation, abstract + live resolution

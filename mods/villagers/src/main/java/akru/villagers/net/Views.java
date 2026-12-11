@@ -13,6 +13,7 @@ import akru.villagers.villager.VillagerProfile;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Identifier;
 
+import akru.villagers.villager.FamilyTree;
 import akru.villagers.villager.GrowthLogic;
 import akru.villagers.villager.VillagerHooks;
 import akru.villagers.villager.VillagerSimulation;
@@ -142,12 +143,20 @@ public final class Views {
 			knowledgeTab(vm, p);
 		}
 
+		familyTab(vm, p, data);
+
 		vm.tab("Life History");
-		if (p.history.isEmpty()) {
+		if (p.history.isEmpty() && p.past.isEmpty()) {
 			vm.text("Nothing recorded yet.");
 		}
 		for (int i = p.history.size() - 1; i >= 0; i--) {
 			vm.text(p.history.get(i));
+		}
+		if (!p.past.isEmpty()) {
+			vm.header(p.history.isEmpty() ? "Their life" : "Before we knew them");
+			for (int i = p.past.size() - 1; i >= 0; i--) {
+				vm.text(p.past.get(i));
+			}
 		}
 
 		vm.tab("Decisions");
@@ -186,6 +195,9 @@ public final class Views {
 		vm.kv("Name", v.name);
 		vm.kv("Culture", CultureRegistry.get(v.cultureId).displayName());
 		vm.kv("Origin", originText(v));
+		if (v.founded != null) {
+			vm.kv("Founded", date(v.founded) + "  (" + dateLong(v.founded) + ")");
+		}
 		vm.kv("First recorded", date(v.recordedOn));
 		vm.kv("Centre", v.center.toShortString() + " (" + prettyId(v.dimension) + ")");
 		vm.kv("Bells", String.valueOf(v.bells.size()));
@@ -227,8 +239,16 @@ public final class Views {
 		}
 		List<VillagerProfile> former = data.profiles().stream()
 				.filter(p -> p.villageId == v.id && !p.isAlive())
-				.sorted(Comparator.comparing(VillagerProfile::displayName))
+				.sorted(Comparator.comparingDouble((VillagerProfile p) -> p.death != null ? p.death.asSeasons() : p.birth.asSeasons()).reversed())
 				.toList();
+		if (!v.populationHistory.isEmpty()) {
+			vm.header("Population over the years");
+			int max = v.populationHistory.values().stream().mapToInt(Integer::intValue).max().orElse(1);
+			for (var e : v.populationHistory.entrySet()) {
+				int filled = Math.round(e.getValue() * 20f / Math.max(1, max));
+				vm.kv("Year " + e.getKey(), "█".repeat(filled) + "  " + e.getValue());
+			}
+		}
 		if (!former.isEmpty()) {
 			vm.header("Departed");
 			for (VillagerProfile p : former) {
@@ -236,6 +256,8 @@ public final class Views {
 						ViewKind.VILLAGER_PROFILE, p.profileId.toString());
 			}
 		}
+
+		familiesTab(vm, v, data);
 
 		vm.tab("Economy").todo("Stockpile, production chains, supply and demand, prices: Phase 2");
 		vm.tab("Governance").todo("Leader, government type, policies, legitimacy, elections: Phase 2");
@@ -247,11 +269,17 @@ public final class Views {
 		vm.tab("Relations").todo("Relations with other villages: Phase 3");
 
 		vm.tab("Chronicle");
-		if (v.chronicle.isEmpty()) {
+		if (v.chronicle.isEmpty() && v.past.isEmpty()) {
 			vm.text("Nothing recorded yet.");
 		}
 		for (int i = v.chronicle.size() - 1; i >= 0; i--) {
 			vm.text(v.chronicle.get(i));
+		}
+		if (!v.past.isEmpty()) {
+			vm.header(v.chronicle.isEmpty() ? "History" : "Earlier history");
+			for (int i = v.past.size() - 1; i >= 0; i--) {
+				vm.text(v.past.get(i));
+			}
 		}
 		return vm;
 	}
@@ -442,6 +470,84 @@ public final class Views {
 		vm.todo("News travelling between villages with traders and travellers: Phase 3");
 	}
 
+	private static String lifespan(VillagerProfile p) {
+		String out = "b. " + date(p.birth);
+		if (p.death != null) {
+			out += " – d. " + date(p.death);
+		}
+		if (p.status == ProfileStatus.MOVED_AWAY) {
+			out += ", moved away";
+		} else if (p.status == ProfileStatus.ZOMBIFIED) {
+			out += ", zombified";
+		}
+		return out;
+	}
+
+	private static void treeLink(ViewModel vm, int depth, String relation, VillagerProfile p) {
+		String indent = "    ".repeat(Math.max(0, depth - 1)) + (depth > 1 ? "└ " : "");
+		vm.link(indent + relation + ": " + p.displayName() + (p.isAlive() ? "" : " †") + "  (" + lifespan(p) + ")",
+				ViewKind.VILLAGER_PROFILE, p.profileId.toString());
+	}
+
+	private static void familyTab(ViewModel vm, VillagerProfile p, WorldData data) {
+		vm.tab("Family Tree");
+		var children = FamilyTree.childrenIndex(data.profiles());
+		var ancestors = FamilyTree.ancestors(p, data::profile, 4);
+		var siblings = FamilyTree.siblings(p, children);
+		var descendants = FamilyTree.descendants(p, children, 3);
+		VillagerProfile partner = FamilyTree.partner(p, data::profile);
+		vm.header(p.displayName() + "  (" + lifespan(p) + ")");
+		if (ancestors.isEmpty() && siblings.isEmpty() && descendants.isEmpty() && partner == null) {
+			vm.text("No known family. Use /villagers state generate to give the village a history.");
+			return;
+		}
+		vm.header("Ancestors");
+		if (ancestors.isEmpty()) {
+			vm.text(p.bornObserved ? "Unknown" : "Unknown (they were here before records began)");
+		}
+		for (var e : ancestors) {
+			treeLink(vm, e.depth(), e.relation(), e.person());
+		}
+		if (partner != null) {
+			vm.header("Partner");
+			treeLink(vm, 1, "Partner", partner);
+		}
+		if (!siblings.isEmpty()) {
+			vm.header("Brothers and sisters");
+			for (var e : siblings) {
+				treeLink(vm, 1, e.relation(), e.person());
+			}
+		}
+		vm.header("Descendants");
+		if (descendants.isEmpty()) {
+			vm.text("None");
+		}
+		for (var e : descendants) {
+			treeLink(vm, e.depth(), e.relation(), e.person());
+		}
+	}
+
+	private static void familiesTab(ViewModel vm, Village v, WorldData data) {
+		vm.tab("Families");
+		List<VillagerProfile> people = data.profiles().stream()
+				.filter(p -> p.villageId == v.id || p.birthVillageId == v.id).toList();
+		if (people.isEmpty()) {
+			vm.text("No families recorded.");
+			return;
+		}
+		var families = FamilyTree.byFamily(people);
+		vm.text(families.size() + " family names among " + people.size() + " people, living and past.");
+		for (var e : families.entrySet()) {
+			List<VillagerProfile> members = e.getValue();
+			long living = members.stream().filter(VillagerProfile::isAlive).count();
+			vm.header("The " + e.getKey() + " family  ·  " + living + " living, " + (members.size() - living) + " past  ·  "
+					+ FamilyTree.generations(members) + " generation" + (FamilyTree.generations(members) == 1 ? "" : "s"));
+			for (VillagerProfile m : members) {
+				vm.link(m.displayName() + (m.isAlive() ? "" : " †") + "  (" + lifespan(m) + ")", ViewKind.VILLAGER_PROFILE, m.profileId.toString());
+			}
+		}
+	}
+
 	private static void memoriesTab(ViewModel vm, VillagerProfile p) {
 		vm.tab("Memories");
 		if (p.memories.all().isEmpty()) {
@@ -470,6 +576,7 @@ public final class Views {
 			case ZOMBIFIED -> "Zombified";
 			case TRANSFORMED -> "Transformed";
 			case DEAD -> "Deceased";
+			case MOVED_AWAY -> "Moved away";
 		};
 	}
 
