@@ -313,6 +313,12 @@ public final class Chatter {
 						: "You should hear what the " + g.name() + " has to say.";
 				case "Religious order" -> any(r, "I'll be at prayers with the " + g.name() + " tonight.", "Faith keeps us going.");
 				case "Militia" -> any(r, "Drill again tomorrow. The captain's a hard one.", "I'd stand on the wall for any of you.");
+				case "Kingdom" -> g.leads() ? any(r, "Long may the " + g.name() + " stand!", "Half the valley answers to us now. Who'd have thought it?",
+						"The tribute's come in from the other villages of the realm.")
+						: s.temper() > 0.4 || s.traits().contains(Trait.SCHEMER) ? any(r, "Why should we send our tribute to " + g.purpose() + "?",
+								"The " + g.name() + "... we were free once, you know.")
+								: any(r, "We're part of the " + g.name() + " now. " + g.purpose() + " keeps the peace, I'll give it that.",
+										"Whatever happens, the " + g.name() + " stands by its own.");
 				default -> "The " + g.name() + " could use more members, you know.";
 			};
 			if (g.motto() != null && !g.motto().isBlank() && text.length() < 40) {

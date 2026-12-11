@@ -463,6 +463,12 @@ public final class ChatterLife {
 					groups.add(new Chatter.Group(o.name, o.kind.displayName(), o.purpose, o.motto, o.leader != null && o.leader.is(id)));
 				}
 			}
+			akru.villagers.world.Kingdom realm = home == null ? null : akru.villagers.world.Kingdoms.of(data.world, home.id);
+			if (realm != null) {
+				Village capital = data.village(realm.capital);
+				// (the purpose is the capital; "leads" means this is the capital)
+				groups.add(new Chatter.Group(realm.name, "Kingdom", capital == null ? "the capital" : capital.name, null, realm.capital == home.id));
+			}
 			for (Issue i : s.issues) {
 				int side = 0;
 				for (Chatter.Group gr : groups) {

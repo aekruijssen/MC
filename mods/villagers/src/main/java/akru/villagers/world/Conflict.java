@@ -109,6 +109,9 @@ public final class Conflict {
 				return true;
 			}
 		}
+		if (Kingdoms.together(w, x.id, y.id)) {
+			return false; // the realm keeps the peace among its own
+		}
 		// the angrier, bolder, more warlike of the two may start raiding
 		Site a = aggression(x) >= aggression(y) ? x : y;
 		Site d = a == x ? y : x;
@@ -296,6 +299,14 @@ public final class Conflict {
 		for (Relation r : w.relationsOf(id)) {
 			if (r.has(Relation.Treaty.ALLIANCE)) {
 				out.add(r.other(id));
+			}
+		}
+		Kingdom k = Kingdoms.of(w, id);
+		if (k != null) {
+			for (int m : k.members) {
+				if (m != id && !out.contains(m)) {
+					out.add(m); // the realm stands together
+				}
 			}
 		}
 		return out;

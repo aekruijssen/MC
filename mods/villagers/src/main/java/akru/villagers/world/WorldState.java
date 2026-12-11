@@ -52,6 +52,8 @@ public final class WorldState {
 	public List<Edge> edges = new ArrayList<>();
 	public List<Relation> relations = new ArrayList<>();
 	public List<Region> regions = new ArrayList<>();
+	/** Realms of a capital and the villages that owe it fealty. */
+	public List<Kingdom> kingdoms = new ArrayList<>();
 	public List<News> news = new ArrayList<>();
 	public List<String> chronicle = new ArrayList<>();
 	/** How many of each village's society events have already gone out as news. */
@@ -200,6 +202,7 @@ public final class WorldState {
 		if (w.relations == null) w.relations = new ArrayList<>();
 		if (w.regions == null) w.regions = new ArrayList<>();
 		if (w.news == null) w.news = new ArrayList<>();
+		if (w.kingdoms == null) w.kingdoms = new ArrayList<>();
 		if (w.chronicle == null) w.chronicle = new ArrayList<>();
 		if (w.eventsSeen == null) w.eventsSeen = new TreeMap<>();
 		if (w.regionNames == null) w.regionNames = new TreeMap<>();

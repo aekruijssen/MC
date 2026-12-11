@@ -177,6 +177,7 @@ public final class WorldLife {
 		Society society = v.society;
 		if (society != null) {
 			s.customs = society.customs;
+			s.laws = society.governance.laws;
 			Faith f = society.mainFaith();
 			s.faith = f == null ? null : f.name;
 			for (Organization o : society.organizations) {

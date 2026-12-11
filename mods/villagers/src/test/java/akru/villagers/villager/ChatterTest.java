@@ -122,4 +122,28 @@ class ChatterTest {
 		assertNull(Chatter.onDuty(Duties.Duty.NONE, plain(), null, 3000, r), "no announcement for just pottering about in the day");
 		assertTrue(Chatter.onDuty(Duties.Duty.MARKET, plain(), "breads", 6000, r).contains("market"));
 	}
+
+	@Test
+	void villagersTalkAboutTheirKingdom() {
+		Chatter.Scene base = plain();
+		java.util.function.Function<Chatter.Group, Chatter.Scene> with = g -> new Chatter.Scene(base.name(), base.village(), false, base.mood(),
+				base.moodReasons(), base.needs(), base.traits(), base.warmth(), base.temper(), base.curiosity(), base.profession(), base.recent(),
+				base.people(), base.leader(), base.leaderTitle(), false, base.leaderOpinion(), base.legitimacy(), base.policies(), base.matters(),
+				List.of(g), base.places(), false, base.homeFaith(), base.sayings(), base.greeting(), base.season(), false, null);
+		Chatter.Scene capital = with.apply(new Chatter.Group("Kingdom of Ashford", "Kingdom", "Ashford", null, true));
+		Chatter.Scene vassal = with.apply(new Chatter.Group("Kingdom of Ashford", "Kingdom", "Ashford", null, false));
+		Random r = new Random(3);
+		boolean proud = false;
+		boolean under = false;
+		for (int i = 0; i < 40; i++) {
+			for (Chatter.Line l : Chatter.lines(capital, r)) {
+				proud |= l.topic() == Chatter.Topic.GROUP && (l.text().contains("Kingdom of Ashford") || l.text().contains("tribute") || l.text().contains("answers to us"));
+			}
+			for (Chatter.Line l : Chatter.lines(vassal, r)) {
+				under |= l.topic() == Chatter.Topic.GROUP && l.text().contains("Ashford") && !l.text().contains("answers to us");
+			}
+		}
+		assertTrue(proud, "the capital is proud of its realm");
+		assertTrue(under, "a vassal village talks of its place under the capital");
+	}
 }

@@ -375,6 +375,12 @@ In-game (`VillagersVillageGameTests`, +2, 86 total):
 - a wheat field is tilled, sown, watered and fenced with a gate; the farmer goes to the ripe wheat, harvests it into their pockets with a hoe in hand, and sows it again;
 - a cow farm is stocked with its herd (and not overstocked), and the butcher milks the cows.
 
+### Phase 4, part 13: kingdoms
+
+Unit:
+- `KingdomsTest`: a conqueror with two vassals proclaims a realm (one isn't enough), a vassal's vassal is in it too and doesn't found its own; warm, trusting allies swear fealty to the biggest of them, but not without trust or to a smaller village; members take up the capital's laws one a season and never twice; members are allies; a realm loses a village that breaks away and falls when none are left; realms are saved with the world.
+- `ChatterTest`: the capital's people are proud of the realm, a vassal's people talk of their place under the capital.
+
 ### Phase 4, part 12: ports
 
 Unit:
