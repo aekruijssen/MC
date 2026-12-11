@@ -266,7 +266,7 @@ public final class VillagerHooks {
 						+ (r.rewardEmeralds > 0 ? " Here, take this." : ""));
 				effects(villager, true);
 			} else {
-				say(player, p, "Thank you! Still need " + r.remaining() + " more " + itemName(r.itemId) + ".");
+				say(player, p, "Thank you! Still need " + r.remaining() + " more " + (r.remaining() == 1 ? itemName(r.itemId) : Speech.plural(itemName(r.itemId))) + ".");
 			}
 			data.markDirty();
 			return ActionResult.SUCCESS;
@@ -353,8 +353,9 @@ public final class VillagerHooks {
 			if (!q.complete() && q.kind != akru.villagers.player.Quest.Kind.LETTER) {
 				say(player, p, switch (q.kind) {
 					case HUNT -> "Monsters have been at us. Kill them near the village and we'll pay you.";
-					default -> "The village needs " + q.remaining() + " " + q.good.displayName().toLowerCase() + " ("
-							+ akru.villagers.player.PlayerLife.examples(q.good) + "). Bring it to any of us"
+					default -> "The village needs " + q.remaining() + " " + q.good.displayName().toLowerCase()
+							+ (akru.villagers.player.PlayerLife.examples(q.good).equalsIgnoreCase(q.good.displayName()) ? ""
+									: " (" + akru.villagers.player.PlayerLife.examples(q.good) + ")") + ". Bring it to any of us"
 							+ (home.building(akru.villagers.village.build.BuildingKind.NOTICE_BOARD) != null ? " or the notice board." : ".");
 				});
 				return;
@@ -417,7 +418,7 @@ public final class VillagerHooks {
 		say(player, p, greeting + " (" + p.mood.displayName().toLowerCase() + ")");
 		Request req = p.goals.request;
 		if (req != null && (req.onlyFrom == null || req.onlyFrom.equals(player.getUuid()))) {
-			say(player, p, "I need " + req.remaining() + " " + itemName(req.itemId) + " " + req.reason + "."
+			say(player, p, "I need " + Speech.count(req.remaining(), itemName(req.itemId)) + " " + req.reason + "."
 					+ (req.rewardEmeralds > 0 ? " I'd pay " + req.rewardEmeralds + " emerald" + (req.rewardEmeralds == 1 ? "" : "s") + "." : ""));
 		} else if (p.focusGoal != null) {
 			say(player, p, "I'm hoping to " + p.goals.describe(p.focusGoal).toLowerCase() + " some day.");
