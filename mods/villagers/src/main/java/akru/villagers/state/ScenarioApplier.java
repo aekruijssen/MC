@@ -88,6 +88,9 @@ public final class ScenarioApplier {
 				v.economy = akru.villagers.village.economy.Economy.fromJson(akru.villagers.village.economy.Economy.GSON.toJson(sv.economy));
 				v.economy.lastDay = akru.villagers.village.VillageLife.dayIndex(data.calendar.now());
 			}
+			if (sv.project != null && sv.project.kind != null) {
+				v.project = ScenarioIO.GSON.fromJson(ScenarioIO.GSON.toJson(sv.project), akru.villagers.village.build.Project.class);
+			}
 			if (sv.heraldry != null && sv.heraldry.layers != null && !sv.heraldry.layers.isEmpty()) {
 				v.heraldry = sv.heraldry;
 			}

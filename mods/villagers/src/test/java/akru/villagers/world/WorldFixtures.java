@@ -60,7 +60,7 @@ public final class WorldFixtures {
 			double t = i / (double) (n + 1);
 			steps.add(land.apply((int) Math.round(from.x + (to.x - from.x) * t), (int) Math.round(from.z + (to.z - from.z) * t)));
 		}
-		TravelCost.apply(e, steps, d, from.coastal && to.coastal);
+		TravelCost.apply(e, steps, d, from.boats() && to.boats(), (from.harbour ? 1 : 0) + (to.harbour ? 1 : 0));
 	}
 
 	public static void add(WorldState w, Land land, WorldState.Node n) {

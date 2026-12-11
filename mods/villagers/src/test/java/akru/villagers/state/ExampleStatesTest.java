@@ -72,6 +72,20 @@ class ExampleStatesTest {
 	}
 
 	@Test
+	void theHarbourStateHasADockAlmostBuilt() throws Exception {
+		Scenario s = ScenarioIO.fromJson(Files.readString(Path.of("src/main/resources/villagers/example_states/harbour.json")));
+		var salt = s.villages.stream().filter(v -> v.key.equals("saltmere")).findFirst().orElseThrow();
+		assertNotNull(salt.project);
+		assertEquals(akru.villagers.village.build.BuildingKind.DOCK, salt.project.kind);
+		assertTrue(salt.project.supplied(), "every material is in");
+		assertFalse(salt.project.ready(), "but the last of the work is still to do");
+		assertTrue(salt.project.workNeeded - salt.project.work <= 1, "only a little");
+		// and a round trip through the state format keeps it
+		Scenario back = ScenarioIO.fromJson(ScenarioIO.toJson(s));
+		assertEquals(salt.project.work, back.villages.stream().filter(v -> v.key.equals("saltmere")).findFirst().orElseThrow().project.work);
+	}
+
+	@Test
 	void testStatesPlaceTheirVillagesAndTheirWorldRefersToThem() throws Exception {
 		for (String name : ScenarioIO.EXAMPLES) {
 			Path f = Path.of("src/main/resources/villagers/example_states/" + name + ".json");

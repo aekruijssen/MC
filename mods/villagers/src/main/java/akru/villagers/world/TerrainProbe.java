@@ -35,7 +35,7 @@ public final class TerrainProbe {
 			double t = i / (double) (n + 1);
 			steps.add(sample(world, (int) Math.round(from.x + (to.x - from.x) * t), (int) Math.round(from.z + (to.z - from.z) * t)));
 		}
-		TravelCost.apply(e, steps, d, from.coastal && to.coastal);
+		TravelCost.apply(e, steps, d, from.boats() && to.boats(), (from.harbour ? 1 : 0) + (to.harbour ? 1 : 0));
 	}
 
 	/** Is there sea within reach of the place (so it has boats)? */

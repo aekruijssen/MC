@@ -154,7 +154,7 @@ public final class WorldData extends PersistentState {
 			e.add(event.toNbt());
 		}
 		nbt.put("events", e);
-		nbt.putString("world", world.toJson());
+		LongStrings.put(nbt, "world", world.toJson());
 		return nbt;
 	}
 
@@ -195,9 +195,9 @@ public final class WorldData extends PersistentState {
 				data.events.addLast(e);
 			}
 		}
-		if (nbt.contains("world", NbtElement.STRING_TYPE)) {
+		if (nbt.contains("world")) {
 			try {
-				data.world = akru.villagers.world.WorldState.fromJson(nbt.getString("world"));
+				data.world = akru.villagers.world.WorldState.fromJson(LongStrings.get(nbt, "world"));
 			} catch (Exception ex) {
 				Villagers.LOGGER.error("The world map couldn't be read; it will be drawn again", ex);
 			}

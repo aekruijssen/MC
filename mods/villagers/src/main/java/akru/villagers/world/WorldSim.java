@@ -95,6 +95,40 @@ public final class WorldSim {
 		w.regionsStale = true;
 	}
 
+	/**
+	 * A village has built a dock: its voyages get cheaper, and places it was cut off from by the sea
+	 * can now be reached by boat if they have boats too. Only counts once.
+	 *
+	 * @return how many routes changed
+	 */
+	public static int harbour(WorldState w, int village) {
+		WorldState.Node n = w.nodes.get(village);
+		if (n == null || n.harbour) {
+			return 0;
+		}
+		n.harbour = true;
+		int changed = 0;
+		for (Edge e : w.edges) {
+			if (e.a != village && e.b != village) {
+				continue;
+			}
+			WorldState.Node o = w.nodes.get(e.a == village ? e.b : e.a);
+			if (o == null) {
+				continue;
+			}
+			int harbours = 1 + (o.harbour ? 1 : 0);
+			double sea = Math.round(TravelCost.sea(e.distance, harbours));
+			if ("by sea".equals(e.route) || (o.boats() && (!e.passable || sea < e.cost))) {
+				e.cost = sea;
+				e.passable = true;
+				e.route = "by sea";
+				changed++;
+			}
+		}
+		w.regionsStale = true;
+		return changed;
+	}
+
 	/** Word gets around: villages learn of their partners' neighbours. */
 	static void discover(WorldState w, Map<Integer, Site> sites, String today, Random r) {
 		List<Edge> found = new ArrayList<>();

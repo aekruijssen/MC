@@ -153,6 +153,20 @@ class EconomyDayTest {
 		assertTrue(granary.stock(Good.FISH) > open.stock(Good.FISH), "less spoils in a granary");
 	}
 
+	@Test
+	void fishermenLandMoreFromADock() {
+		List<EconomyDay.Person> people = List.of(worker("fisherman"), worker("fisherman"));
+		EnvironmentProfile env = EnvironmentProfileTest.plains();
+		env.fish = 0.8f;
+		Economy without = Economy.starting(2, 0.6);
+		Economy with = Economy.starting(2, 0.6);
+		double before = without.stock(Good.FISH);
+		EconomyDay.run(without, new EconomyDay.Inputs(people, env, Season.SUMMER, 50, 0, 50, 50, false, false, false, false, false));
+		EconomyDay.run(with, new EconomyDay.Inputs(people, env, Season.SUMMER, 50, 0, 50, 50, false, false, false, false, true));
+		assertTrue(without.stock(Good.FISH) > before, "they catch fish either way");
+		assertTrue(with.stock(Good.FISH) > without.stock(Good.FISH), with.stock(Good.FISH) + " vs " + without.stock(Good.FISH));
+	}
+
 	/** Phase 2's exit test: villages in different lands grow different economies over a few years. */
 	@Test
 	void differentLandsMakeDifferentEconomies() {

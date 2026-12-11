@@ -248,6 +248,48 @@ public class VillagersVillageGameTests implements FabricGameTest {
 		ctx.complete();
 	}
 
+	/** A bank of grass (top at y 2) for z >= 4 and a two-deep pond north of it, both running past the plot's sides. */
+	private static void shore(TestContext ctx) {
+		for (int x = -3; x <= 11; x++) {
+			for (int z = -11; z <= 15; z++) {
+				boolean land = z >= 4;
+				ctx.setBlockState(new BlockPos(x, -1, z), Blocks.DIRT);
+				ctx.setBlockState(new BlockPos(x, 0, z), land ? Blocks.DIRT : Blocks.WATER);
+				ctx.setBlockState(new BlockPos(x, 1, z), land ? Blocks.DIRT : Blocks.WATER);
+				ctx.setBlockState(new BlockPos(x, 2, z), land ? Blocks.GRASS_BLOCK : Blocks.AIR);
+				for (int y = 3; y < 18; y++) {
+					ctx.setBlockState(new BlockPos(x, y, z), Blocks.AIR);
+				}
+			}
+		}
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_dock", tickLimit = 100)
+	public void aDockGoesOutOverTheWater(TestContext ctx) {
+		shore(ctx);
+		WorldData data = WorldData.get(ctx.getWorld().getServer());
+		List<VillagerProfile> people = new ArrayList<>();
+		Village v = village(ctx, 1, people, "minecraft:fisherman");
+		SocietyLife.found(data, v);
+		v.center = ctx.getAbsolutePos(new BlockPos(4, 3, 10));
+		Building b = VillageLife.build(ctx.getWorld(), data, v, BuildingKind.DOCK, data.calendar.now(), 0, 14);
+		check(b != null, "there was a stretch of shore for a dock");
+		check("south".equals(b.facing), "its shore end faces the village: " + b.facing);
+		BlockPos far = ctx.getAbsolutePos(new BlockPos(0, 0, 0));
+		int deckY = b.y;
+		check(deckY == far.getY() + 2, "the deck is level with the bank: " + deckY + " vs " + (far.getY() + 2));
+		// the far end is out over the pond, held up by a pile that reaches the bed
+		BlockPos end = new BlockPos(b.x, deckY, b.z);
+		check(ctx.getWorld().getBlockState(end).isIn(net.minecraft.registry.tag.BlockTags.LOGS), "a pile at the far corner: " + ctx.getWorld().getBlockState(end));
+		check(ctx.getWorld().getBlockState(end.down(2)).isIn(net.minecraft.registry.tag.BlockTags.LOGS), "driven down through the water");
+		check(ctx.getWorld().getBlockState(new BlockPos(b.x + 1, deckY - 1, b.z)).isOf(Blocks.WATER), "with water under the deck");
+		check(ctx.getWorld().getBlockState(new BlockPos(b.x + 1, deckY - 1, b.z + b.depth - 1)).isOf(Blocks.DIRT)
+				|| !ctx.getWorld().getBlockState(new BlockPos(b.x + 1, deckY - 1, b.z + b.depth - 1)).isOf(Blocks.WATER), "and land under its shore end");
+		check(v.society.establishments.stream().anyMatch(e -> e.open() && e.kind == Establishment.Kind.DOCK), "the village counts it as its jetty");
+		check(v.chronicle.stream().anyMatch(l -> l.contains("dock")), "the chronicle notes it");
+		ctx.complete();
+	}
+
 	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_policies")
 	public void leadersReviewPoliciesEachSeason(TestContext ctx) {
 		WorldData data = WorldData.get(ctx.getWorld().getServer());
