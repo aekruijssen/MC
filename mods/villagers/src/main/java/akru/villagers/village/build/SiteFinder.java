@@ -25,6 +25,11 @@ public final class SiteFinder {
 			return false;
 		}
 
+		/** True if trees or bushes stand on the column; it's still {@link #clear}, but they'd have to be felled. */
+		default boolean wild(int x, int z) {
+			return false;
+		}
+
 		/** True if the column is already a road or paving: a path, a street, a square. */
 		default boolean road(int x, int z) {
 			return false;

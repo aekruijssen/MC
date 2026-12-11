@@ -217,8 +217,8 @@ public final class VillagersCommand {
 			ctx.getSource().sendError(Text.literal(kind == akru.villagers.village.build.BuildingKind.DOCK
 					? "No free stretch of shore for a dock within " + akru.villagers.village.build.SiteFinder.MAX_SHORE_DISTANCE + " blocks of the centre of "
 							+ v.name + " (it needs clear, low ground at the water's edge, with open water in front)."
-					: "No free, flat land for a " + kind.displayName().toLowerCase() + " within "
-							+ akru.villagers.village.build.SiteFinder.MAX_DISTANCE + " blocks of the centre of " + v.name + "."));
+					: "No free land for a " + kind.displayName().toLowerCase() + " within " + akru.villagers.village.build.Layout.MAX_REACH
+							+ " blocks of the centre of " + v.name + " (the land there may not be loaded, or it's all built on, water, or cliffs)."));
 			return 0;
 		}
 		ctx.getSource().sendFeedback(() -> Text.literal("Built a " + kind.displayName().toLowerCase() + " in " + v.name + " at " + b.x + " " + b.y + " " + b.z + "."), true);

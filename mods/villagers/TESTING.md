@@ -297,6 +297,15 @@ In-game (`VillagersVillageGameTests`, +3, 78 total):
 - the square is paved round the bell, with benches, lamps and something in the middle;
 - a new house walls no one in (a field of pigs is moved out of the way), and has its chimney and lanterns;
 - a road crew lays a trail two wide with its signpost.
+
+### Phase 4, part 7: villages that never run out of room
+
+Unit (`LayoutTest`, +2):
+- a village whose land is full out to 50 blocks grows out past it rather than giving up, and the next house goes beside the first in the new quarter;
+- a wooded hillside is terraced (the floor cut in halfway up the slope), but an open level field nearby is preferred.
+
+In-game (`VillagersVillageGameTests`, +1, 79 total):
+- a house goes up in woods on a bank: the trees on the site are felled whole, leaves and all.
 - Found by these tests: the step outside every door was skipped (the building's margin counted as inside it), and the site search missed the centre column.
 
 Manual check: `/villagers village build plaza` in a village and look at the square; `/villagers village build house` a few times and see the houses cluster facing the streets; `/villagers edit here roads plan`, wait a second or two, then `/villagers edit here roads` shows the trail steps and `roads lay 400` lays them (only where loaded); follow the signpost out of the village.

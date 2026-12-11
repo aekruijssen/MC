@@ -23,6 +23,12 @@ public final class Layout {
 	public static final int APRON = 3;
 	/** How far out neighbours count. */
 	static final double NEAR = 28;
+	/** How much a site's ground may vary once it's terraced: cut into the high side, built up on the low. */
+	public static final int MAX_TERRACE = 5;
+	/** How far out a village may grow to find room, beyond its first ring. */
+	public static final int MAX_REACH = 160;
+	/** How much further each widening of the search looks. */
+	static final int WIDEN = 24;
 	/** How far out the village's job sites count. */
 	static final double ANCHOR_NEAR = 20;
 
@@ -167,6 +173,26 @@ public final class Layout {
 	}
 
 	/**
+	 * The best site for a building, widening the search ring by ring until one is found, so a village
+	 * never gets stuck: when the land near the middle is full, the village grows outward and a new
+	 * quarter begins. (A search asked to stay nearer than {@link SiteFinder#MAX_DISTANCE} isn't
+	 * widened.) Null only if nothing free is left out to {@link #MAX_REACH} (or the land there
+	 * isn't loaded).
+	 */
+	@Nullable
+	public static SiteFinder.Site grow(SiteFinder.Ground g, Context c, BuildingKind kind, int minDistance, int maxDistance) {
+		SiteFinder.Site s = find(g, c, kind, minDistance, maxDistance);
+		if (maxDistance < SiteFinder.MAX_DISTANCE) {
+			return s; // a search kept close on purpose stays close
+		}
+		int reach = Math.max(maxDistance, MAX_REACH);
+		for (int hi = maxDistance + WIDEN; s == null && hi - WIDEN < reach; hi += WIDEN) {
+			s = find(g, c, kind, Math.max(minDistance, hi - WIDEN - 4), Math.min(hi, reach));
+		}
+		return s;
+	}
+
+	/**
 	 * The best site for a building between these distances from the centre, or null if there's no
 	 * free land. Searches every other column, in each of the four facings.
 	 */
@@ -201,10 +227,10 @@ public final class Layout {
 					if (spread == null) {
 						continue;
 					}
-					double score = score(g, c, kind, x0, z0, w, d, facing, spread[1], dist, ideal);
+					double score = score(g, c, kind, x0, z0, w, d, facing, spread[1], dist, ideal) - 0.15 * spread[2];
 					if (score > bestScore) {
 						bestScore = score;
-						best = new SiteFinder.Site(x0, z0, spread[0], facing, w, d);
+						best = new SiteFinder.Site(x0, z0, floor(spread), facing, w, d);
 					}
 				}
 			}
@@ -215,7 +241,7 @@ public final class Layout {
 	/** How good a site is; higher is better. */
 	static double score(SiteFinder.Ground g, Context c, BuildingKind kind, int x0, int z0, int w, int d, String facing, int spread, double dist,
 			int ideal) {
-		double s = -2.0 * spread;
+		double s = -2.0 * spread - 3.0 * Math.max(0, spread - SiteFinder.MAX_STEP); // terracing is work
 		s -= 0.35 * Math.abs(dist - ideal);
 		double mx = x0 + w / 2.0;
 		double mz = z0 + d / 2.0;
@@ -313,14 +339,21 @@ public final class Layout {
 	}
 
 	/**
-	 * Whether the footprint and a one-block margin are clear and fairly flat.
+	 * Whether the footprint and a one-block margin are clear and flat enough to terrace (the ground
+	 * varying by at most {@link #MAX_TERRACE}).
 	 *
-	 * @return {floor height, spread of the ground}, or null
+	 * @return {highest ground, spread of the ground, columns with trees to fell}, or null
 	 */
 	@Nullable
 	static int[] flat(SiteFinder.Ground g, int x0, int z0, int w, int d) {
+		return flat(g, x0, z0, w, d, MAX_TERRACE);
+	}
+
+	@Nullable
+	static int[] flat(SiteFinder.Ground g, int x0, int z0, int w, int d, int maxSpread) {
 		int min = Integer.MAX_VALUE;
 		int max = Integer.MIN_VALUE;
+		int wild = 0;
 		for (int x = x0 - 1; x <= x0 + w; x++) {
 			for (int z = z0 - 1; z <= z0 + d; z++) {
 				if (!g.clear(x, z)) {
@@ -329,12 +362,23 @@ public final class Layout {
 				int h = g.height(x, z);
 				min = Math.min(min, h);
 				max = Math.max(max, h);
-				if (max - min > SiteFinder.MAX_STEP) {
+				if (max - min > maxSpread) {
 					return null;
+				}
+				if (g.wild(x, z)) {
+					wild++;
 				}
 			}
 		}
-		return new int[]{max, max - min};
+		return new int[]{max, max - min, wild};
+	}
+
+	/**
+	 * The floor of a site from {@link #flat}: on gentle ground the highest column, so the rest is
+	 * built up; on a slope, halfway, so the high side is cut and the low side built up.
+	 */
+	static int floor(int[] flat) {
+		return flat[1] <= SiteFinder.MAX_STEP ? flat[0] : flat[0] - flat[1] / 2;
 	}
 
 	/**
@@ -365,7 +409,7 @@ public final class Layout {
 				if (taken) {
 					continue;
 				}
-				int[] middle = flat(g, x0 + n / 2 - 2, z0 + n / 2 - 2, 5, 5);
+				int[] middle = flat(g, x0 + n / 2 - 2, z0 + n / 2 - 2, 5, 5, SiteFinder.MAX_STEP);
 				if (middle == null || middle[1] > 1) {
 					continue;
 				}

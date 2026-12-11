@@ -707,6 +707,57 @@ public class VillagersVillageGameTests implements FabricGameTest {
 		ctx.complete();
 	}
 
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_woods", tickLimit = 100)
+	public void aHouseGoesUpInTheWoodsOnASlope(TestContext ctx) {
+		field(ctx);
+		// a bank rising two blocks to the east, and trees all over it
+		for (int x = 9; x < 18; x++) {
+			for (int z = 0; z < 18; z++) {
+				int top = x < 13 ? 2 : 3;
+				for (int y = 1; y < top; y++) {
+					ctx.setBlockState(new BlockPos(x, y, z), Blocks.DIRT);
+				}
+				ctx.setBlockState(new BlockPos(x, top, z), Blocks.GRASS_BLOCK);
+			}
+		}
+		for (int x = 2; x < 18; x += 4) {
+			for (int z = 2; z < 18; z += 4) {
+				int g = x < 9 ? 2 : x < 13 ? 3 : 4;
+				for (int y = g; y < g + 4; y++) {
+					ctx.setBlockState(new BlockPos(x, y, z), Blocks.OAK_LOG);
+				}
+				for (int dx = -1; dx <= 1; dx++) {
+					for (int dz = -1; dz <= 1; dz++) {
+						if ((dx != 0 || dz != 0) && x + dx >= 0 && z + dz >= 0 && x + dx < 18 && z + dz < 18) {
+							ctx.setBlockState(new BlockPos(x + dx, g + 3, z + dz), Blocks.OAK_LEAVES.getDefaultState()
+									.with(net.minecraft.block.LeavesBlock.PERSISTENT, true));
+						}
+					}
+				}
+				ctx.setBlockState(new BlockPos(x, g + 4, z), Blocks.OAK_LEAVES.getDefaultState().with(net.minecraft.block.LeavesBlock.PERSISTENT, true));
+			}
+		}
+		WorldData data = WorldData.get(ctx.getWorld().getServer());
+		List<VillagerProfile> people = new ArrayList<>();
+		Village v = village(ctx, 1, people);
+		v.center = ctx.getAbsolutePos(new BlockPos(9, 2, 9));
+		Building b = VillageLife.build(ctx.getWorld(), data, v, BuildingKind.HOUSE, data.calendar.now(), 0, 4);
+		check(b != null, "a wooded slope is no reason to give up");
+		for (int x = b.x - 1; x <= b.x + b.width; x++) {
+			for (int z = b.z - 1; z <= b.z + b.depth; z++) {
+				for (int y = b.y - 2; y < b.y + b.height + 3; y++) {
+					var st = ctx.getWorld().getBlockState(new BlockPos(x, y, z));
+					boolean margin = x < b.x || z < b.z || x >= b.x + b.width || z >= b.z + b.depth;
+					check(!st.isIn(net.minecraft.registry.tag.BlockTags.LEAVES) && !(margin && st.isIn(net.minecraft.registry.tag.BlockTags.LOGS)),
+							"the trees on the site were felled: " + x + " " + y + " " + z); // (the house's own posts are logs)
+				}
+				int ground = akru.villagers.village.build.Builder.groundHeight(ctx.getWorld(), x, z);
+				check(ground <= b.y + b.height + 2, "nothing left standing over the margin");
+			}
+		}
+		ctx.complete();
+	}
+
 	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_room", tickLimit = 100)
 	public void aNewHouseWallsNoOneIn(TestContext ctx) {
 		field(ctx);

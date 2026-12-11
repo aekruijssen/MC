@@ -129,7 +129,7 @@ public final class RoadLife {
 	/** Where the trail from one village toward another leaves it: out past its buildings, that way. */
 	static int[] edge(Village v, Village toward) {
 		Layout.Context c = new Layout.Context(v.center.getX(), v.center.getZ(), v.buildings, List.of(), 0);
-		int r = Math.max(20, Math.min(64, c.radius() + 6));
+		int r = Math.max(20, Math.min(Layout.MAX_REACH, c.radius() + 6));
 		double dx = toward.center.getX() - v.center.getX();
 		double dz = toward.center.getZ() - v.center.getZ();
 		double len = Math.max(1, Math.hypot(dx, dz));

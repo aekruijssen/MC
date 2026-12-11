@@ -98,7 +98,18 @@ public final class Village {
 	}
 
 	public boolean isNear(String dim, BlockPos pos, int radius) {
-		return dimension.equals(dim) && center.getSquaredDistance(pos) <= (double) radius * radius;
+		int r = reach(radius);
+		return dimension.equals(dim) && center.getSquaredDistance(pos) <= (double) r * r;
+	}
+
+	/** How far the village reaches: at least {@code radius}, and further as it builds outward, out past its furthest building. */
+	public int reach(int radius) {
+		double r = radius;
+		for (akru.villagers.village.build.Building b : buildings) {
+			int[] c = b.centre();
+			r = Math.max(r, Math.hypot(c[0] - center.getX(), c[2] - center.getZ()) + Math.max(b.width, b.depth) / 2.0 + 16);
+		}
+		return (int) Math.ceil(r);
 	}
 
 	public NbtCompound toNbt() {

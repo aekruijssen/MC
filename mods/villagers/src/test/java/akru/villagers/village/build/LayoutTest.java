@@ -168,4 +168,68 @@ class LayoutTest {
 		Layout.Context c = new Layout.Context(0, 0, List.of(), List.of(), 77);
 		assertEquals(Layout.find(OPEN, c, BuildingKind.TAVERN, 8, 40), Layout.find(OPEN, c, BuildingKind.TAVERN, 8, 40));
 	}
+
+	@Test
+	void aFullVillageGrowsOutwardInsteadOfGivingUp() {
+		// everything within 50 blocks is taken; there's open land beyond
+		SiteFinder.Ground g = ground((x, z) -> Math.max(Math.abs(x), Math.abs(z)) < 50, (x, z) -> false);
+		Layout.Context c = new Layout.Context(0, 0, new ArrayList<>(), List.of(), 3);
+		assertNull(Layout.find(g, c, BuildingKind.HOUSE, SiteFinder.MIN_DISTANCE, SiteFinder.MAX_DISTANCE), "nothing in the first ring");
+		SiteFinder.Site s = Layout.grow(g, c, BuildingKind.HOUSE, SiteFinder.MIN_DISTANCE, SiteFinder.MAX_DISTANCE);
+		assertNotNull(s, "it grows out to find room");
+		assertTrue(from(s, 0, 0) > 50 && from(s, 0, 0) < 50 + 2 * Layout.WIDEN, "just past the full land: " + from(s, 0, 0));
+		// and the next house starts a neighbourhood beside it rather than somewhere else at random
+		c.buildings.add(placed(s, BuildingKind.HOUSE));
+		SiteFinder.Site next = Layout.grow(g, c, BuildingKind.HOUSE, SiteFinder.MIN_DISTANCE, SiteFinder.MAX_DISTANCE);
+		assertNotNull(next);
+		assertTrue(Math.hypot(next.x() - s.x(), next.z() - s.z()) < 24, "beside the first, in the new quarter");
+	}
+
+	@Test
+	void aSlopeIsTerracedAndTreesAreFelledWhenThereIsNothingBetter() {
+		// a hillside rising one block every two, all of it wooded
+		SiteFinder.Ground hill = new SiteFinder.Ground() {
+			@Override
+			public int height(int x, int z) {
+				return 64 + Math.floorDiv(x, 2);
+			}
+
+			@Override
+			public boolean clear(int x, int z) {
+				return true;
+			}
+
+			@Override
+			public boolean wild(int x, int z) {
+				return true;
+			}
+		};
+		Layout.Context c = new Layout.Context(0, 0, new ArrayList<>(), List.of(), 5);
+		SiteFinder.Site s = Layout.grow(hill, c, BuildingKind.HOUSE, SiteFinder.MIN_DISTANCE, SiteFinder.MAX_DISTANCE);
+		assertNotNull(s, "a wooded hillside can still be built on");
+		int[] f = Layout.flat(hill, s.x(), s.z(), s.width(), s.depth());
+		assertNotNull(f);
+		assertTrue(f[1] > SiteFinder.MAX_STEP, "the site slopes");
+		assertTrue(s.y() < f[0] && s.y() > f[0] - f[1], "the floor is cut in halfway up: " + s.y() + " of " + f[0] + "-" + f[1]);
+		// on the same land, a clear flat field nearby is preferred
+		SiteFinder.Ground mixed = new SiteFinder.Ground() {
+			@Override
+			public int height(int x, int z) {
+				return x < 0 ? 64 : 64 + Math.floorDiv(x, 2);
+			}
+
+			@Override
+			public boolean clear(int x, int z) {
+				return true;
+			}
+
+			@Override
+			public boolean wild(int x, int z) {
+				return x >= 0;
+			}
+		};
+		SiteFinder.Site flat = Layout.grow(mixed, c, BuildingKind.HOUSE, SiteFinder.MIN_DISTANCE, SiteFinder.MAX_DISTANCE);
+		assertNotNull(flat);
+		assertTrue(flat.x() + flat.width() <= 0, "the open, level field wins over the wooded slope: " + flat);
+	}
 }

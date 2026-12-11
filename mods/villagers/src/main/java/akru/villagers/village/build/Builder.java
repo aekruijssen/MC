@@ -53,10 +53,26 @@ public final class Builder {
 	/** Reads the loaded world for the site finder. */
 	public static SiteFinder.Ground ground(ServerWorld world) {
 		java.util.Map<Long, Boolean> clearCache = new java.util.HashMap<>();
+		java.util.Map<Long, Integer> heightCache = new java.util.HashMap<>();
 		return new SiteFinder.Ground() {
 			@Override
 			public int height(int x, int z) {
-				return world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z);
+				return heightCache.computeIfAbsent(BlockPos.asLong(x, 0, z), k -> groundHeight(world, x, z));
+			}
+
+			@Override
+			public boolean wild(int x, int z) {
+				if (!world.getChunkManager().isChunkLoaded(x >> 4, z >> 4)) {
+					return false;
+				}
+				int h = height(x, z);
+				for (int y = h; y < h + CLEAR_HEIGHT; y++) {
+					BlockState s = world.getBlockState(new BlockPos(x, y, z));
+					if (!s.isAir() && !s.isReplaceable()) {
+						return true;
+					}
+				}
+				return false;
 			}
 
 			@Override
@@ -93,13 +109,84 @@ public final class Builder {
 				}
 				for (int y = h; y < h + CLEAR_HEIGHT; y++) {
 					BlockState s = world.getBlockState(new BlockPos(x, y, z));
-					if (!s.isAir() && !(s.isReplaceable() && s.getFluidState().isEmpty())) {
+					if (!s.isAir() && !(s.isReplaceable() && s.getFluidState().isEmpty()) && !wildGrowth(s)) {
 						return false;
 					}
 				}
 				return true;
 			}
 		};
+	}
+
+	/** The ground under any trees: the first free block above the soil or rock. */
+	public static int groundHeight(ServerWorld world, int x, int z) {
+		int h = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z);
+		int bottom = world.getBottomY();
+		if (!world.getChunkManager().isChunkLoaded(x >> 4, z >> 4)) {
+			return h;
+		}
+		while (h > bottom + 1) {
+			BlockState s = world.getBlockState(new BlockPos(x, h - 1, z));
+			if (!(s.isAir() || wildGrowth(s) || (s.isReplaceable() && s.getFluidState().isEmpty()))) {
+				break;
+			}
+			h--;
+		}
+		return h;
+	}
+
+	/** Trees and bushes and the like: things a builder may fell to make room, unlike anything made. */
+	public static boolean wildGrowth(BlockState s) {
+		return s.isIn(BlockTags.LOGS) || s.isIn(BlockTags.LEAVES) || s.isIn(BlockTags.FLOWERS) || s.isIn(BlockTags.SAPLINGS)
+				|| s.isOf(Blocks.SWEET_BERRY_BUSH) || s.isOf(Blocks.BAMBOO) || s.isOf(Blocks.BAMBOO_SAPLING) || s.isOf(Blocks.VINE)
+				|| s.isOf(Blocks.COCOA) || s.isOf(Blocks.BROWN_MUSHROOM) || s.isOf(Blocks.RED_MUSHROOM) || s.isOf(Blocks.BROWN_MUSHROOM_BLOCK)
+				|| s.isOf(Blocks.RED_MUSHROOM_BLOCK) || s.isOf(Blocks.MUSHROOM_STEM) || s.isOf(Blocks.CACTUS) || s.isOf(Blocks.SUGAR_CANE)
+				|| s.isOf(Blocks.PUMPKIN) || s.isOf(Blocks.MELON) || s.isOf(Blocks.MOSS_CARPET) || s.isOf(Blocks.SNOW)
+				|| s.isOf(Blocks.MANGROVE_ROOTS) || s.isOf(Blocks.MUDDY_MANGROVE_ROOTS) || s.isOf(Blocks.AZALEA) || s.isOf(Blocks.FLOWERING_AZALEA)
+				|| s.isOf(Blocks.DEAD_BUSH) || s.isOf(Blocks.GLOW_LICHEN) || s.isOf(Blocks.HANGING_ROOTS);
+	}
+
+	/**
+	 * Fells what grows over a site: every tree block in the columns, and the rest of any tree whose
+	 * trunk stood there, so no stumps or floating crowns are left (stray leaves fall in time).
+	 */
+	static void fell(ServerWorld world, int x0, int z0, int x1, int z1, int fromY, int toY) {
+		java.util.ArrayDeque<BlockPos> logs = new java.util.ArrayDeque<>();
+		for (int x = x0; x <= x1; x++) {
+			for (int z = z0; z <= z1; z++) {
+				for (int y = fromY; y <= toY; y++) {
+					BlockPos p = new BlockPos(x, y, z);
+					BlockState s = world.getBlockState(p);
+					if (wildGrowth(s) || (!s.isAir() && s.isReplaceable() && s.getFluidState().isEmpty())) {
+						if (s.isIn(BlockTags.LOGS)) {
+							logs.add(p);
+						}
+						world.setBlockState(p, Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
+					}
+				}
+			}
+		}
+		java.util.Set<BlockPos> seen = new java.util.HashSet<>(logs);
+		int felled = 0;
+		while (!logs.isEmpty() && felled < 400) {
+			BlockPos p = logs.poll();
+			for (int dx = -1; dx <= 1; dx++) {
+				for (int dy = -1; dy <= 1; dy++) {
+					for (int dz = -1; dz <= 1; dz++) {
+						BlockPos q = p.add(dx, dy, dz);
+						if (q.getY() < fromY - 1 || !seen.add(q)) {
+							continue;
+						}
+						BlockState s = world.getBlockState(q);
+						if (s.isIn(BlockTags.LOGS) || s.isOf(Blocks.MUSHROOM_STEM) || s.isOf(Blocks.BROWN_MUSHROOM_BLOCK) || s.isOf(Blocks.RED_MUSHROOM_BLOCK)) {
+							world.setBlockState(q, Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
+							logs.add(q);
+							felled++;
+						}
+					}
+				}
+			}
+		}
 	}
 
 	/** Blocks that make a road or a square: path, and every style's paving. */
@@ -166,7 +253,7 @@ public final class Builder {
 				? SiteFinder.findShore(ground, ctx.cx, ctx.cz, kind, minDistance,
 						maxDistance == SiteFinder.MAX_DISTANCE ? SiteFinder.MAX_SHORE_DISTANCE : maxDistance)
 				: kind == BuildingKind.PLAZA ? Layout.findPlaza(ground, ctx, Math.min(maxDistance, 16))
-				: Layout.find(ground, ctx, kind, minDistance, maxDistance);
+				: Layout.grow(ground, ctx, kind, minDistance, maxDistance);
 		if (site == null) {
 			return null;
 		}
@@ -179,6 +266,16 @@ public final class Builder {
 		}
 		int planW = kind.width();
 		int planD = kind.depth();
+		if (!dock) {
+			int low = Integer.MAX_VALUE;
+			for (int x = site.x() - 1; x <= site.x() + site.width(); x++) {
+				for (int z = site.z() - 1; z <= site.z() + site.depth(); z++) {
+					low = Math.min(low, ground.height(x, z));
+				}
+			}
+			fell(world, site.x() - 1, site.z() - 1, site.x() + site.width(), site.z() + site.depth(), low, site.y() + plan.height + CLEAR_HEIGHT);
+			terrace(world, site, pal);
+		}
 		// foundation: fill each column from the ground up to the floor, and clear plants above
 		for (int x = site.x() - 1; x <= site.x() + site.width(); x++) {
 			for (int z = site.z() - 1; z <= site.z() + site.depth(); z++) {
@@ -340,6 +437,35 @@ public final class Builder {
 		building.name = name;
 		Villagers.LOGGER.info("Laid a {} at {} {} {}", kind.displayName(), building.x, building.y, building.z);
 		return building;
+	}
+
+	/**
+	 * Cuts a sloping site down to its floor: the ground higher than the floor is dug out over the
+	 * footprint and its margin, the margin is left as grass, and where the cut is deep a low wall of
+	 * the village's stone holds back the bank behind, with the ground beyond stepped down to it.
+	 */
+	static void terrace(ServerWorld world, SiteFinder.Site site, Palette pal) {
+		int floor = site.y(); // first free block: the ground's top sits at floor - 1
+		for (int x = site.x() - 2; x <= site.x() + site.width() + 1; x++) {
+			for (int z = site.z() - 2; z <= site.z() + site.depth() + 1; z++) {
+				boolean ring = x == site.x() - 2 || z == site.z() - 2 || x == site.x() + site.width() + 1 || z == site.z() + site.depth() + 1;
+				int h = groundHeight(world, x, z);
+				int keep = ring ? floor + 1 : floor; // the outer ring is one step up, so the bank slopes
+				if (h <= keep || (ring && !natural(world.getBlockState(new BlockPos(x, h - 1, z))))) {
+					continue; // never dig into anything made
+				}
+				for (int y = keep; y < h; y++) {
+					world.setBlockState(new BlockPos(x, y, z), Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
+				}
+				BlockPos top = new BlockPos(x, keep - 1, z);
+				if (ring && h - keep >= 2) {
+					world.setBlockState(top, pal.foundation().getDefaultState(), Block.NOTIFY_LISTENERS); // a retaining wall
+				} else if (natural(world.getBlockState(top)) && !world.getBlockState(top).isOf(Blocks.SAND)
+						&& !world.getBlockState(top).isOf(Blocks.RED_SAND)) {
+					world.setBlockState(top, Blocks.GRASS_BLOCK.getDefaultState(), Block.NOTIFY_LISTENERS);
+				}
+			}
+		}
 	}
 
 	/** Moves anyone standing where the building goes out in front of it, so no one's walled in. */

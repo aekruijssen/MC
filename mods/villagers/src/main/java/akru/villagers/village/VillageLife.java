@@ -641,11 +641,17 @@ public final class VillageLife {
 		}
 		String name = home != null ? home.name : ek != null ? akru.villagers.village.build.Places.name(kind, v.name)
 				: kind == BuildingKind.PLAZA ? v.name + " Square" : null;
-		Building b = Builder.build(world, layout(world, v), kind, style, signs, v.heraldry, today, minDistance, maxDistance, name);
+		akru.villagers.village.build.Layout.Context ctx = layout(world, v);
+		int reachBefore = ctx.radius();
+		Building b = Builder.build(world, ctx, kind, style, signs, v.heraldry, today, minDistance, maxDistance, name);
 		if (b == null) {
 			return null;
 		}
+		String quarter = quarter(v, b, reachBefore);
 		v.buildings.add(b);
+		if (quarter != null) {
+			v.addChronicle(today + "  " + quarter);
+		}
 		String line = home != null ? "The villagers built " + (kind == BuildingKind.WELL ? "a well" : "a " + kind.displayName().toLowerCase())
 				+ " for " + home.name + "." : switch (kind) {
 			case NOTICE_BOARD -> "A notice board went up near the centre of " + v.name + ".";
@@ -687,6 +693,44 @@ public final class VillageLife {
 		}
 		data.markDirty();
 		return b;
+	}
+
+	/**
+	 * A line for the chronicle when a building is the first of a new quarter: out past the rest, or
+	 * the first of its district with none of its kind near.
+	 */
+	@Nullable
+	static String quarter(Village v, Building b, int reachBefore) {
+		if (v.buildings.size() < 4 || b.kind == BuildingKind.DOCK || b.kind == BuildingKind.WATCHTOWER) {
+			return null;
+		}
+		int[] c = b.centre();
+		double dx = c[0] - v.center.getX();
+		double dz = c[2] - v.center.getZ();
+		boolean beyond = Math.hypot(dx, dz) > reachBefore + 4;
+		akru.villagers.village.build.Layout.Zone z = akru.villagers.village.build.Layout.zone(b.kind);
+		boolean alone = true;
+		for (Building o : v.buildings) {
+			int[] oc = o.centre();
+			if (akru.villagers.village.build.Layout.zone(o.kind) == z && Math.hypot(oc[0] - c[0], oc[2] - c[2]) < 30) {
+				alone = false;
+				break;
+			}
+		}
+		if (!beyond && !alone) {
+			return null;
+		}
+		String side = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? "east" : "west") : (dz > 0 ? "south" : "north");
+		String what = switch (z) {
+			case HOMES -> "a new neighbourhood of houses";
+			case CRAFT -> "a new quarter of workshops";
+			case FARM -> "new farmsteads";
+			case LEARNING -> "a new quarter of learning";
+			case MARKET -> "a new market quarter";
+			case SACRED -> "a new holy quarter";
+			default -> "new building land";
+		};
+		return v.name + " grew out to the " + side + ", and " + what + " was begun there.";
 	}
 
 	/** What the village already has, for deciding where a new building goes. */
