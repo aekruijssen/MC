@@ -273,7 +273,7 @@ public final class VillagerHooks {
 		int food = stack.getItem().getFoodComponent() != null ? stack.getItem().getFoodComponent().getHunger() : 0;
 		float gain = GiftLogic.affinity(kind, food, p.traits, r.lastGiftDay == day);
 		if (gain <= 0) {
-			say(player, p, "I don't really need " + stack.getName().getString().toLowerCase() + ".");
+			say(player, p, "I don't really need " + Speech.withArticle(stack.getName().getString().toLowerCase()) + ".");
 			return ActionResult.SUCCESS;
 		}
 		ItemStack one = stack.copyWithCount(1);
@@ -328,7 +328,7 @@ public final class VillagerHooks {
 			List<Fact> rumours = p.knowledge.all().stream().filter(f -> f.kind() == FactKind.RUMOUR || f.kind() == FactKind.PLACE).toList();
 			if (!rumours.isEmpty()) {
 				Fact f = rumours.get(random.nextInt(rumours.size()));
-				say(player, p, (f.kind() == FactKind.PLACE ? "Did you know? " : "Have you heard? ") + f.text() + ".");
+				say(player, p, (f.kind() == FactKind.PLACE ? "Did you know? " : "Have you heard? ") + Speech.spoken(f.text(), p.displayName()) + ".");
 			}
 		}
 	}

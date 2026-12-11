@@ -1,0 +1,143 @@
+{
+ "version": 1,
+ "name": "raiders",
+ "description": "A test state: Fernby (here) is harried by raiders from Redtooth, 300 blocks south. They're raiding each other (skirmishes, not yet war). Load with 'spawn' where Fernby should be. Raids happen at the weekly check while you're nearby, or force one with /villagers debug raid <Redtooth's id>. Raiding parties come in the flesh unless liveRaids is off.",
+ "villages": [
+  {
+   "key": "fernby",
+   "name": "Fernby",
+   "culture": "villagers:plains",
+   "at": {
+    "x": 0,
+    "z": 0
+   },
+   "past": [],
+   "people": [
+    {
+     "key": "fernby-maud",
+     "given": "Maud",
+     "family": "Fernsby",
+     "status": "alive",
+     "born": "3Sp1",
+     "profession": "minecraft:farmer"
+    },
+    {
+     "key": "fernby-pip",
+     "given": "Pip",
+     "family": "Fernsby",
+     "status": "alive",
+     "born": "4Su4",
+     "profession": "minecraft:farmer"
+    },
+    {
+     "key": "fernby-alder",
+     "given": "Alder",
+     "family": "Fernsby",
+     "status": "alive",
+     "born": "5Fa7",
+     "profession": "minecraft:librarian"
+    },
+    {
+     "key": "fernby-rosa",
+     "given": "Rosa",
+     "family": "Fernsby",
+     "status": "alive",
+     "born": "3Wi10",
+     "profession": "minecraft:shepherd"
+    }
+   ],
+   "economy": {
+    "stock": {
+     "GRAIN": 160,
+     "PRODUCE": 80,
+     "WOOL": 20,
+     "WOOD": 30
+    },
+    "treasury": 70
+   }
+  },
+  {
+   "key": "redtooth",
+   "name": "Redtooth",
+   "culture": "villagers:savanna",
+   "at": {
+    "x": 0,
+    "z": 300
+   },
+   "past": [],
+   "people": [
+    {
+     "key": "redtooth-jarek",
+     "given": "Jarek",
+     "family": "Redtooth",
+     "status": "alive",
+     "born": "3Sp1",
+     "profession": "minecraft:weaponsmith"
+    },
+    {
+     "key": "redtooth-vossa",
+     "given": "Vossa",
+     "family": "Redtooth",
+     "status": "alive",
+     "born": "4Su4",
+     "profession": "minecraft:butcher"
+    },
+    {
+     "key": "redtooth-dren",
+     "given": "Dren",
+     "family": "Redtooth",
+     "status": "alive",
+     "born": "5Fa7",
+     "profession": "minecraft:none"
+    },
+    {
+     "key": "redtooth-kael",
+     "given": "Kael",
+     "family": "Redtooth",
+     "status": "alive",
+     "born": "3Wi10",
+     "profession": "minecraft:none"
+    },
+    {
+     "key": "redtooth-ulla",
+     "given": "Ulla",
+     "family": "Redtooth",
+     "status": "alive",
+     "born": "4Sp13",
+     "profession": "minecraft:armorer"
+    }
+   ],
+   "economy": {
+    "stock": {
+     "MEAT": 40,
+     "GRAIN": 20,
+     "ARMS": 8,
+     "ORE": 20
+    },
+    "treasury": 15
+   }
+  }
+ ],
+ "world": {
+  "relations": [
+   {
+    "a": "fernby",
+    "b": "redtooth",
+    "status": "SKIRMISHES",
+    "opinion": -58,
+    "trust": 10,
+    "raids": 3,
+    "memories": [
+     {
+      "date": "10Sp20",
+      "text": "Raiders from Redtooth came to Fernby",
+      "weight": -0.4
+     }
+    ]
+   }
+  ],
+  "chronicle": [
+   "10Sp20  Redtooth began raiding Fernby."
+  ]
+ }
+}

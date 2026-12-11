@@ -10,6 +10,7 @@ import akru.villagers.net.VillagersNetworking;
 import akru.villagers.net.Views;
 import akru.villagers.village.Village;
 import akru.villagers.villager.VillagerTracker;
+import akru.villagers.world.WorldLife;
 import akru.villagers.VillagersMain;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -37,7 +38,7 @@ import java.util.List;
  * /villagers world                open the world screen (regions, routes, relations, news)
  * /villagers date                 today's date and season
  * /villagers village build|banner|survey   (ops) civic buildings, the village banner, re-survey the land
- * /villagers debug ...            (ops) scan, advance calendar, show recent events
+ * /villagers debug ...            (ops) scan, advance calendar, show recent events; raid|caravan|war|peace <id> with the village you're in
  */
 public final class VillagersCommand {
 	private VillagersCommand() {
@@ -83,7 +84,30 @@ public final class VillagersCommand {
 						.then(CommandManager.literal("events")
 								.executes(ctx -> events(ctx, 10))
 								.then(CommandManager.argument("count", IntegerArgumentType.integer(1, 100))
-										.executes(ctx -> events(ctx, IntegerArgumentType.getInteger(ctx, "count")))))));
+										.executes(ctx -> events(ctx, IntegerArgumentType.getInteger(ctx, "count")))))
+						.then(worldDebug("raid", WorldLife.Debug.RAID))
+						.then(worldDebug("caravan", WorldLife.Debug.CARAVAN))
+						.then(worldDebug("war", WorldLife.Debug.WAR))
+						.then(worldDebug("peace", WorldLife.Debug.PEACE))));
+	}
+
+	/** /villagers debug raid|caravan|war|peace <village id>: the other village does it to (or with) the one you're in. */
+	private static com.mojang.brigadier.builder.LiteralArgumentBuilder<ServerCommandSource> worldDebug(String name, WorldLife.Debug what) {
+		return CommandManager.literal(name).then(CommandManager.argument("other", IntegerArgumentType.integer(1)).executes(ctx -> {
+			Village here = here(ctx);
+			if (here == null) {
+				return 0;
+			}
+			WorldData data = WorldData.get(ctx.getSource().getServer());
+			Village other = data.village(IntegerArgumentType.getInteger(ctx, "other"));
+			if (other == null || other.id == here.id) {
+				ctx.getSource().sendError(Text.literal("Name another village by its id (see /villagers list)."));
+				return 0;
+			}
+			String result = WorldLife.debug(ctx.getSource().getServer(), data, here, other, what);
+			ctx.getSource().sendFeedback(() -> Text.literal(result), true);
+			return 1;
+		}));
 	}
 
 	private static int inspectLooking(ServerPlayerEntity player) {

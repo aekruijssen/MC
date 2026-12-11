@@ -1,0 +1,144 @@
+{
+ "version": 1,
+ "name": "vassal",
+ "description": "A test state: Underby (here) is a vassal of Overmere, 280 blocks north, after losing a war. It pays a tenth of its treasury in tribute each season and resents it. Load with 'spawn'. Overmere is weak now: in time Underby may rebel. The truce has a season left.",
+ "villages": [
+  {
+   "key": "underby",
+   "name": "Underby",
+   "culture": "villagers:plains",
+   "at": {
+    "x": 0,
+    "z": 0
+   },
+   "past": [],
+   "people": [
+    {
+     "key": "underby-hale",
+     "given": "Hale",
+     "family": "Underhill",
+     "status": "alive",
+     "born": "3Sp1",
+     "profession": "minecraft:farmer"
+    },
+    {
+     "key": "underby-ottilie",
+     "given": "Ottilie",
+     "family": "Cobb",
+     "status": "alive",
+     "born": "4Su4",
+     "profession": "minecraft:farmer"
+    },
+    {
+     "key": "underby-rowan",
+     "given": "Rowan",
+     "family": "Underhill",
+     "status": "alive",
+     "born": "5Fa7",
+     "profession": "minecraft:weaponsmith"
+    },
+    {
+     "key": "underby-jory",
+     "given": "Jory",
+     "family": "Cobb",
+     "status": "alive",
+     "born": "3Wi10",
+     "profession": "minecraft:armorer"
+    },
+    {
+     "key": "underby-mabyn",
+     "given": "Mabyn",
+     "family": "Underhill",
+     "status": "alive",
+     "born": "4Sp13",
+     "profession": "minecraft:mason"
+    },
+    {
+     "key": "underby-treve",
+     "given": "Treve",
+     "family": "Cobb",
+     "status": "alive",
+     "born": "5Su16",
+     "profession": "minecraft:none"
+    }
+   ],
+   "economy": {
+    "stock": {
+     "GRAIN": 200,
+     "ARMS": 10,
+     "ORE": 30
+    },
+    "treasury": 120
+   }
+  },
+  {
+   "key": "overmere",
+   "name": "Overmere",
+   "culture": "villagers:snow",
+   "at": {
+    "x": 0,
+    "z": -280
+   },
+   "past": [],
+   "people": [
+    {
+     "key": "overmere-aldous",
+     "given": "Aldous",
+     "family": "Overton",
+     "status": "alive",
+     "born": "3Sp1",
+     "profession": "minecraft:cleric"
+    },
+    {
+     "key": "overmere-grete",
+     "given": "Grete",
+     "family": "Overton",
+     "status": "alive",
+     "born": "4Su4",
+     "profession": "minecraft:librarian"
+    },
+    {
+     "key": "overmere-lew",
+     "given": "Lew",
+     "family": "Overton",
+     "status": "alive",
+     "born": "5Fa7",
+     "profession": "minecraft:farmer"
+    }
+   ],
+   "economy": {
+    "stock": {
+     "GRAIN": 60,
+     "PAPER": 20
+    },
+    "treasury": 300
+   }
+  }
+ ],
+ "world": {
+  "relations": [
+   {
+    "a": "underby",
+    "b": "overmere",
+    "status": "TENSION",
+    "opinion": -38,
+    "trust": 20,
+    "overlord": "overmere",
+    "truceDays": 30,
+    "treaties": [
+     "NON_AGGRESSION"
+    ],
+    "memories": [
+     {
+      "date": "9Wi2",
+      "text": "Underby became a vassal of Overmere",
+      "weight": -0.5
+     }
+    ]
+   }
+  ],
+  "chronicle": [
+   "9Wi2  Overmere won the war against Underby: Underby became a vassal of Overmere."
+  ]
+ }
+}

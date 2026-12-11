@@ -1,0 +1,183 @@
+{
+ "version": 1,
+ "name": "border-war",
+ "description": "A test state: two villages 320 blocks apart, at war. Grimhold (east) made war on Ashmoor over a stolen herd and is slightly ahead. Load it standing where Ashmoor should be, with 'spawn': /villagers state load border-war spawn. Battles are fought at the weekly check (try /villagers debug advance 14), or force a raid with /villagers debug raid <Grimhold's id> while standing in Ashmoor. Needs the conflict setting at conquest or total.",
+ "villages": [
+  {
+   "key": "ashmoor",
+   "name": "Ashmoor",
+   "culture": "villagers:plains",
+   "at": {
+    "x": 0,
+    "z": 0
+   },
+   "past": [
+    "8Su4  Grimhold herdsmen were caught grazing Ashmoor's meadows.",
+    "9Fa12  Ashmoor's best herd vanished in the night."
+   ],
+   "people": [
+    {
+     "key": "ashmoor-edda",
+     "given": "Edda",
+     "family": "Thatcher",
+     "status": "alive",
+     "born": "3Sp1",
+     "profession": "minecraft:farmer"
+    },
+    {
+     "key": "ashmoor-tomas",
+     "given": "Tomas",
+     "family": "Ashdown",
+     "status": "alive",
+     "born": "4Su4",
+     "profession": "minecraft:farmer"
+    },
+    {
+     "key": "ashmoor-wynn",
+     "given": "Wynn",
+     "family": "Thatcher",
+     "status": "alive",
+     "born": "5Fa7",
+     "profession": "minecraft:shepherd"
+    },
+    {
+     "key": "ashmoor-brannoc",
+     "given": "Brannoc",
+     "family": "Ashdown",
+     "status": "alive",
+     "born": "3Wi10",
+     "profession": "minecraft:cleric"
+    },
+    {
+     "key": "ashmoor-isla",
+     "given": "Isla",
+     "family": "Thatcher",
+     "status": "alive",
+     "born": "4Sp13",
+     "profession": "minecraft:fisherman"
+    }
+   ],
+   "economy": {
+    "stock": {
+     "GRAIN": 120,
+     "PRODUCE": 60,
+     "MEAT": 20,
+     "WOOD": 40,
+     "STONE": 20,
+     "TOOLS": 2
+    },
+    "treasury": 40
+   }
+  },
+  {
+   "key": "grimhold",
+   "name": "Grimhold",
+   "culture": "villagers:taiga",
+   "at": {
+    "x": 320,
+    "z": 0
+   },
+   "past": [
+    "9Fa12  A fine herd was driven home to Grimhold."
+   ],
+   "people": [
+    {
+     "key": "grimhold-hrolf",
+     "given": "Hrolf",
+     "family": "Ironside",
+     "status": "alive",
+     "born": "3Sp1",
+     "profession": "minecraft:weaponsmith"
+    },
+    {
+     "key": "grimhold-sigrun",
+     "given": "Sigrun",
+     "family": "Coldwater",
+     "status": "alive",
+     "born": "4Su4",
+     "profession": "minecraft:armorer"
+    },
+    {
+     "key": "grimhold-ketil",
+     "given": "Ketil",
+     "family": "Ironside",
+     "status": "alive",
+     "born": "5Fa7",
+     "profession": "minecraft:butcher"
+    },
+    {
+     "key": "grimhold-asta",
+     "given": "Asta",
+     "family": "Coldwater",
+     "status": "alive",
+     "born": "3Wi10",
+     "profession": "minecraft:farmer"
+    },
+    {
+     "key": "grimhold-orm",
+     "given": "Orm",
+     "family": "Ironside",
+     "status": "alive",
+     "born": "4Sp13",
+     "profession": "minecraft:none"
+    },
+    {
+     "key": "grimhold-bera",
+     "given": "Bera",
+     "family": "Coldwater",
+     "status": "alive",
+     "born": "5Su16",
+     "profession": "minecraft:none"
+    }
+   ],
+   "economy": {
+    "stock": {
+     "GRAIN": 40,
+     "MEAT": 80,
+     "WOOD": 60,
+     "ORE": 40,
+     "ARMS": 12,
+     "TOOLS": 4
+    },
+    "treasury": 60
+   }
+  }
+ ],
+ "world": {
+  "relations": [
+   {
+    "a": "ashmoor",
+    "b": "grimhold",
+    "status": "WAR",
+    "opinion": -72,
+    "trust": 5,
+    "memories": [
+     {
+      "date": "9Fa12",
+      "text": "Ashmoor's herd was stolen by Grimhold",
+      "weight": -0.6
+     },
+     {
+      "date": "10Sp3",
+      "text": "Grimhold made war on Ashmoor (a stolen herd)",
+      "weight": -0.6
+     }
+    ],
+    "war": {
+     "attacker": "grimhold",
+     "cause": "a stolen herd",
+     "started": "10Sp3",
+     "score": 10,
+     "attackerExhaustion": 12,
+     "defenderExhaustion": 18,
+     "battles": 2
+    },
+    "raids": 3
+   }
+  ],
+  "chronicle": [
+   "9Fa12  Ashmoor's herd vanished; tracks led east to Grimhold.",
+   "10Sp3  Grimhold made war on Ashmoor (a stolen herd)."
+  ]
+ }
+}

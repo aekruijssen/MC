@@ -81,6 +81,10 @@ public final class StateService {
 		lines.addAll(r.notes());
 		try {
 			lines.addAll(akru.villagers.world.WorldLife.inventPast(world.getServer(), data, targets, years, replace, seed));
+			java.util.Set<Integer> ids = new java.util.HashSet<>();
+			targets.forEach(v -> ids.add(v.id));
+			s.world = akru.villagers.world.WorldSection.export(data.world, id -> ids.contains(id) ? "village-" + id : null,
+					akru.villagers.village.VillageLife.dayIndex(data.calendar.now()), true).toJson();
 		} catch (RuntimeException e) {
 			lines.add("Couldn't invent the world's past: " + e.getMessage());
 		}

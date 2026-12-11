@@ -157,6 +157,9 @@ public final class ScenarioApplier {
 			}
 		}
 		String dim = world.getRegistryKey().getValue().toString();
+		if (sv.at != null) {
+			return placeVillage(data, sv, world, anchor.add(sv.at.x, 0, sv.at.z), used);
+		}
 		Village best = null;
 		double bestD = Double.MAX_VALUE;
 		for (Village v : data.villages()) {
@@ -170,6 +173,32 @@ public final class ScenarioApplier {
 			}
 		}
 		return best;
+	}
+
+	/** The village at {@code target}, or a new one there (a player-built settlement with a bell at its centre). */
+	private static Village placeVillage(WorldData data, Scenario.ScenarioVillage sv, ServerWorld world, BlockPos target, Set<Integer> used) {
+		String dim = world.getRegistryKey().getValue().toString();
+		int radius = akru.villagers.core.VillagersConfig.get().villageRadius;
+		for (Village v : data.villages()) {
+			if (!used.contains(v.id) && v.isNear(dim, target, radius)) {
+				return v;
+			}
+		}
+		world.getChunk(target.getX() >> 4, target.getZ() >> 4); // the land must be there to find the ground
+		BlockPos ground = world.getTopPosition(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, target);
+		Village v = data.newVillage();
+		v.name = sv.name != null && !sv.name.isBlank() ? sv.name : "Village " + v.id;
+		v.cultureId = sv.culture != null && Identifier.tryParse(sv.culture) != null ? Identifier.tryParse(sv.culture) : akru.villagers.content.CultureRegistry.FALLBACK;
+		v.dimension = dim;
+		v.center = ground;
+		v.origin = akru.villagers.village.VillageOrigin.PLAYER_BUILT;
+		v.recordedOn = data.calendar.now();
+		if (world.getBlockState(ground).isReplaceable() && world.getFluidState(ground).isEmpty()) {
+			world.setBlockState(ground, net.minecraft.block.Blocks.BELL.getDefaultState());
+		}
+		v.bells.add(ground);
+		v.addChronicle(akru.villagers.net.Views.date(data.calendar.now()) + "  " + v.name + " was founded (from a state file).");
+		return v;
 	}
 
 	private static void villageFields(Village v, Scenario.ScenarioVillage sv, WorldData data) {
