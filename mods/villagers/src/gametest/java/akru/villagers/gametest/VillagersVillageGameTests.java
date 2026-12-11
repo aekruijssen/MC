@@ -502,6 +502,19 @@ public class VillagersVillageGameTests implements FabricGameTest {
 	}
 
 	/** A wide flat field for the bigger buildings. */
+	private static akru.villagers.village.build.Building box(akru.villagers.village.build.BuildingKind k, int x, int y, int z, int w, int d, String facing) {
+		akru.villagers.village.build.Building b = new akru.villagers.village.build.Building();
+		b.kind = k;
+		b.x = x;
+		b.y = y;
+		b.z = z;
+		b.width = w;
+		b.depth = d;
+		b.height = 5;
+		b.facing = facing;
+		return b;
+	}
+
 	private static void field(TestContext ctx) {
 		for (int x = 0; x < 18; x++) {
 			for (int z = 0; z < 18; z++) {
@@ -589,22 +602,35 @@ public class VillagersVillageGameTests implements FabricGameTest {
 	}
 
 	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_roads", tickLimit = 100)
-	public void buildersLayAPathToTheDoorUntilItMeetsTheRoad(TestContext ctx) {
+	public void buildersLayALaneRoundTheWellToTheRoad(TestContext ctx) {
 		field(ctx);
 		var world = ctx.getWorld();
 		WorldData data = WorldData.get(world.getServer());
 		List<VillagerProfile> people = new ArrayList<>();
 		Village v = village(ctx, 1, people);
 		v.center = ctx.getAbsolutePos(new BlockPos(9, 2, 2));
-		ctx.setBlockState(new BlockPos(9, 1, 8), Blocks.DIRT_PATH); // the village's old road
-		ctx.setBlockState(new BlockPos(9, 2, 12), Blocks.GRASS); // a tuft in the way
-		BlockPos door = ctx.getAbsolutePos(new BlockPos(9, 2, 14));
-		check(v.roads.planDoor(door.getX(), door.getZ(), v.center.getX(), v.center.getZ()), "a path planned to the door");
+		for (int x = 0; x < 18; x++) {
+			ctx.setBlockState(new BlockPos(x, 1, 6), Blocks.DIRT_PATH); // the village's old road
+		}
+		ctx.setBlockState(new BlockPos(9, 2, 11), Blocks.GRASS); // a tuft in the way
+		// a house facing north, its door at z 12, and a well right in front of it, between it and the road
+		BlockPos h = ctx.getAbsolutePos(new BlockPos(7, 1, 13));
+		v.buildings.add(box(akru.villagers.village.build.BuildingKind.HOUSE, h.getX(), h.getY(), h.getZ(), 5, 5, "north"));
+		BlockPos w = ctx.getAbsolutePos(new BlockPos(8, 1, 8));
+		v.buildings.add(box(akru.villagers.village.build.BuildingKind.WELL, w.getX(), w.getY(), w.getZ(), 3, 3, "south"));
+		for (int x = 8; x <= 10; x++) {
+			for (int z = 8; z <= 10; z++) {
+				ctx.setBlockState(new BlockPos(x, 2, z), Blocks.COBBLESTONE);
+			}
+		}
+		akru.villagers.village.RoadLife.plan(world, data, v);
+		BlockPos door = ctx.getAbsolutePos(new BlockPos(9, 2, 12));
+		check(v.roads.planned.contains("door:" + door.getX() + "," + door.getZ()) && v.roads.busy(), "a lane planned from the door: " + v.roads.planned);
 		VillagerEntity builder = (VillagerEntity) world.getEntity(people.get(0).entityUuid);
 		builder.refreshPositionAndAngles(door.getX() + 0.5, door.getY(), door.getZ() + 0.5, 0, 0);
 		check(akru.villagers.village.RoadLife.work(world, builder, v, data), "the builder at the door set to work");
-		check(ctx.getBlockState(new BlockPos(9, 1, 14)).isOf(Blocks.DIRT_PATH), "the first of it laid at the door");
-		for (int i = 0; i < 40 && v.roads.busy(); i++) {
+		check(ctx.getBlockState(new BlockPos(9, 1, 12)).isOf(Blocks.DIRT_PATH), "the first of it laid at the door");
+		for (int i = 0; i < 80 && v.roads.busy(); i++) {
 			var step = v.roads.next();
 			var r = akru.villagers.village.RoadLife.lay(world, v, step);
 			v.roads.done(r == akru.villagers.village.RoadLife.Result.LAID);
@@ -612,12 +638,22 @@ public class VillagersVillageGameTests implements FabricGameTest {
 				v.roads.joined(step.road);
 			}
 		}
-		for (int z = 9; z <= 14; z++) {
-			check(ctx.getBlockState(new BlockPos(9, 1, z)).isOf(Blocks.DIRT_PATH), "path at z " + z);
+		check(!v.roads.busy(), "all laid");
+		// it went round the well: a path from the door's row to the road's, never through the well
+		int paths = 0;
+		for (int x = 0; x < 18; x++) {
+			for (int z = 7; z <= 12; z++) {
+				if (ctx.getBlockState(new BlockPos(x, 1, z)).isOf(Blocks.DIRT_PATH)) {
+					paths++;
+					check(x < 8 || x > 10 || z < 8 || z > 10, "no path under the well at " + x + "," + z);
+				}
+			}
 		}
-		check(ctx.getBlockState(new BlockPos(9, 2, 12)).isAir(), "the grass cleared off it");
-		check(ctx.getBlockState(new BlockPos(9, 1, 7)).isOf(Blocks.GRASS_BLOCK), "it stopped where it met the old road");
-		check(!v.roads.busy() && v.roads.laid == 6, "and the rest was dropped: " + v.roads.laid);
+		check(paths >= 6, "a lane round the well to the road: " + paths);
+		check(ctx.getBlockState(new BlockPos(9, 2, 9)).isOf(Blocks.COBBLESTONE), "the well untouched");
+		check(ctx.getBlockState(new BlockPos(9, 1, 3)).isOf(Blocks.GRASS_BLOCK), "it stopped at the old road");
+		check(ctx.getBlockState(new BlockPos(9, 2, 11)).isAir() || !ctx.getBlockState(new BlockPos(9, 1, 11)).isOf(Blocks.DIRT_PATH),
+				"grass cleared off where it went");
 		// a lamp and a signpost on a trail
 		BlockPos lampAt = ctx.getAbsolutePos(new BlockPos(3, 2, 3));
 		var lamp = akru.villagers.village.build.Roads.Step.of(lampAt.getX(), lampAt.getZ(), akru.villagers.village.build.Roads.Kind.LAMP, "to:9", false);
@@ -630,6 +666,123 @@ public class VillagersVillageGameTests implements FabricGameTest {
 		check(akru.villagers.village.RoadLife.lay(world, v, sign) == akru.villagers.village.RoadLife.Result.LAID, "a signpost put up");
 		var be = world.getBlockEntity(ctx.getAbsolutePos(new BlockPos(14, 3, 3)));
 		check(be instanceof SignBlockEntity se && se.getFrontText().getMessage(1, false).getString().equals("Saltmere"), "pointing the way to Saltmere");
+		ctx.complete();
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_square", tickLimit = 100)
+	public void theSquareIsPavedRoundTheBell(TestContext ctx) {
+		field(ctx);
+		WorldData data = WorldData.get(ctx.getWorld().getServer());
+		List<VillagerProfile> people = new ArrayList<>();
+		Village v = village(ctx, 4, people);
+		v.center = ctx.getAbsolutePos(new BlockPos(9, 2, 9));
+		ctx.setBlockState(new BlockPos(9, 2, 9), Blocks.BELL);
+		Building b = VillageLife.build(ctx.getWorld(), data, v, BuildingKind.PLAZA, data.calendar.now(), 0, 16);
+		check(b != null && b.kind == BuildingKind.PLAZA, "a square was laid");
+		check(ctx.getBlockState(new BlockPos(9, 2, 9)).isOf(Blocks.BELL), "the bell still stands");
+		int paved = 0;
+		int seats = 0;
+		int lamps = 0;
+		for (int x = b.x; x < b.x + b.width; x++) {
+			for (int z = b.z; z < b.z + b.depth; z++) {
+				BlockPos p = new BlockPos(x, b.y, z);
+				var st = ctx.getWorld().getBlockState(p);
+				if (akru.villagers.village.build.Builder.road(st) || st.isOf(Blocks.GRASS_BLOCK)) {
+					paved++;
+				}
+				var above = ctx.getWorld().getBlockState(p.up());
+				seats += above.getBlock() instanceof net.minecraft.block.StairsBlock ? 1 : 0;
+				for (int y = 1; y <= 4; y++) {
+					lamps += ctx.getWorld().getBlockState(p.up(y)).isOf(Blocks.LANTERN) ? 1 : 0;
+				}
+			}
+		}
+		check(paved >= 110, "paved edge to edge, round the bell: " + paved);
+		check(seats >= 12, "benches: " + seats);
+		check(lamps >= 4, "lamps: " + lamps);
+		BlockPos mid = new BlockPos(b.x + 5, b.y + 1, b.z + 5);
+		var feature = ctx.getWorld().getBlockState(mid);
+		check(!feature.isAir(), "a fountain, a tree or a lamp in the middle: " + feature);
+		check(v.chronicle.stream().anyMatch(l -> l.contains("paved a square")), "and the village remembers it");
+		ctx.complete();
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_room", tickLimit = 100)
+	public void aNewHouseWallsNoOneIn(TestContext ctx) {
+		field(ctx);
+		WorldData data = WorldData.get(ctx.getWorld().getServer());
+		List<VillagerProfile> people = new ArrayList<>();
+		Village v = village(ctx, 1, people);
+		v.center = ctx.getAbsolutePos(new BlockPos(9, 2, 9));
+		List<net.minecraft.entity.passive.PigEntity> pigs = new ArrayList<>();
+		for (int x = 2; x < 17; x += 3) {
+			for (int z = 2; z < 17; z += 3) {
+				pigs.add(ctx.spawnEntity(net.minecraft.entity.EntityType.PIG, new BlockPos(x, 2, z)));
+			}
+		}
+		Building b = VillageLife.build(ctx.getWorld(), data, v, BuildingKind.HOUSE, data.calendar.now(), 0, 4);
+		check(b != null, "there was room for a house");
+		for (var pig : pigs) {
+			BlockPos p = pig.getBlockPos();
+			boolean inside = p.getX() >= b.x && p.getX() < b.x + b.width && p.getZ() >= b.z && p.getZ() < b.z + b.depth;
+			check(pig.isAlive() && !inside, "a pig moved out of the way, not walled in: " + p.toShortString());
+		}
+		// the new house has its lamps by the door and a smoking chimney
+		int fires = 0;
+		int lamps = 0;
+		for (int x = b.x - 1; x <= b.x + b.width; x++) {
+			for (int z = b.z - 1; z <= b.z + b.depth; z++) {
+				for (int y = b.y; y < b.y + b.height + 2; y++) {
+					var st = ctx.getWorld().getBlockState(new BlockPos(x, y, z));
+					fires += st.isOf(Blocks.CAMPFIRE) ? 1 : 0;
+					lamps += st.isOf(Blocks.LANTERN) ? 1 : 0;
+				}
+			}
+		}
+		check(fires == 1, "a chimney: " + fires);
+		check(lamps >= 2, "lanterns: " + lamps);
+		ctx.complete();
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_trail", tickLimit = 100)
+	public void aRoadCrewLaysTheTrailTwoWideWithItsSignpost(TestContext ctx) {
+		field(ctx);
+		var world = ctx.getWorld();
+		List<VillagerProfile> people = new ArrayList<>();
+		Village v = village(ctx, 1, people);
+		v.center = ctx.getAbsolutePos(new BlockPos(9, 2, 9));
+		v.roads.upgrade();
+		// a trail heading east along z = 9, from x = 1 to x = 16
+		List<int[]> way = new ArrayList<>();
+		for (int x = 1; x <= 16; x++) {
+			BlockPos p = ctx.getAbsolutePos(new BlockPos(x, 1, 9));
+			way.add(new int[]{p.getX(), p.getZ()});
+		}
+		check(v.roads.planTrail("to:99", way, 2, "Saltmere\n420 blocks"), "a trail planned");
+		check(v.roads.todo.isEmpty() && !v.roads.trail.isEmpty(), "for the road crews");
+		int laid = akru.villagers.village.RoadLife.crew(world, v, 200, true);
+		check(laid >= 30, "laid: " + laid);
+		for (int x = 1; x <= 16; x++) {
+			check(ctx.getBlockState(new BlockPos(x, 1, 9)).isOf(Blocks.DIRT_PATH), "dirt path at " + x);
+		}
+		int beside = 0;
+		for (int x = 1; x <= 16; x++) {
+			for (int z : new int[]{8, 10}) {
+				beside += ctx.getBlockState(new BlockPos(x, 1, z)).isOf(Blocks.DIRT_PATH) ? 1 : 0;
+			}
+		}
+		check(beside >= 14, "two blocks wide: " + beside);
+		boolean signed = false;
+		for (int x = 0; x < 18; x++) {
+			for (int z = 6; z <= 12; z++) {
+				if (world.getBlockEntity(ctx.getAbsolutePos(new BlockPos(x, 3, z))) instanceof SignBlockEntity se
+						&& se.getFrontText().getMessage(1, false).getString().equals("Saltmere")) {
+					signed = true;
+				}
+			}
+		}
+		check(signed, "a signpost to Saltmere where it leaves");
+		check(v.roads.trail.isEmpty(), "nothing left to lay");
 		ctx.complete();
 	}
 

@@ -25,7 +25,15 @@ public final class Blueprint {
 
 	enum Furnish { STORE, HALL, HOME, TAVERN, SCHOOL, LIBRARY, SHRINE, HEALER, WORKSHOP }
 
+	/** How many looks a square can have. */
+	public static final int PLAZA_VARIANTS = 3;
+
 	public static Blueprint of(BuildingKind kind) {
+		return of(kind, 0);
+	}
+
+	/** @param variant which of the kind's looks (squares have a fountain, a tree or flower beds) */
+	public static Blueprint of(BuildingKind kind, int variant) {
 		Blueprint b = new Blueprint(kind);
 		switch (kind) {
 			case NOTICE_BOARD -> b.noticeBoard();
@@ -42,6 +50,8 @@ public final class Blueprint {
 			case SHRINE -> b.house(5, 6, 4, Furnish.SHRINE);
 			case HEALER -> b.house(5, 6, 3, Furnish.HEALER);
 			case WORKSHOP -> b.house(7, 6, 4, Furnish.WORKSHOP);
+			case PLAZA -> b.plaza(Math.floorMod(variant, PLAZA_VARIANTS));
+			case GARDEN -> b.garden();
 		}
 		for (Block x : b.blocks) {
 			b.height = Math.max(b.height, x.y() + 1);
@@ -191,8 +201,10 @@ public final class Blueprint {
 					if (edgeX && edgeZ) {
 						put(x, y, z, Part.CORNER);
 					} else if (edgeX || edgeZ) {
-						boolean window = y == 2 && ((edgeX && z % 2 == 0) || (edgeZ && x % 2 == 0 && x != w / 2));
-						put(x, y, z, window ? Part.WINDOW : y == wallH ? Part.BEAM : Part.WALL);
+						// a stone plinth, timber posts halfway along long walls, windows, and a beam along the top
+						boolean post = (edgeX && d >= 7 && z == d / 2) || (edgeZ && w >= 9 && (x == 2 || x == w - 3));
+						boolean window = y == 2 && !post && ((edgeX && z % 2 == 0) || (edgeZ && Math.abs(x - w / 2) > 1));
+						put(x, y, z, y == 1 && !post ? Part.STONE : post ? Part.CORNER : window ? Part.WINDOW : y == wallH ? Part.BEAM : Part.WALL);
 					} else {
 						put(x, y, z, Part.AIR);
 					}
@@ -203,8 +215,12 @@ public final class Blueprint {
 		int door = w / 2;
 		put(door, 1, d - 1, Part.DOOR_LOWER, "south");
 		put(door, 2, d - 1, Part.DOOR_UPPER, "south");
-		// gable roof along z: stairs climbing in from east and west, a ridge on top
+		// gable roof along z: eaves hanging out past the walls, stairs climbing in from east and west, a ridge on top
 		int half = w / 2;
+		for (int z = -1; z <= d; z++) {
+			put(-1, wallH, z, Part.ROOF_STAIRS, "east");
+			put(w, wallH, z, Part.ROOF_STAIRS, "west");
+		}
 		for (int i = 0; i <= half; i++) {
 			int y = wallH + 1 + i;
 			for (int z = -1; z <= d; z++) {
@@ -223,6 +239,23 @@ public final class Blueprint {
 					put(x, y, z, Part.AIR);
 				}
 			}
+		}
+		// a window high in each gable, and lanterns on posts either side of the door
+		if (half >= 2) {
+			put(half, wallH + 1, 0, Part.WINDOW);
+			put(half, wallH + 1, d - 1, Part.WINDOW);
+		}
+		put(door - 1, 1, d, Part.FENCE);
+		put(door - 1, 2, d, Part.LIGHT);
+		put(door + 1, 1, d, Part.FENCE);
+		put(door + 1, 2, d, Part.LIGHT);
+		// a chimney up the back wall where there's a hearth or a forge, smoking
+		if (furnish == Furnish.HOME || furnish == Furnish.TAVERN || furnish == Furnish.WORKSHOP || furnish == Furnish.HEALER) {
+			int top = wallH + half + 1;
+			for (int y = 0; y <= top; y++) {
+				put(w - 3, y, -1, Part.STONE);
+			}
+			put(w - 3, top + 1, -1, Part.CHIMNEY_TOP);
 		}
 		// inside
 		put(1, 1, d - 2, Part.LIGHT);
@@ -317,6 +350,130 @@ public final class Blueprint {
 		if (furnish != Furnish.HOME) {
 			// the name above the door
 			put(half, 3, d, Part.NAME_SIGN, "south");
+		}
+	}
+
+	/**
+	 * The village square: paving in the village's two stones inside an edging, laid over the ground
+	 * as it lies, round a fountain (0), a tree in a raised bed (1) or flower beds about a lamp (2), with
+	 * benches facing in on each side and lamps at the corners. Each side keeps its middle open.
+	 */
+	private void plaza(int variant) {
+		int n = BuildingKind.PLAZA.width();
+		int c = n / 2;
+		for (int x = 0; x < n; x++) {
+			for (int z = 0; z < n; z++) {
+				int ring = Math.max(Math.abs(x - c), Math.abs(z - c));
+				Part pave;
+				if (ring == c) {
+					pave = Part.PAVE_EDGE;
+				} else {
+					pave = switch (variant) {
+						case 0 -> ring % 2 == 0 ? Part.PAVE_A : Part.PAVE_B; // rings round the fountain
+						case 1 -> (x + z) % 2 == 0 ? Part.PAVE_A : Part.PAVE_B; // a chequer
+						default -> x == c || z == c || Math.abs(x - c) == Math.abs(z - c) ? Part.PAVE_B : Part.PAVE_A; // a star
+					};
+				}
+				put(x, 0, z, pave);
+			}
+		}
+		switch (variant) {
+			case 0 -> {
+				// a basin with a rim, and a column the water spills from
+				for (int x = c - 2; x <= c + 2; x++) {
+					for (int z = c - 2; z <= c + 2; z++) {
+						int ring = Math.max(Math.abs(x - c), Math.abs(z - c));
+						put(x, 1, z, ring == 2 ? Part.STONE : Part.WATER);
+					}
+				}
+				put(c, 1, c, Part.STONE);
+				put(c, 2, c, Part.STONE);
+				put(c, 3, c, Part.WATER);
+			}
+			case 1 -> {
+				// a tree in a raised bed ringed with flowers
+				for (int x = c - 2; x <= c + 2; x++) {
+					for (int z = c - 2; z <= c + 2; z++) {
+						int ring = Math.max(Math.abs(x - c), Math.abs(z - c));
+						if (ring == 2) {
+							put(x, 1, z, Part.STONE);
+						} else {
+							put(x, 1, z, Part.SOIL);
+							if (ring == 1) {
+								put(x, 2, z, Part.FLOWER);
+							}
+						}
+					}
+				}
+				for (int y = 2; y <= 6; y++) {
+					put(c, y, c, Part.TRUNK);
+				}
+				for (int y = 5; y <= 8; y++) {
+					int r = y <= 6 ? 2 : y == 7 ? 1 : 0;
+					for (int x = c - r; x <= c + r; x++) {
+						for (int z = c - r; z <= c + r; z++) {
+							boolean corner = r == 2 && Math.abs(x - c) == 2 && Math.abs(z - c) == 2;
+							if (!corner && !(x == c && z == c && y <= 6)) {
+								put(x, y, z, Part.LEAVES);
+							}
+						}
+					}
+				}
+			}
+			default -> {
+				// a lamp on a stone column, with four flower beds round it
+				put(c, 1, c, Part.STONE);
+				put(c, 2, c, Part.FENCE);
+				put(c, 3, c, Part.LIGHT);
+				for (int[] q : new int[][]{{-1, -1}, {1, -1}, {-1, 1}, {1, 1}}) {
+					for (int i = 1; i <= 2; i++) {
+						for (int j = 1; j <= 2; j++) {
+							int x = c + q[0] * (i + 1);
+							int z = c + q[1] * (j + 1);
+							put(x, 0, z, Part.SOIL);
+							put(x, 1, z, Part.FLOWER);
+						}
+					}
+				}
+			}
+		}
+		// benches facing in, two seats each side of each middle
+		for (int i : new int[]{c - 3, c - 2, c + 2, c + 3}) {
+			put(i, 1, 1, Part.SEAT, "north");
+			put(i, 1, n - 2, Part.SEAT, "south");
+			put(1, 1, i, Part.SEAT, "west");
+			put(n - 2, 1, i, Part.SEAT, "east");
+		}
+		for (int[] k : new int[][]{{1, 1}, {n - 2, 1}, {1, n - 2}, {n - 2, n - 2}}) {
+			put(k[0], 1, k[1], Part.FENCE);
+			put(k[0], 2, k[1], Part.FENCE);
+			put(k[0], 3, k[1], Part.LIGHT);
+		}
+	}
+
+	/** A hedged flower garden with a gap at the front and a lamp in the middle. */
+	private void garden() {
+		int n = BuildingKind.GARDEN.width();
+		int c = n / 2;
+		for (int x = 0; x < n; x++) {
+			for (int z = 0; z < n; z++) {
+				boolean edge = x == 0 || z == 0 || x == n - 1 || z == n - 1;
+				if (edge) {
+					put(x, 0, z, Part.PAVE_EDGE);
+					if (!(z == n - 1 && x == c)) {
+						put(x, 1, z, Part.LEAVES);
+					}
+				} else if (x == c && z == c) {
+					put(x, 0, z, Part.PAVE_A);
+					put(x, 1, z, Part.FENCE);
+					put(x, 2, z, Part.LIGHT);
+				} else if (x == c && z > c) {
+					put(x, 0, z, Part.PAVE_A); // the way in
+				} else {
+					put(x, 0, z, Part.SOIL);
+					put(x, 1, z, Part.FLOWER);
+				}
+			}
 		}
 	}
 

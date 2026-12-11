@@ -284,6 +284,23 @@ In-game (`VillagersVillageGameTests`, +5, 75 total):
 
 Manual check: in a generated village, `/villagers edit here roads plan` then watch the builders (or `/villagers edit here roads lay 50`); `/villagers village build tavern` and read the sign; `/villagers edit here traffic boat in <other id>` on the coast and `traffic caravan out <other id>`; watch the market stall in the afternoon and the school in the morning.
 
+### Phase 4, part 6: village layout, squares and roads that follow the land
+
+Unit:
+- `LayoutTest`: neighbours fit the same both ways; a school isn't next to a tavern but is near the houses and the library; the town hall is central with the notice board beside it; the storehouse goes by the village's own farms; ten houses keep a lane between them, never block a door, and cluster rather than scatter; a house opens onto the street; the square goes as near the middle as it can with its fountain off the bell, and none where there's no open land; the same village grows the same way.
+- `PathFinderTest`: a walkable way across open ground; round a wall through its gap; round a hill rather than over it; a lane stops at the road it meets; a river crossed the short way, a pond gone round; a cliff can't be climbed; a long trail winds even on flat land but comes the same way each time; a trail keeps to a valley; a 900-block trail over rolling hills is found quickly.
+- `RoadsTest`: lanes are planned once and only meet a road after leaving the door; main streets are two wide with lamps beside them; trails are for the road crews and start with a signpost beside them pointing the way; old straight-line plans are dropped for new ones, keeping the count laid.
+- `BuildingPlansTest`: every square is paved edge to edge with benches, lamps and a way in on each side (a fountain, a tree, flower beds); houses have eaves, a plinth, porch lamps and a chimney that tops the roof (not the library).
+
+In-game (`VillagersVillageGameTests`, +3, 78 total):
+- builders lay a lane from the door round a well to the old road, never through the well;
+- the square is paved round the bell, with benches, lamps and something in the middle;
+- a new house walls no one in (a field of pigs is moved out of the way), and has its chimney and lanterns;
+- a road crew lays a trail two wide with its signpost.
+- Found by these tests: the step outside every door was skipped (the building's margin counted as inside it), and the site search missed the centre column.
+
+Manual check: `/villagers village build plaza` in a village and look at the square; `/villagers village build house` a few times and see the houses cluster facing the streets; `/villagers edit here roads plan`, wait a second or two, then `/villagers edit here roads` shows the trail steps and `roads lay 400` lays them (only where loaded); follow the signpost out of the village.
+
 ### Test states and debug commands
 
 - `ExampleStatesTest` also checks every bundled state: its world section refers to its own villages, wars and overlords are one of the pair, and the test states give every village a place, at least 200 blocks from the others.

@@ -89,6 +89,7 @@ public final class VillagersMain implements ModInitializer {
 		SeasonService.tick(server.getOverworld(), data.calendar, calendarListener(server, data));
 		VillagerTracker.tick(server);
 		akru.villagers.world.TrafficLife.tick(server);
+		akru.villagers.village.RoadLife.tick(server);
 		if (server.getTicks() % 200 == 0) {
 			akru.villagers.village.SocietyLife.ensureAll(data);
 			akru.villagers.village.VillageLife.ensureAll(server, data);

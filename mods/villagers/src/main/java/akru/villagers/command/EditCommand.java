@@ -258,8 +258,13 @@ public final class EditCommand {
 		// roads: see what's planned, plan now, or lay some at once
 		var roads = CommandManager.literal("roads").executes(run(target, (ctx, d, v) -> List.of(roadState(v))));
 		roads.then(CommandManager.literal("plan").executes(run(target, (ctx, d, v) -> {
-			akru.villagers.village.RoadLife.plan(d, v);
-			return List.of(roadState(v));
+			var world = ctx.getSource().getServer().getWorld(net.minecraft.registry.RegistryKey.of(net.minecraft.registry.RegistryKeys.WORLD,
+					new net.minecraft.util.Identifier(v.dimension)));
+			if (world == null) {
+				throw new IllegalArgumentException("That village's world isn't loaded.");
+			}
+			akru.villagers.village.RoadLife.plan(world, d, v);
+			return List.of(roadState(v), "Trails to other villages are found in the background; they're shared out in a second or two.");
 		})));
 		roads.then(CommandManager.literal("lay").then(CommandManager.argument("steps", IntegerArgumentType.integer(1, 2000)).executes(run(target, (ctx, d, v) -> {
 			var world = ctx.getSource().getServer().getWorld(net.minecraft.registry.RegistryKey.of(net.minecraft.registry.RegistryKeys.WORLD,
@@ -277,6 +282,9 @@ public final class EditCommand {
 					v.roads.joined(step.road);
 				}
 				laid += r == akru.villagers.village.RoadLife.Result.LAID ? 1 : 0;
+			}
+			if (world != null && laid < n) {
+				laid += akru.villagers.village.RoadLife.crew(world, v, n - laid, true);
 			}
 			return List.of("Laid " + laid + " (" + roadState(v) + ").");
 		}))));
@@ -449,7 +457,7 @@ public final class EditCommand {
 	private static String roadState(Village v) {
 		var r = v.roads;
 		var next = r.next();
-		return r.laid + " laid, " + r.todo.size() + " to lay" + (next != null ? ", next at " + next.x + " " + next.z + " (" + next.road + ")" : "")
+		return r.laid + " laid, " + r.todo.size() + " in the village and " + r.trail.size() + " on trails to lay" + (next != null ? ", next at " + next.x + " " + next.z + " (" + next.road + ")" : "")
 				+ "; planned: " + (r.planned.isEmpty() ? "nothing yet" : String.join(", ", r.planned));
 	}
 

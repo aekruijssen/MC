@@ -65,6 +65,14 @@ public final class Builder {
 			}
 
 			@Override
+			public boolean road(int x, int z) {
+				if (!world.getChunkManager().isChunkLoaded(x >> 4, z >> 4)) {
+					return false;
+				}
+				return Builder.road(world.getBlockState(new BlockPos(x, height(x, z) - 1, z)));
+			}
+
+			@Override
 			public boolean water(int x, int z) {
 				if (!world.getChunkManager().isChunkLoaded(x >> 4, z >> 4)) {
 					return false;
@@ -94,7 +102,25 @@ public final class Builder {
 		};
 	}
 
-	static boolean natural(BlockState s) {
+	/** Blocks that make a road or a square: path, and every style's paving. */
+	private static final java.util.Set<Block> ROADS = new java.util.HashSet<>();
+
+	static {
+		ROADS.add(Blocks.DIRT_PATH);
+		for (String style : Palette.STYLES) {
+			Palette p = Palette.of(style);
+			ROADS.add(p.paveA());
+			ROADS.add(p.paveB());
+			ROADS.add(p.paveEdge());
+		}
+	}
+
+	/** True for a road's surface: a path or a square's paving. */
+	public static boolean road(BlockState s) {
+		return ROADS.contains(s.getBlock());
+	}
+
+	public static boolean natural(BlockState s) {
 		return s.isOf(Blocks.GRASS_BLOCK) || s.isOf(Blocks.DIRT) || s.isOf(Blocks.COARSE_DIRT) || s.isOf(Blocks.PODZOL) || s.isOf(Blocks.SAND)
 				|| s.isOf(Blocks.RED_SAND) || s.isOf(Blocks.SNOW_BLOCK) || s.isOf(Blocks.STONE) || s.isOf(Blocks.GRAVEL) || s.isOf(Blocks.MUD)
 				|| s.isOf(Blocks.MYCELIUM) || s.isOf(Blocks.ROOTED_DIRT) || s.isOf(Blocks.MOSS_BLOCK) || s.isIn(BlockTags.TERRACOTTA)
@@ -123,17 +149,34 @@ public final class Builder {
 	@Nullable
 	public static Building build(ServerWorld world, BlockPos center, BuildingKind kind, String style, List<String> signText,
 			@Nullable Heraldry arms, String date, int minDistance, int maxDistance, @Nullable String name) {
+		return build(world, new Layout.Context(center.getX(), center.getZ(), List.of(), List.of(), world.getSeed()), kind, style, signText, arms,
+				date, minDistance, maxDistance, name);
+	}
+
+	/**
+	 * Finds the best site for the building given what the village already has (see {@link Layout})
+	 * and builds it there.
+	 */
+	@Nullable
+	public static Building build(ServerWorld world, Layout.Context ctx, BuildingKind kind, String style, List<String> signText,
+			@Nullable Heraldry arms, String date, int minDistance, int maxDistance, @Nullable String name) {
 		SiteFinder.Ground ground = ground(world);
 		boolean dock = kind == BuildingKind.DOCK;
 		SiteFinder.Site site = dock
-				? SiteFinder.findShore(ground, center.getX(), center.getZ(), kind, minDistance,
+				? SiteFinder.findShore(ground, ctx.cx, ctx.cz, kind, minDistance,
 						maxDistance == SiteFinder.MAX_DISTANCE ? SiteFinder.MAX_SHORE_DISTANCE : maxDistance)
-				: SiteFinder.find(ground, center.getX(), center.getZ(), kind, minDistance, maxDistance);
+				: kind == BuildingKind.PLAZA ? Layout.findPlaza(ground, ctx, Math.min(maxDistance, 16))
+				: Layout.find(ground, ctx, kind, minDistance, maxDistance);
 		if (site == null) {
 			return null;
 		}
 		Palette pal = Palette.of(style);
-		Blueprint plan = Blueprint.of(kind);
+		int variant = (int) Math.floorMod(ctx.seed, (long) Blueprint.PLAZA_VARIANTS);
+		Blueprint plan = Blueprint.of(kind, variant);
+		makeRoom(world, site, plan.height);
+		if (kind == BuildingKind.PLAZA) {
+			return square(world, site, plan, pal, kind, date, name);
+		}
 		int planW = kind.width();
 		int planD = kind.depth();
 		// foundation: fill each column from the ground up to the floor, and clear plants above
@@ -177,11 +220,18 @@ public final class Builder {
 			int[] rc = SiteFinder.rotate(b.x(), b.z(), site.facing(), planW, planD);
 			BlockPos p = new BlockPos(site.x() + rc[0], site.y() + b.y() - (kind == BuildingKind.NOTICE_BOARD ? 0 : 1), site.z() + rc[1]);
 			Direction dir = direction(SiteFinder.turn(b.facing(), site.facing()));
-			BlockState state = state(b.part(), pal, dir, arms);
+			BlockState state = b.part() == Part.FLOWER ? flower(pal, p) : state(b.part(), pal, dir, arms);
 			if (state == null) {
 				continue;
 			}
 			world.setBlockState(p, state, Block.NOTIFY_ALL);
+			boolean outside = rc[0] < 0 || rc[1] < 0 || rc[0] >= site.width() || rc[1] >= site.depth();
+			if (outside && b.y() == 0 && b.part() == Part.STONE) {
+				// a chimney outside the walls stands on its own footing
+				for (BlockPos q = p.down(); q.getY() > p.getY() - 8 && pileGoesOn(world.getBlockState(q)); q = q.down()) {
+					world.setBlockState(q, state, Block.NOTIFY_LISTENERS);
+				}
+			}
 			if (b.part() == Part.PILE) {
 				for (BlockPos q = p.down(); q.getY() > p.getY() - 24 && pileGoesOn(world.getBlockState(q)); q = q.down()) {
 					world.setBlockState(q, state, Block.NOTIFY_LISTENERS);
@@ -223,6 +273,99 @@ public final class Builder {
 		building.name = name;
 		Villagers.LOGGER.info("Built a {} at {} {} {}", kind.displayName(), building.x, building.y, building.z);
 		return building;
+	}
+
+	/**
+	 * Lays a square: paving on each column's own ground (so it follows a gentle slope) wherever the
+	 * ground is open or path, round anything already standing; the middle is levelled for the
+	 * fountain, tree or flower beds, and benches and lamps stand on the paving.
+	 */
+	private static Building square(ServerWorld world, SiteFinder.Site site, Blueprint plan, Palette pal, BuildingKind kind, String date,
+			@Nullable String name) {
+		int n = kind.width();
+		int floor = site.y() - 1;
+		java.util.Map<Long, Integer> base = new java.util.HashMap<>();
+		for (int x = 0; x < n; x++) {
+			for (int z = 0; z < n; z++) {
+				int wx = site.x() + x;
+				int wz = site.z() + z;
+				boolean middle = Math.abs(x - n / 2) <= 2 && Math.abs(z - n / 2) <= 2;
+				int h = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, wx, wz);
+				BlockState top = world.getBlockState(new BlockPos(wx, h - 1, wz));
+				if (!middle && (!(natural(top) || road(top)) || Math.abs(h - 1 - floor) > 2)) {
+					continue; // something stands here already; pave round it
+				}
+				int y = middle ? floor : h - 1;
+				for (int yy = h; yy < floor + plan.height + 2; yy++) {
+					BlockPos q = new BlockPos(wx, yy, wz);
+					BlockState st = world.getBlockState(q);
+					if (!st.isAir() && st.isReplaceable()) {
+						world.setBlockState(q, Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
+					}
+				}
+				if (middle) {
+					for (int yy = h - 1; yy < floor; yy++) {
+						world.setBlockState(new BlockPos(wx, yy, wz), pal.foundation().getDefaultState(), Block.NOTIFY_LISTENERS);
+					}
+					for (int yy = floor + 1; yy < h; yy++) {
+						world.setBlockState(new BlockPos(wx, yy, wz), Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
+					}
+				}
+				base.put(BlockPos.asLong(wx, 0, wz), y);
+			}
+		}
+		for (Blueprint.Block b : plan.blocks) {
+			int wx = site.x() + b.x();
+			int wz = site.z() + b.z();
+			Integer y = base.get(BlockPos.asLong(wx, 0, wz));
+			if (y == null) {
+				continue;
+			}
+			BlockPos p = new BlockPos(wx, y + b.y(), wz);
+			BlockState state = b.part() == Part.FLOWER ? flower(pal, p) : state(b.part(), pal, direction(b.facing()), null);
+			if (state != null) {
+				world.setBlockState(p, state, Block.NOTIFY_ALL);
+			}
+		}
+		Building building = new Building();
+		building.kind = kind;
+		building.x = site.x();
+		building.y = floor;
+		building.z = site.z();
+		building.width = n;
+		building.depth = n;
+		building.height = plan.height;
+		building.facing = "south";
+		building.built = date;
+		building.name = name;
+		Villagers.LOGGER.info("Laid a {} at {} {} {}", kind.displayName(), building.x, building.y, building.z);
+		return building;
+	}
+
+	/** Moves anyone standing where the building goes out in front of it, so no one's walled in. */
+	static void makeRoom(ServerWorld world, SiteFinder.Site site, int height) {
+		net.minecraft.util.math.Box box = new net.minecraft.util.math.Box(site.x() - 1, site.y() - 2, site.z() - 1, site.x() + site.width() + 1,
+				site.y() + height + 2, site.z() + site.depth() + 1);
+		int[] out = Layout.door(site.x(), site.z(), site.width(), site.depth(), site.facing());
+		int[] dir = switch (site.facing()) {
+			case "north" -> new int[]{0, -1};
+			case "east" -> new int[]{1, 0};
+			case "west" -> new int[]{-1, 0};
+			default -> new int[]{0, 1};
+		};
+		int x = out[0] + dir[0] * 3;
+		int z = out[1] + dir[1] * 3;
+		int y = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, x, z);
+		for (net.minecraft.entity.Entity e : world.getEntitiesByClass(net.minecraft.entity.Entity.class, box,
+				e -> e instanceof net.minecraft.entity.LivingEntity && !e.hasVehicle())) {
+			e.requestTeleport(x + 0.5, y, z + 0.5);
+		}
+	}
+
+	/** One of the village's flowers, the same one each time for the same place. */
+	static BlockState flower(Palette pal, BlockPos p) {
+		List<Block> f = pal.flowers();
+		return f.get((int) (Layout.noise(0, p.getX(), p.getZ(), 3) * f.size())).getDefaultState();
 	}
 
 	/** A pile is driven down through water, air and water plants until it meets the bed. */
@@ -287,6 +430,15 @@ public final class Builder {
 			case WATER -> Blocks.WATER.getDefaultState();
 			case CANDLE -> Blocks.CANDLE.getDefaultState().with(net.minecraft.block.CandleBlock.CANDLES, 3).with(net.minecraft.block.CandleBlock.LIT, true);
 			case BOOKSHELF -> Blocks.BOOKSHELF.getDefaultState();
+			case PAVE_A -> pal.paveA().getDefaultState();
+			case PAVE_B -> pal.paveB().getDefaultState();
+			case PAVE_EDGE -> pal.paveEdge().getDefaultState();
+			case SOIL -> Blocks.GRASS_BLOCK.getDefaultState();
+			case FLOWER -> pal.flowers().get(0).getDefaultState();
+			case LEAVES -> pal.leaves().getDefaultState().with(net.minecraft.block.LeavesBlock.PERSISTENT, true);
+			case TRUNK -> pal.trunk().getDefaultState();
+			case CHIMNEY_TOP -> Blocks.CAMPFIRE.getDefaultState().with(net.minecraft.block.CampfireBlock.LIT, true)
+					.with(net.minecraft.block.CampfireBlock.SIGNAL_FIRE, false);
 			case CRAFTING -> Blocks.CRAFTING_TABLE.getDefaultState();
 			case SMITHING -> Blocks.SMITHING_TABLE.getDefaultState();
 			case ANVIL -> facing(Blocks.ANVIL.getDefaultState(), dir);

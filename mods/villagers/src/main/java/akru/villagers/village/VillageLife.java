@@ -160,7 +160,7 @@ public final class VillageLife {
 					}
 				}
 				if (config.roads && !members.isEmpty() && (generated || !v.buildings.isEmpty())) {
-					RoadLife.plan(data, v);
+					RoadLife.plan(world, data, v);
 				}
 				akru.villagers.player.PlayerLife.requests(server, data, v);
 			} catch (RuntimeException e) {
@@ -532,9 +532,17 @@ public final class VillageLife {
 			var choice = akru.villagers.village.build.Project.choose(members.size(), beds, v.economy.foodDays(), daysSinceRaid(s, now),
 					g.policy(Governance.Policy.DEFENCE), tower, g.policy(Governance.Policy.TRADE), stalls, g.policy(Governance.Policy.BUILDING),
 					shore(data, v), seaRoutes(data, v), dock);
+			if (choice == null && members.size() >= 4 && v.building(BuildingKind.PLAZA) == null && v.economy.foodDays() >= 5) {
+				choice = java.util.Map.entry(BuildingKind.PLAZA, "to give the village a heart");
+			}
+			long gardens = v.buildings.stream().filter(b -> b.kind == BuildingKind.GARDEN).count();
 			if (choice != null) {
 				v.project = akru.villagers.village.build.Project.of(choice.getKey(), choice.getValue(), today);
 				v.addChronicle(today + "  The village set out to build a " + choice.getKey().displayName().toLowerCase() + ", " + choice.getValue() + ".");
+			} else if (members.size() >= 6 && g.policy(Governance.Policy.BUILDING) >= 30 && gardens < v.buildings.size() / 8
+					&& v.economy.foodDays() >= 10 && day % 3 == 0) {
+				v.project = akru.villagers.village.build.Project.of(BuildingKind.GARDEN, "for flowers among the houses", today);
+				v.addChronicle(today + "  The village set out to plant a flower garden among the houses.");
 			} else if (s != null && members.size() >= 3 && g.policy(Governance.Policy.BUILDING) >= 20 && v.economy.foodDays() >= 5) {
 				// otherwise give one of the village's places a building of its own
 				List<Establishment> waiting = akru.villagers.village.build.Places.unhoused(s.establishments, v.buildings, shore(data, v));
@@ -631,8 +639,9 @@ public final class VillageLife {
 				}
 			}
 		}
-		String name = home != null ? home.name : ek != null ? akru.villagers.village.build.Places.name(kind, v.name) : null;
-		Building b = Builder.build(world, v.center, kind, style, signs, v.heraldry, today, minDistance, maxDistance, name);
+		String name = home != null ? home.name : ek != null ? akru.villagers.village.build.Places.name(kind, v.name)
+				: kind == BuildingKind.PLAZA ? v.name + " Square" : null;
+		Building b = Builder.build(world, layout(world, v), kind, style, signs, v.heraldry, today, minDistance, maxDistance, name);
 		if (b == null) {
 			return null;
 		}
@@ -646,6 +655,8 @@ public final class VillageLife {
 			case WATCHTOWER -> "A watchtower was raised to watch for monsters.";
 			case MARKET_STALL -> "A market stall went up.";
 			case DOCK -> "A dock was built out over the water, for the boats and the catch.";
+			case PLAZA -> "The villagers paved a square in the middle of " + v.name + ".";
+			case GARDEN -> "A flower garden was planted among the houses.";
 			default -> name + " opened its doors.";
 		};
 		v.addChronicle(today + "  " + line);
@@ -671,8 +682,45 @@ public final class VillageLife {
 				v.addChronicle(today + "  With the dock, " + routes + (routes == 1 ? " voyage" : " voyages") + " to other villages got easier.");
 			}
 		}
+		if (VillagersConfig.get().roads) {
+			RoadLife.plan(world, data, v); // a lane to the new door, straight away
+		}
 		data.markDirty();
 		return b;
+	}
+
+	/** What the village already has, for deciding where a new building goes. */
+	public static akru.villagers.village.build.Layout.Context layout(ServerWorld world, Village v) {
+		return new akru.villagers.village.build.Layout.Context(v.center.getX(), v.center.getZ(), v.buildings, anchors(world, v),
+				world.getServer().getOverworld().getSeed() ^ (v.id * 0x9E3779B97F4A7C15L));
+	}
+
+	/** The village's own job sites, as signs of what goes on where: the farmers' composters, the butchers' smokers. */
+	static List<akru.villagers.village.build.Layout.Anchor> anchors(ServerWorld world, Village v) {
+		List<akru.villagers.village.build.Layout.Anchor> out = new ArrayList<>();
+		world.getPointOfInterestStorage().getInSquare(t -> true, v.center, 48, net.minecraft.world.poi.PointOfInterestStorage.OccupationStatus.ANY)
+				.forEach(poi -> {
+					akru.villagers.village.build.Layout.Zone z = zoneOf(poi.getType());
+					if (z != null) {
+						out.add(new akru.villagers.village.build.Layout.Anchor(poi.getPos().getX(), poi.getPos().getZ(), z));
+					}
+				});
+		return out;
+	}
+
+	@Nullable
+	static akru.villagers.village.build.Layout.Zone zoneOf(net.minecraft.registry.entry.RegistryEntry<net.minecraft.world.poi.PointOfInterestType> t) {
+		String id = t.getKey().map(k -> k.getValue().getPath()).orElse("");
+		return switch (id) {
+			case "farmer", "butcher", "shepherd" -> akru.villagers.village.build.Layout.Zone.FARM;
+			case "armorer", "weaponsmith", "toolsmith", "mason", "leatherworker", "fletcher" -> akru.villagers.village.build.Layout.Zone.CRAFT;
+			case "librarian" -> akru.villagers.village.build.Layout.Zone.LEARNING;
+			case "cleric" -> akru.villagers.village.build.Layout.Zone.SACRED;
+			case "cartographer", "meeting" -> akru.villagers.village.build.Layout.Zone.HEART;
+			case "fisherman" -> akru.villagers.village.build.Layout.Zone.SHORE;
+			case "home" -> akru.villagers.village.build.Layout.Zone.HOMES;
+			default -> null;
+		};
 	}
 
 	/** The building style of the village, from its structure and culture ("plains", "desert", ...). */

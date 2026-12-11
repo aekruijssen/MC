@@ -24,6 +24,11 @@ public final class SiteFinder {
 		default boolean water(int x, int z) {
 			return false;
 		}
+
+		/** True if the column is already a road or paving: a path, a street, a square. */
+		default boolean road(int x, int z) {
+			return false;
+		}
 	}
 
 	/** How far out a dock may be from the centre: the coast is often further than the building land. */

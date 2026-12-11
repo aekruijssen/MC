@@ -58,7 +58,7 @@ public final class Places {
 			case SHRINE -> Establishment.Kind.SHRINE;
 			case HEALER -> Establishment.Kind.HEALER;
 			case WORKSHOP -> Establishment.Kind.WORKSHOP;
-			case NOTICE_BOARD, HOUSE -> null;
+			case NOTICE_BOARD, HOUSE, PLAZA, GARDEN -> null;
 		};
 	}
 

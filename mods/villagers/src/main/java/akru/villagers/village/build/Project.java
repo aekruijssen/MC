@@ -81,7 +81,19 @@ public final class Project {
 				p.emeralds = 5;
 				p.workNeeded = 28;
 			}
-			case SCHOOL, LIBRARY, WORKSHOP -> {
+			case PLAZA -> {
+				p.needs.put(Good.STONE, 40.0);
+				p.needs.put(Good.WOOD, 6.0);
+				p.emeralds = 2;
+				p.workNeeded = 14;
+			}
+			case GARDEN -> {
+				p.needs.put(Good.STONE, 6.0);
+				p.needs.put(Good.WOOD, 4.0);
+				p.emeralds = 0;
+				p.workNeeded = 4;
+			}
+						case SCHOOL, LIBRARY, WORKSHOP -> {
 				p.needs.put(Good.WOOD, 40.0);
 				p.needs.put(Good.STONE, 25.0);
 				p.emeralds = 4;

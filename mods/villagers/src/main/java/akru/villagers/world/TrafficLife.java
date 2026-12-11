@@ -6,7 +6,6 @@ import akru.villagers.village.Village;
 import akru.villagers.village.VillageDetector;
 import akru.villagers.village.build.Building;
 import akru.villagers.village.build.BuildingKind;
-import akru.villagers.village.build.Roads;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
@@ -159,9 +158,9 @@ public final class TrafficLife {
 		BlockPos from;
 		BlockPos to;
 		if (outbound) {
-			from = ground(world, home.center.getX() + dx / len * Roads.EDGE, home.center.getZ() + dz / len * Roads.EDGE);
-			to = new BlockPos((int) (home.center.getX() + dx / len * Math.min(len, Roads.REACH + 40)), home.center.getY(),
-					(int) (home.center.getZ() + dz / len * Math.min(len, Roads.REACH + 40)));
+			from = ground(world, home.center.getX() + dx / len * 24, home.center.getZ() + dz / len * 24);
+			to = new BlockPos((int) (home.center.getX() + dx / len * Math.min(len, 120)), home.center.getY(),
+					(int) (home.center.getZ() + dz / len * Math.min(len, 120)));
 		} else {
 			from = WorldLife.approach(world, home, other, 56);
 			to = home.center;

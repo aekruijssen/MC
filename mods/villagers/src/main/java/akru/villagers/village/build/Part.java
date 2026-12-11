@@ -12,6 +12,12 @@ public enum Part {
 	TABLE_TOP,
 	/** Stone of the village's foundation, for well rims and hearths. */
 	STONE, WATER, CANDLE, BOOKSHELF,
+	/** Paving of a square: two blocks in a pattern, and the edging round it. Laid on the ground where it lies. */
+	PAVE_A, PAVE_B, PAVE_EDGE,
+	/** Grass to grow flowers in, a flower (one of the village's), hedge or tree leaves, and a tree trunk. */
+	SOIL, FLOWER, LEAVES, TRUNK,
+	/** A smoking chimney top (a campfire). */
+	CHIMNEY_TOP,
 	// workstations: the vanilla job sites, so the right villagers come to work here
 	CRAFTING, SMITHING, ANVIL, GRINDSTONE, BREWING, CAULDRON, COMPOSTER, CARTOGRAPHY, FLETCHING, LOOM, SMOKER, BLAST_FURNACE, STONECUTTER;
 

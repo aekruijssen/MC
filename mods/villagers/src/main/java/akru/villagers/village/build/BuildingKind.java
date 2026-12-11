@@ -16,7 +16,11 @@ public enum BuildingKind {
 	LIBRARY("Library", 7, 7),
 	SHRINE("Shrine", 5, 6),
 	HEALER("Healer's house", 5, 6),
-	WORKSHOP("Workshop", 7, 6);
+	WORKSHOP("Workshop", 7, 6),
+	/** The village square: paving round a fountain, a tree or flower beds, with benches and lamps. */
+	PLAZA("Square", 11, 11),
+	/** A little hedged flower garden among the houses. */
+	GARDEN("Garden", 5, 5);
 
 	/** Rows of a dock that stand on land, at the end nearest the village. */
 	public static final int DOCK_LAND_ROWS = 2;
