@@ -27,7 +27,6 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.Util;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RotationPropertyHelper;
 import net.minecraft.world.Heightmap;
@@ -62,6 +61,18 @@ public final class RoadLife {
 
 	/** Trails being found, by "dimension:a-b". */
 	private static final Map<String, CompletableFuture<List<int[]>>> FINDING = new HashMap<>();
+	/** Trails waiting to be found at once, at most; the rest wait for another day. */
+	static final int MAX_FINDING = 2;
+	/**
+	 * Trails are found on a thread of their own, at low priority: searching the generated land is
+	 * slow, and on the game's worker threads it would starve the chunks the players are loading.
+	 */
+	private static final java.util.concurrent.ExecutorService TRAILS = java.util.concurrent.Executors.newSingleThreadExecutor(job -> {
+		Thread t = new Thread(job, "Villagers trail finder");
+		t.setDaemon(true);
+		t.setPriority(Thread.MIN_PRIORITY);
+		return t;
+	});
 
 	private RoadLife() {
 	}
@@ -139,7 +150,7 @@ public final class RoadLife {
 	/** Starts finding the trail between two villages on a worker thread. */
 	static void find(ServerWorld world, Village a, Village b, int distance) {
 		String key = a.dimension + ":" + a.id + "-" + b.id;
-		if (FINDING.containsKey(key)) {
+		if (FINDING.containsKey(key) || FINDING.size() >= MAX_FINDING) {
 			return;
 		}
 		int[] from = edge(a, b);
@@ -147,7 +158,7 @@ public final class RoadLife {
 		PathFinder.Terrain land = generated(world);
 		long seed = world.getSeed() ^ (a.id * 31L + b.id);
 		FINDING.put(key, CompletableFuture.supplyAsync(() -> PathFinder.find(land, from[0], from[1], to[0], to[1], false, PathFinder.Options.trail(seed)),
-				Util.getMainWorkerExecutor()));
+				TRAILS));
 	}
 
 	/** Every tick: takes in trails that have been found, and now and then lets the road crews lay some. */
@@ -199,7 +210,7 @@ public final class RoadLife {
 		if (way == null || way.size() < 8) {
 			a.roads.planned.add("to:" + b.id);
 			b.roads.planned.add("to:" + a.id);
-			Villagers.LOGGER.info("No trail could be found between {} and {}", a.name, b.name);
+			Villagers.LOGGER.info("No trail could be found between {} (#{}) and {} (#{})", a.name, a.id, b.name, b.id);
 			return;
 		}
 		int mid = way.size() / 2;
