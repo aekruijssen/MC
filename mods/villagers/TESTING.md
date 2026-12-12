@@ -375,6 +375,17 @@ In-game (`VillagersVillageGameTests`, +2, 86 total):
 - a wheat field is tilled, sown, watered and fenced with a gate; the farmer goes to the ripe wheat, harvests it into their pockets with a hoe in hand, and sows it again;
 - a cow farm is stocked with its herd (and not overstocked), and the butcher milks the cows.
 
+### Phase 5, part 2: one person, one post
+
+Unit:
+- `PostsTest`: places kept, the leadership, a faith's headship and a group's lead each count against their holder (a council seat half), closed places don't; one who keeps six places hands them, one at a time, to those with none until no one's idle; places that go with another post (a temple with its faith's head) stay.
+- `DutiesTest`: everyone with a place of their trade works at it in working hours (and not after); teenagers have lessons in the morning and learn a trade after (or have the afternoon off); children play after school; the old teach, sit out in the square and tell tales at the tavern; trades have their places (clerics the healer's, fishermen the port, nitwits none).
+
+In-game (`VillagersVillageGameTests`, +1, 94 total):
+- a cleric works at the healer's house without keeping it, walking inside; led off by vanilla's wanderings, they're set back on the way, and left be while on it.
+
+Try it: in a village with a few buildings, watch a morning: the keepers at their places, clerics at the healer's, teenagers at school and then at a parent's work, children in the square after lessons, the old sitting out.
+
 ### Phase 5, part 1: villages that last
 
 Unit:

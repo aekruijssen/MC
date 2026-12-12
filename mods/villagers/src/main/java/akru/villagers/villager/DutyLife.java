@@ -51,6 +51,8 @@ public final class DutyLife {
 		String id = p.profileId.toString();
 		LifeStage stage = p.lifeStage(data.calendar.now()).stage();
 		boolean child = stage == LifeStage.CHILD || stage == LifeStage.TEENAGER;
+		boolean teen = stage == LifeStage.TEENAGER;
+		boolean elder = stage == LifeStage.ELDER;
 		boolean adult = stage == LifeStage.YOUNG_ADULT || stage == LifeStage.ADULT;
 
 		Establishment kept = null;
@@ -80,6 +82,8 @@ public final class DutyLife {
 		String prof = p.profession == null ? "" : p.profession;
 		boolean builder = adult && (prof.isEmpty() || prof.endsWith("none") || prof.endsWith("nitwit") || prof.endsWith("mason")
 				|| Duties.roll(p.profileId.getMostSignificantBits(), 0) < 0.25);
+		// a place of their trade to work in, if they keep none (a teenager learns a parent's trade)
+		Building workplace = kept != null || !(adult || teen) ? null : workplace(home, teen ? parentsTrade(data, p) : prof, v.getBlockPos());
 		Duties.Duty duty = Duties.duty(new Duties.Inputs(world.getTimeOfDay(), child, adult, kept == null ? null : kept.kind, leader && hall != null,
 				guard && adult, wares != null && stall != null && p.soldDay != day, school != null, tavern != null,
 				builder && home.roads.busy(), roll, (p.personality.get(Axis.WARMTH) + 1f) / 2f,
@@ -87,9 +91,96 @@ public final class DutyLife {
 				adult && producer(prof) && home.building(BuildingKind.STOREHOUSE) != null && p.deliveredDay != day,
 				adult && home.building(BuildingKind.WELL) != null && p.wateredDay != day
 						&& Duties.roll(p.profileId.getMostSignificantBits() ^ 0x5bd1e995L, day) < 0.15,
-				adult && akru.villagers.village.FarmLife.farmFor(home, prof, v.getBlockPos()) != null));
-		p.dutyName = kept != null ? kept.name : null;
-		return perform(world, v, p, data, home, duty, keptAt);
+				adult && akru.villagers.village.FarmLife.farmFor(home, prof, v.getBlockPos()) != null,
+				teen, elder, workplace != null, home.building(BuildingKind.PLAZA) != null || home.building(BuildingKind.WELL) != null || !home.bells.isEmpty()));
+		p.dutyName = kept != null ? kept.name : (duty == Duties.Duty.WORK || duty == Duties.Duty.APPRENTICE) && workplace != null
+				? workplace.kind.displayName().toLowerCase() : null;
+		return perform(world, v, p, data, home, duty, kept != null ? keptAt : workplace);
+	}
+
+	/** Where villagers on duty are headed, kept to between their updates: vanilla's own wanderings would take them off. */
+	private static final java.util.Map<java.util.UUID, Steered> STEERED = new java.util.HashMap<>();
+	/** A duty's walk is kept to for this long after it was last set (a little over a scan). */
+	static final long STEER_TICKS = 140;
+
+	private record Steered(ServerWorld world, BlockPos to, long until) {
+	}
+
+	public static void steer(ServerWorld world, VillagerEntity v, BlockPos to) {
+		STEERED.put(v.getUuid(), new Steered(world, to, world.getTime() + STEER_TICKS));
+	}
+
+	static void unsteer(VillagerEntity v) {
+		STEERED.remove(v.getUuid());
+	}
+
+	/** Every few ticks: villagers on duty who've been led off by vanilla's tasks are set back on their way. */
+	public static void tick(net.minecraft.server.MinecraftServer server) {
+		if (server.getTicks() % 10 != 0 || STEERED.isEmpty()) {
+			return;
+		}
+		for (var it = STEERED.entrySet().iterator(); it.hasNext(); ) {
+			var en = it.next();
+			Steered s = en.getValue();
+			if (s.world().getTime() > s.until() || !(s.world().getEntity(en.getKey()) instanceof VillagerEntity v) || !v.isAlive()) {
+				it.remove();
+				continue;
+			}
+			keep(v);
+		}
+	}
+
+	/** Sets a villager on duty back on their way if something else has taken them off it. Returns true if it did. */
+	public static boolean keep(VillagerEntity v) {
+		Steered s = STEERED.get(v.getUuid());
+		if (s == null || v.isSleeping() || v.hasCustomer() || v.getBrain().hasActivity(net.minecraft.entity.ai.brain.Activity.PANIC)
+				|| v.getBrain().hasActivity(net.minecraft.entity.ai.brain.Activity.RAID) || v.getBlockPos().getSquaredDistance(s.to()) <= 4) {
+			return false;
+		}
+		var walk = v.getBrain().getOptionalRegisteredMemory(net.minecraft.entity.ai.brain.MemoryModuleType.WALK_TARGET);
+		if (walk.isPresent() && walk.get().getLookTarget().getBlockPos().equals(s.to())) {
+			return false;
+		}
+		v.getBrain().remember(net.minecraft.entity.ai.brain.MemoryModuleType.WALK_TARGET, new net.minecraft.entity.ai.brain.WalkTarget(s.to(), 0.5f, 1));
+		return true;
+	}
+
+	/** The nearest building of a trade's kinds in the village, or null. */
+	@Nullable
+	public static Building workplace(Village home, @Nullable String profession, BlockPos near) {
+		if (profession == null) {
+			return null;
+		}
+		for (BuildingKind kind : Duties.workplaces(profession)) {
+			Building best = null;
+			double bestD = Double.MAX_VALUE;
+			for (Building b : home.buildings) {
+				if (b.kind == kind) {
+					int[] c = b.centre();
+					double d = near.getSquaredDistance(c[0], c[1], c[2]);
+					if (d < bestD) {
+						bestD = d;
+						best = b;
+					}
+				}
+			}
+			if (best != null) {
+				return best;
+			}
+		}
+		return null;
+	}
+
+	/** A parent's trade, for a teenager to learn: the first living parent with one. */
+	@Nullable
+	static String parentsTrade(WorldData data, VillagerProfile p) {
+		for (java.util.UUID id : p.parents) {
+			VillagerProfile parent = data.profile(id);
+			if (parent != null && parent.profession != null && !Duties.workplaces(parent.profession).isEmpty()) {
+				return parent.profession;
+			}
+		}
+		return p.profession;
 	}
 
 	/** Goes about a duty: where to walk, what to carry, and the work done on arrival. Returns where to walk, or null. */
@@ -123,6 +214,9 @@ public final class DutyLife {
 				yield farm == null ? null : akru.villagers.village.FarmLife.spot(world, farm);
 			}
 			case WATER -> door(home.building(BuildingKind.WELL));
+			case WORK, APPRENTICE -> keptAt == null ? null : keptAt.kind == BuildingKind.PORT || keptAt.kind == BuildingKind.DOCK ? door(keptAt) : inside(keptAt);
+			case TEACH -> school == null ? null : front(world, school);
+			case PLAY, REST -> gathering(world, home, p);
 			case NONE -> null;
 		};
 		Building storehouse = home.building(BuildingKind.STOREHOUSE);

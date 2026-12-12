@@ -24,7 +24,12 @@ public final class Duties {
 		FESTIVAL("At the festival"),
 		DELIVER("Taking produce to the stores"),
 		FARM("Working the farm"),
-		WATER("Fetching water from the well");
+		WATER("Fetching water from the well"),
+		WORK("At work"),
+		TEACH("Teaching the children"),
+		APPRENTICE("Learning a trade"),
+		PLAY("Playing in the square"),
+		REST("Sitting in the square");
 
 		private final String displayName;
 
@@ -60,6 +65,11 @@ public final class Duties {
 	public static final long WATER_END = 2500;
 	/** The leader keeps office hours in the morning. */
 	public static final long OFFICE_END = 6000;
+	/** Teenagers have lessons in the morning and learn a trade after. */
+	public static final long TEEN_LESSONS_END = 4000;
+	/** Children play after school; the old sit out in the afternoon. */
+	public static final long PLAY_END = 10000;
+	public static final long REST_START = 6000;
 
 	/**
 	 * @param time     time of day, 0..24000
@@ -78,10 +88,21 @@ public final class Duties {
 	 * @param deliver  they make food or goods for the stores, a storehouse stands, and they haven't taken today's in yet
 	 * @param water    a well stands and it's their turn to fetch water today
 	 * @param farm     a farm of their trade stands
+	 * @param teen     a teenager (lessons in the morning, a trade after)
+	 * @param elder    old: teaching, sitting out, telling tales
+	 * @param workshop a building of their trade stands for them to work at (for a teenager, a parent's trade)
+	 * @param square   a square or well stands to gather at
 	 */
 	public record Inputs(long time, boolean child, boolean adult, @Nullable Establishment.Kind keeps, boolean leader, boolean guard,
 			boolean trader, boolean school, boolean tavern, boolean roadWork, double roll, float sociable, boolean festival, boolean deliver,
-			boolean water, boolean farm) {
+			boolean water, boolean farm, boolean teen, boolean elder, boolean workshop, boolean square) {
+		public Inputs(long time, boolean child, boolean adult, @Nullable Establishment.Kind keeps, boolean leader, boolean guard,
+				boolean trader, boolean school, boolean tavern, boolean roadWork, double roll, float sociable, boolean festival, boolean deliver,
+				boolean water, boolean farm) {
+			this(time, child, adult, keeps, leader, guard, trader, school, tavern, roadWork, roll, sociable, festival, deliver, water, farm,
+					false, false, false, false);
+		}
+
 		public Inputs(long time, boolean child, boolean adult, @Nullable Establishment.Kind keeps, boolean leader, boolean guard, boolean trader,
 				boolean school, boolean tavern, boolean roadWork, double roll, float sociable) {
 			this(time, child, adult, keeps, leader, guard, trader, school, tavern, roadWork, roll, sociable, false, false, false, false);
@@ -119,7 +140,17 @@ public final class Duties {
 			return Duty.WATER;
 		}
 		if (in.child()) {
-			return in.school() && t >= SCHOOL_START && t < SCHOOL_END ? Duty.SCHOOL : Duty.NONE;
+			long lessonsEnd = in.teen() ? TEEN_LESSONS_END : SCHOOL_END;
+			if (in.school() && t >= SCHOOL_START && t < lessonsEnd) {
+				return Duty.SCHOOL;
+			}
+			if (in.teen() && in.workshop() && t >= TEEN_LESSONS_END && t < WORK_END) {
+				return Duty.APPRENTICE;
+			}
+			if (!in.teen() && in.square() && t >= (in.school() ? SCHOOL_END : WORK_START) && t < PLAY_END && in.roll() < 0.75) {
+				return Duty.PLAY;
+			}
+			return Duty.NONE;
 		}
 		if (in.keeps() == Establishment.Kind.TAVERN && (t >= MARKET_START && t < EVENING_END)) {
 			return Duty.KEEP;
@@ -145,10 +176,48 @@ public final class Duties {
 		if (in.adult() && in.farm() && t >= WORK_START && t < DELIVER_START && in.roll() < 0.85) {
 			return Duty.FARM;
 		}
+		if (in.adult() && in.workshop() && work && in.roll() < 0.9) {
+			return Duty.WORK;
+		}
+		if (in.elder()) {
+			if (in.school() && t >= SCHOOL_START && t < SCHOOL_END && in.roll() < 0.3) {
+				return Duty.TEACH; // the old teach what they know
+			}
+			if (in.square() && t >= REST_START && t < PLAY_END && in.roll() < 0.7) {
+				return Duty.REST;
+			}
+			if (in.tavern() && evening && in.roll() < 0.2 + 0.5 * in.sociable()) {
+				return Duty.TAVERN; // and tell tales of an evening
+			}
+		}
 		if (in.adult() && in.tavern() && evening && in.roll() < 0.15 + 0.5 * in.sociable()) {
 			return Duty.TAVERN;
 		}
 		return Duty.NONE;
+	}
+
+	/** The kinds of building a villager of this trade works in, best first; empty if none. */
+	public static java.util.List<akru.villagers.village.build.BuildingKind> workplaces(String profession) {
+		String p = profession == null ? "" : profession.contains(":") ? profession.substring(profession.indexOf(':') + 1) : profession;
+		return WORKPLACES.getOrDefault(p, java.util.List.of());
+	}
+
+	private static final Map<String, java.util.List<akru.villagers.village.build.BuildingKind>> WORKPLACES;
+
+	static {
+		WORKPLACES = Map.ofEntries(
+				Map.entry("cleric", java.util.List.of(akru.villagers.village.build.BuildingKind.HEALER, akru.villagers.village.build.BuildingKind.SHRINE)),
+				Map.entry("librarian", java.util.List.of(akru.villagers.village.build.BuildingKind.LIBRARY, akru.villagers.village.build.BuildingKind.SCHOOL)),
+				Map.entry("cartographer", java.util.List.of(akru.villagers.village.build.BuildingKind.TOWN_HALL, akru.villagers.village.build.BuildingKind.LIBRARY)),
+				Map.entry("fisherman", java.util.List.of(akru.villagers.village.build.BuildingKind.PORT, akru.villagers.village.build.BuildingKind.DOCK)),
+				Map.entry("butcher", java.util.List.of(akru.villagers.village.build.BuildingKind.TAVERN)),
+				Map.entry("mason", java.util.List.of(akru.villagers.village.build.BuildingKind.WORKSHOP)),
+				Map.entry("toolsmith", java.util.List.of(akru.villagers.village.build.BuildingKind.WORKSHOP)),
+				Map.entry("weaponsmith", java.util.List.of(akru.villagers.village.build.BuildingKind.WORKSHOP, akru.villagers.village.build.BuildingKind.WATCHTOWER)),
+				Map.entry("armorer", java.util.List.of(akru.villagers.village.build.BuildingKind.WORKSHOP, akru.villagers.village.build.BuildingKind.WATCHTOWER)),
+				Map.entry("fletcher", java.util.List.of(akru.villagers.village.build.BuildingKind.WORKSHOP)),
+				Map.entry("leatherworker", java.util.List.of(akru.villagers.village.build.BuildingKind.WORKSHOP)),
+				Map.entry("shepherd", java.util.List.of(akru.villagers.village.build.BuildingKind.WORKSHOP)));
 	}
 
 	/** What a villager of this profession carries to market, as an item id; null if they make nothing to sell. */

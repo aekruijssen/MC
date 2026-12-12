@@ -234,6 +234,12 @@ A hungry villager with nothing in their pockets eats from the stores (up to thre
 - **Better fed.** The stores give a full day's meals, newcomers are drawn to ordinary villages and not just thriving ones, a conviction is forgiven after a season out of trouble, and villagers already living when first seen lean younger.
 - **Recorded once.** A big village is no longer recorded twice (once at its middle and once at its bell), which used to leave an empty village with nobody in it. Villages already recorded twice are tidied away when their land is loaded.
 
+**One person, one post.** Posts are shared out:
+- **No one keeps everything.** Whoever holds a post already (a place kept, the leadership, a faith or a group) is the last choice for another while anyone holds none. Someone who keeps several places hands one on to a villager with none, now and then (it's in the chronicle). When a keeper dies, a child or one of the same trade with no other post takes over, or the place waits for a new keeper. Places that go with a post stay with it: the temple with its priest, the watchtower with the militia's captain, the hall with the guild's master.
+- **Everyone with a trade works at its place.** Clerics go to the healer's or the shrine, librarians to the library or school, fishermen to the port or dock, smiths and masons to the workshop, butchers to the tavern's kitchen, cartographers to the town hall.
+- **Age shapes the day.** Teenagers have lessons in the morning and learn a parent's trade in the afternoon. Children play in the square after school. The old teach at the school now and then, sit out in the square of an afternoon, and tell tales at the tavern.
+- **The routine holds.** In working hours, villagers keep to their routine rather than wandering off with vanilla's own plans (hunger, danger and storms still come first).
+
 ## Controls & commands
 
 | Input | What it does |

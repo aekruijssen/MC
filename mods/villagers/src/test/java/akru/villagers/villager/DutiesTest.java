@@ -94,4 +94,48 @@ class DutiesTest {
 		assertEquals(FESTIVAL, Duties.duty(new Duties.Inputs(7500, false, true, null, false, false, true, true, true, false, 0.3, 0.5f, true, true, false)),
 				"the harvest waits on a festival day");
 	}
+
+	/** A person by age: child, teen, adult or elder; with or without a place of their trade; a school and a square standing. */
+	private static Duties.Duty day(long time, String age, boolean workshop, double roll) {
+		boolean child = age.equals("child") || age.equals("teen");
+		return Duties.duty(new Duties.Inputs(time, child, age.equals("adult"), null, false, false, false, true, true, false, roll, 0.5f,
+				false, false, false, false, age.equals("teen"), age.equals("elder"), workshop, true));
+	}
+
+	@Test
+	void everyoneWithATradeWorksAtItsPlace() {
+		assertEquals(Duties.Duty.WORK, day(3000, "adult", true, 0.5));
+		assertEquals(Duties.Duty.NONE, day(3000, "adult", false, 0.5), "with no place of their trade, they go about their day");
+		assertEquals(Duties.Duty.NONE, day(11000, "adult", true, 0.5), "not after hours");
+	}
+
+	@Test
+	void teenagersHaveLessonsThenLearnATrade() {
+		assertEquals(Duties.Duty.SCHOOL, day(2000, "teen", true, 0.5));
+		assertEquals(Duties.Duty.APPRENTICE, day(5000, "teen", true, 0.5));
+		assertEquals(Duties.Duty.NONE, day(5000, "teen", false, 0.5), "with no trade to learn, an afternoon off");
+		assertEquals(Duties.Duty.SCHOOL, day(5000, "child", true, 0.5), "little ones stay at school");
+	}
+
+	@Test
+	void childrenPlayAfterSchool() {
+		assertEquals(Duties.Duty.PLAY, day(8000, "child", false, 0.5));
+		assertEquals(Duties.Duty.NONE, day(8000, "child", false, 0.9), "not every child, every day");
+	}
+
+	@Test
+	void theOldTeachSitOutAndTellTales() {
+		assertEquals(Duties.Duty.TEACH, day(2000, "elder", false, 0.1));
+		assertEquals(Duties.Duty.REST, day(7000, "elder", false, 0.5));
+		assertEquals(Duties.Duty.TAVERN, day(10500, "elder", false, 0.3));
+		assertEquals(Duties.Duty.NONE, day(7000, "elder", false, 0.9));
+	}
+
+	@Test
+	void tradesHavePlacesToWork() {
+		assertEquals(akru.villagers.village.build.BuildingKind.HEALER, Duties.workplaces("minecraft:cleric").get(0));
+		assertEquals(akru.villagers.village.build.BuildingKind.PORT, Duties.workplaces("minecraft:fisherman").get(0));
+		assertTrue(Duties.workplaces("minecraft:nitwit").isEmpty());
+		assertTrue(Duties.workplaces(null).isEmpty());
+	}
 }

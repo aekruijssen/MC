@@ -97,8 +97,11 @@ public final class SocietyUpkeep {
 			}
 		}
 		for (Establishment e : kept) {
-			VillagerProfile heir = best(adults, p -> p.parents.contains(dead.profileId) ? 3 : dead.profession != null && dead.profession.equals(p.profession) ? 2 : -1);
-			if (heir != null && (heir.parents.contains(dead.profileId) || (dead.profession != null && dead.profession.equals(heir.profession)))) {
+			// a child, or one of the same trade, who holds no other post takes it on; else it waits for a keeper
+			VillagerProfile heir = best(adults, p -> (p.parents.contains(dead.profileId) ? 3 : dead.profession != null && dead.profession.equals(p.profession) ? 2 : -1)
+					- akru.villagers.village.society.Posts.PENALTY * akru.villagers.village.society.Posts.load(s, p.profileId.toString()));
+			if (heir != null && akru.villagers.village.society.Posts.load(s, heir.profileId.toString()) == 0
+					&& (heir.parents.contains(dead.profileId) || (dead.profession != null && dead.profession.equals(heir.profession)))) {
 				e.keeper = ref(heir);
 				lines.add(heir.displayName() + " took over " + e.name + ".");
 			} else if (e.kind == Establishment.Kind.WORKSHOP) {

@@ -439,6 +439,11 @@ public final class Chatter {
 			case DELIVER -> any(r, "Another load for the stores.", "That's today's lot. Off to the storehouse.");
 			case WATER -> any(r, "Off to the well.", "Water first, then breakfast.");
 			case FARM -> any(r, "Out to the fields.", "The animals won't feed themselves.", "Back to the farm.");
+			case WORK -> any(r, "To work, then.", "Plenty to do today.", "Back at it.", "No rest for the busy.");
+			case TEACH -> any(r, "The young ones could stand to hear how it was done in my day.", "Let's see what the children make of an old one's tales.");
+			case APPRENTICE -> any(r, "I'm learning the trade!", "Today I'll get it right.", "Do I have to sweep again?");
+			case PLAY -> any(r, "Last one to the square's a rotten egg!", "Let's play!", "Tag! You're it!");
+			case REST -> any(r, "My old bones want some sun.", "I'll just sit a while.", "Time to watch the world go by.");
 			case NONE -> {
 				long t = Math.floorMod(timeOfDay, 24000L);
 				yield t >= 12000 ? any(r, "Time for bed.", "*yawns* Bed for me.", "Good night, all.") : null;

@@ -534,13 +534,21 @@ public final class SocietyLife {
 				keeper = f == null || f.head == null ? null : profile(data, f.head);
 			} else {
 				String profession = keeperProfession(e.kind);
+				// shared out: those who hold a post already are the last choice
 				keeper = best(adults, p -> (profession != null && profession.equals(p.profession) ? 2 : 0) + p.personality.get(Axis.DILIGENCE)
-						+ p.personality.get(Axis.WARMTH) * 0.5);
+						+ p.personality.get(Axis.WARMTH) * 0.5 - akru.villagers.village.society.Posts.PENALTY
+						* akru.villagers.village.society.Posts.load(s, p.profileId.toString()));
 			}
 			if (keeper != null) {
 				e.keeper = SocietyUpkeep.ref(keeper);
 				lines.add(keeper.displayName() + " took charge of " + e.name + ".");
 			}
+		}
+		// one who keeps too much hands a place on to someone with none, now and then
+		List<VillagerProfile> ready = new ArrayList<>(adults);
+		ready.sort(java.util.Comparator.comparingDouble((VillagerProfile p) -> -(p.personality.get(Axis.DILIGENCE) + p.personality.get(Axis.WARMTH) * 0.5)));
+		for (var h : akru.villagers.village.society.Posts.spread(s, ready.stream().map(SocietyUpkeep::ref).toList(), 1)) {
+			lines.add(h.from().name + " handed " + h.place().name + " over to " + h.to().name + ".");
 		}
 	}
 

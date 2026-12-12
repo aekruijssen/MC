@@ -751,16 +751,20 @@ public final class VillagerSimulation {
 			GoalPursuit.Plan plan, WorldData data) {
 		boolean steer = config.decisionsSteerMovement && !v.isSleeping() && !v.hasCustomer()
 				&& !v.getBrain().hasActivity(net.minecraft.entity.ai.brain.Activity.PANIC);
-		// their routine: school, the town hall, the watch, the market, the road
-		BlockPos duty = steer && config.routines && intent == Intent.FOLLOW_ROUTINE && !s.night ? DutyLife.target(world, v, p, data) : DutyLife.off(v, p);
+		// their routine: school, work, the town hall, the watch, the market, the road. In its hours it
+		// comes before company, wandering or their own plans; only hunger, danger and storms come first.
+		boolean urgent = intent == Intent.EAT || intent == Intent.SEEK_SAFETY || intent == Intent.SEEK_SHELTER;
+		BlockPos duty = steer && config.routines && !urgent && !s.night ? DutyLife.target(world, v, p, data) : DutyLife.off(v, p);
 		if (intent == Intent.EAT) {
 			eat(world, v, p);
 			return;
 		}
 		if (duty != null) {
 			v.getBrain().remember(MemoryModuleType.WALK_TARGET, new WalkTarget(duty, 0.5f, 1));
+			DutyLife.steer(world, v, duty);
 			return;
 		}
+		DutyLife.unsteer(v);
 		if (!steer || v.isBaby()) {
 			return;
 		}

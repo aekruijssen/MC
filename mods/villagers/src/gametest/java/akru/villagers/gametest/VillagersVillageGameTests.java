@@ -1208,6 +1208,36 @@ public class VillagersVillageGameTests implements FabricGameTest {
 		});
 	}
 
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_staff", tickLimit = 100)
+	public void aClericWorksAtTheHealersAndIsKeptToIt(TestContext ctx) {
+		field(ctx);
+		var world = ctx.getWorld();
+		WorldData data = WorldData.get(world.getServer());
+		List<VillagerProfile> people = new ArrayList<>();
+		Village v = village(ctx, 1, people, "minecraft:cleric");
+		v.center = ctx.getAbsolutePos(new BlockPos(9, 2, 9));
+		Building healer = VillageLife.build(world, data, v, BuildingKind.HEALER, data.calendar.now(), 0, 8);
+		check(healer != null, "room for a healer's house");
+		VillagerProfile cleric = people.get(0);
+		cleric.profession = "minecraft:cleric";
+		VillagerEntity e = ctx.spawnEntity(net.minecraft.entity.EntityType.VILLAGER, new BlockPos(1, 2, 1));
+		data.rekeyProfile(cleric, e.getUuid());
+		check(akru.villagers.villager.DutyLife.workplace(v, cleric.profession, e.getBlockPos()) == healer, "the healer's is the cleric's place of work");
+		BlockPos to = akru.villagers.villager.DutyLife.perform(world, e, cleric, data, v, akru.villagers.villager.Duties.Duty.WORK, healer);
+		int[] c = healer.centre();
+		check(to != null && Math.abs(to.getX() - c[0]) <= healer.width / 2 + 1 && Math.abs(to.getZ() - c[2]) <= healer.depth / 2 + 1,
+				"off to work inside it: " + to);
+		// vanilla's own wanderings would take them elsewhere; the duty keeps them to it
+		akru.villagers.villager.DutyLife.steer(world, e, to);
+		e.getBrain().remember(net.minecraft.entity.ai.brain.MemoryModuleType.WALK_TARGET,
+				new net.minecraft.entity.ai.brain.WalkTarget(ctx.getAbsolutePos(new BlockPos(0, 2, 17)), 0.5f, 1));
+		check(akru.villagers.villager.DutyLife.keep(e), "led off, and set back on the way");
+		var walk = e.getBrain().getOptionalRegisteredMemory(net.minecraft.entity.ai.brain.MemoryModuleType.WALK_TARGET);
+		check(walk.isPresent() && walk.get().getLookTarget().getBlockPos().equals(to), "on the way to work again");
+		check(!akru.villagers.villager.DutyLife.keep(e), "and left be while on it");
+		ctx.complete();
+	}
+
 	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_market", tickLimit = 100)
 	public void aFarmerTakesBreadToMarketAndATeacherGoesToSchool(TestContext ctx) {
 		field(ctx);

@@ -1220,6 +1220,10 @@ public final class SocietyGenerator {
 		for (PlaceInfo pi : places) {
 			keeper(pi, now);
 		}
+		// the places are shared out: no one keeps several while others keep none
+		List<P> able = new ArrayList<>(adultsAt(now));
+		able.sort(Comparator.comparingDouble((P p) -> -(p.axis("diligence") + p.axis("warmth") * 0.5)));
+		akru.villagers.village.society.Posts.spread(s, able.stream().map(P::ref).toList(), Integer.MAX_VALUE);
 		issues(now);
 		people(now);
 		s.events.sort(Comparator.comparingDouble((HistoricalEvent e) -> parse(e.date)).thenComparingInt(e -> e.kind == HistoricalEvent.Kind.FOUNDING ? 0 : 1));
