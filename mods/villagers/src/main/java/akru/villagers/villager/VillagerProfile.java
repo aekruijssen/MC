@@ -80,6 +80,8 @@ public final class VillagerProfile {
 	public final List<String> past = new ArrayList<>();
 	/** Invented by the history generator or a loaded state (no real villager ever had this life). */
 	public boolean generated;
+	/** Born or arrived while the village's land wasn't loaded: their villager is made when it next is. */
+	public boolean awaitingBody;
 	/** Key of the faith they follow in their village's society, if any. */
 	@org.jetbrains.annotations.Nullable
 	public String faith;
@@ -271,6 +273,9 @@ public final class VillagerProfile {
 		if (generated) {
 			t.putBoolean("generated", true);
 		}
+		if (awaitingBody) {
+			t.putBoolean("awaitingBody", true);
+		}
 		if (faith != null) {
 			t.putString("faith", faith);
 		}
@@ -340,6 +345,7 @@ public final class VillagerProfile {
 			p.past.add(e.asString());
 		}
 		p.generated = t.getBoolean("generated");
+		p.awaitingBody = t.getBoolean("awaitingBody");
 		p.faith = t.contains("faith") ? t.getString("faith") : null;
 		if (t.contains("mind")) {
 			NbtCompound mind = t.getCompound("mind");

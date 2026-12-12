@@ -12,8 +12,8 @@ public final class InitialAge {
 	/** Share of vanilla babies recorded as Baby (the rest are Child). */
 	static final float BABY_SHARE = 0.4f;
 	/** Cumulative shares for adults: Young adult below the first, Adult below the second, else Elder. */
-	static final float YOUNG_ADULT_SHARE = 0.35f;
-	static final float ADULT_SHARE_CUMULATIVE = 0.75f;
+	static final float YOUNG_ADULT_SHARE = 0.45f;
+	static final float ADULT_SHARE_CUMULATIVE = 0.87f;
 	/** Never start someone in the last 5% of a stage, so nobody changes stage the moment they're recorded. */
 	static final double MAX_PROGRESS = 0.95;
 

@@ -252,6 +252,12 @@ public final class JusticeLife {
 		}
 		long today = VillageLife.dayIndex(data.calendar.now());
 		String date = Views.date(data.calendar.now());
+		if (data.calendar.now().day() == 1 && !v.justice.convictions.isEmpty()) {
+			// a season of keeping out of trouble, and one old conviction is forgiven
+			v.justice.convictions.replaceAll((k, n) -> n - 1);
+			v.justice.convictions.values().removeIf(n -> n <= 0);
+			data.markDirty();
+		}
 		for (String id : v.justice.overdue(today)) {
 			JusticeBook.Wanted w = v.justice.of(id);
 			v.justice.addCase(date + "  " + w.name + " didn't pay and was declared an outlaw.");

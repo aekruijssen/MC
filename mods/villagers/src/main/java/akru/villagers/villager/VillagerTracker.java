@@ -113,7 +113,10 @@ public final class VillagerTracker {
 		} else if (profile.isAlive()) {
 			Culture culture = CultureRegistry.get(profile.cultureId);
 			Village village = VillageDetector.assign(world, villager, data, culture);
-			moveTo(profile, village, data);
+			if (village != null || data.village(profile.villageId) == null) {
+				// (out of sight of any village - led off by a player, say - they still belong to their own)
+				moveTo(profile, village, data);
+			}
 		} else if (profile.status == ProfileStatus.DEAD || profile.status == ProfileStatus.MOVED_AWAY) {
 			// they died (in a raid, say) or moved away while their land wasn't loaded: the world catches up with the record
 			villager.discard();

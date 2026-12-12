@@ -28,11 +28,14 @@ public final class Migration {
 	}
 
 	/** Chance per day that someone arrives. Needs a free bed; slows down as the village grows large. */
+	/** Attractiveness a village needs to draw newcomers at all (an ordinary village scores about 0.35). */
+	public static final double DRAWS = 0.2;
+
 	public static double arrivalChance(double attractiveness, int freeBeds, int population) {
-		if (freeBeds <= 0 || attractiveness < 0.35) {
+		if (freeBeds <= 0 || attractiveness < DRAWS) {
 			return 0;
 		}
-		double c = 0.08 * Math.pow((attractiveness - 0.35) / 0.65, 1.5) * Math.min(1, freeBeds / 2.0);
+		double c = 0.08 * Math.pow((attractiveness - DRAWS) / (1 - DRAWS), 1.2) * Math.min(1, freeBeds / 2.0);
 		if (population > 40) {
 			c *= 40.0 / population;
 		}

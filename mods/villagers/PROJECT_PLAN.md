@@ -605,10 +605,34 @@ Deliberately left for later, because they depend on later systems: goals that ne
 - World-gen history pre-simulation, ruins — done (history invented by `generate`; villages that empty fall into ruin; lost villages of the past stand in ruins with graves and diaries)
 - Disasters, festivals, crime & justice, kingdoms — all done (kingdoms by conquest or union, sharing law and standing together); disasters and crime & justice (live fires, floods, droughts, harsh winters, storms, rockfalls and sickness from each village's hazards and season; losses, hardship on the economy, neighbours' aid, relief requests, effects players see; players' offences judged by each government, fines, outlaws and golems; villagers' own thefts and brawls; laws with effects by name)
 
-### Phase 5 — Polish
-- Visible construction, cosmetics (culture clothing, banners)
-- Balance passes using the sim harness
-- Performance tuning, multiplayer testing, documentation
+### Phase 5 — A Living World
+Villages should last, grow and change; the drama should come from people and politics, not from
+villages quietly dying out. In order:
+
+1. **Villages that last** — villages recorded once, not twice (no empty duplicates); families have
+   children in the record even while their land isn't loaded (born into the world when it next loads);
+   couples form in the record too; the stores feed people properly; newcomers come to ordinary
+   villages, and settlers to small and empty ones (resettling ruins); convictions fade; tracked
+   villagers' ages lean younger.
+2. **One person, one post** — every establishment and office goes to a different villager where there
+   are enough of them; each keeper keeps their own place; workers staff each establishment by
+   profession; the daily routine is followed in the flesh (it wins over vanilla's wandering in working
+   hours); elders and teens have their own days (teaching, resting, apprenticing, helping).
+3. **Together** — villagers meet and talk in the flesh (walking to each other, gathering at the
+   tavern, plaza and well, families at home in the evening), more and richer conversations about
+   politics, faith, feuds, the realm and the news; visible differences of age.
+4. **Realms and trade** — kingdoms with a ruler, court, treasury, taxes and succession; guilds with
+   dues across villages; faiths spanning villages with their own heads and pilgrimages; screens for
+   buildings, kingdoms, cultures, faiths and guilds, linked from the village screen.
+5. **Politics and drama** — factions scheming, disputes, marriages between houses, rivalries between
+   villages that don't end in ruin (feuds, trade wars, contested elections, plots, pretenders);
+   events that leave marks in the chronicle and in the land.
+6. **The built world** — walls and gates for villages that need them, nicer houses, buildings that
+   upgrade as villages grow, more and bigger villages closer together, and new worlds that start
+   lived-in (history, realms, roads and walls invented when the world is made).
+
+Kept from the old Phase 5: cosmetics (culture clothing, banners), balance passes with the sim
+harness, performance and multiplayer testing.
 
 ---
 

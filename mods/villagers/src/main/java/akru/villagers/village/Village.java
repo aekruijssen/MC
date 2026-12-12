@@ -59,6 +59,10 @@ public final class Village {
 	public final List<akru.villagers.village.build.Building> buildings = new ArrayList<>();
 	/** Day index of the last arrival and departure, to space them out. */
 	public long lastArrival = -1000;
+	/** When the last party of settlers came. */
+	public long lastSettlers = -1000;
+	/** Beds counted in the village when its land was last loaded (0 = not yet counted). */
+	public int beds;
 	public long lastDeparture = -1000;
 	/** Day index of the last try at finding land for a civic building. */
 	public long lastBuildAttempt = -1000;
@@ -175,6 +179,8 @@ public final class Village {
 			akru.villagers.core.LongStrings.put(t, "buildings", GSON.toJson(buildings));
 		}
 		t.putLong("lastArrival", lastArrival);
+		t.putLong("lastSettlers", lastSettlers);
+		t.putInt("beds", beds);
 		t.putLong("lastDeparture", lastDeparture);
 		t.putLong("lastBuildAttempt", lastBuildAttempt);
 		t.putLong("emptySince", emptySince);
@@ -323,6 +329,10 @@ public final class Village {
 		} catch (RuntimeException e) {
 			akru.villagers.Villagers.LOGGER.error("Couldn't read the land, stores or buildings of village {}", v.id, e);
 		}
+		if (t.contains("lastSettlers")) {
+			v.lastSettlers = t.getLong("lastSettlers");
+		}
+		v.beds = t.getInt("beds");
 		if (t.contains("lastArrival")) {
 			v.lastArrival = t.getLong("lastArrival");
 			v.lastDeparture = t.getLong("lastDeparture");

@@ -52,7 +52,15 @@ public final class VillageDetector {
 				v = nearest(data, dim, bell, radius);
 			}
 			if (v == null) {
+				// a big village may have been recorded at its middle before anyone knew where its bell was
+				v = byStructure(world, data, bell);
+			}
+			if (v == null) {
 				v = create(world, bell, villagerCulture, data);
+			}
+			if (v.bells.isEmpty() && v.buildings.isEmpty() && !v.center.equals(bell)) {
+				// the village gathers round its bell: that's its middle, not the middle of the land it covers
+				v.center = bell.toImmutable();
 			}
 			if (v.bells.add(bell.toImmutable())) {
 				data.markDirty();
@@ -71,11 +79,66 @@ public final class VillageDetector {
 		if (v != null) {
 			return v;
 		}
+		v = byStructure(world, data, anchor);
+		if (v != null) {
+			return v;
+		}
 		StructureStart start = villageStructureAt(world, anchor);
 		if (start != null) {
 			return create(world, start.getBoundingBox().getCenter(), villagerCulture, data);
 		}
 		return null;
+	}
+
+	/**
+	 * Clears away villages recorded twice: one with no one in it and nothing built, in the same
+	 * village (structure) as another that has people. (Older versions recorded a big village at its
+	 * middle and then again at its bell.) Only looks where the land is loaded. Returns how many.
+	 */
+	public static int dropDuplicates(net.minecraft.server.MinecraftServer server, WorldData data) {
+		int dropped = 0;
+		for (Village v : List.copyOf(data.villages())) {
+			if (!v.members.isEmpty() || !v.buildings.isEmpty() || v.structureId == null) {
+				continue;
+			}
+			ServerWorld world = VillageLife.world(server, v);
+			if (world == null || !world.getChunkManager().isChunkLoaded(v.center.getX() >> 4, v.center.getZ() >> 4)) {
+				continue;
+			}
+			StructureStart start = villageStructureAt(world, v.center);
+			if (start == null) {
+				continue;
+			}
+			var box = start.getBoundingBox().expand(8);
+			for (Village o : data.villages()) {
+				if (o != v && !o.members.isEmpty() && o.dimension.equals(v.dimension)
+						&& (box.contains(o.center) || o.bells.stream().anyMatch(box::contains))) {
+					akru.villagers.Villagers.LOGGER.info("{} was recorded twice; it's part of {}", v.name, o.name);
+					data.removeVillage(v.id);
+					dropped++;
+					break;
+				}
+			}
+		}
+		return dropped;
+	}
+
+	/** The village already recorded somewhere in the same village structure as {@code pos}, if any. */
+	@Nullable
+	static Village byStructure(ServerWorld world, WorldData data, BlockPos pos) {
+		StructureStart start = villageStructureAt(world, pos);
+		if (start == null) {
+			return null;
+		}
+		String dim = world.getRegistryKey().getValue().toString();
+		var box = start.getBoundingBox().expand(8);
+		Village best = null;
+		for (Village v : data.villages()) {
+			if (v.dimension.equals(dim) && box.contains(v.center) && (best == null || v.members.size() > best.members.size())) {
+				best = v;
+			}
+		}
+		return best;
 	}
 
 	@Nullable

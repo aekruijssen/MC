@@ -108,9 +108,9 @@ public class VillagersVillageGameTests implements FabricGameTest {
 		check(v.economy.stock(Good.GRAIN) != grainBefore, "the stores changed");
 		check(VillageLife.economy(data, v, people, data.calendar.now()) == null, "a day is only counted once");
 		VillagerProfile p = people.get(0);
-		check(p.storesMeals >= 2.9f, "everyone has meals waiting: " + p.storesMeals);
+		check(p.storesMeals >= 3.9f, "everyone has a day's meals waiting: " + p.storesMeals);
 		String meal = VillageLife.mealFromStores(v, p, new Random(1));
-		check(meal != null && p.storesMeals < 2.9f, "a hungry villager eats from the stores");
+		check(meal != null && p.storesMeals < 3.9f, "a hungry villager eats from the stores");
 		p.storesMeals = 0;
 		check(VillageLife.mealFromStores(v, p, new Random(1)) == null, "but not more than their share");
 		ctx.complete();

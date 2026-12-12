@@ -94,9 +94,11 @@ public final class VillagersMain implements ModInitializer {
 		akru.villagers.villager.ChatterLife.tick(server);
 		if (server.getTicks() % 200 == 0) {
 			akru.villagers.village.SocietyLife.ensureAll(data);
+			akru.villagers.village.VillageDetector.dropDuplicates(server, data);
 			akru.villagers.village.VillageLife.ensureAll(server, data);
 			akru.villagers.world.WorldLife.ensureAll(server, data);
 			akru.villagers.village.RuinLife.tick(server, data);
+			akru.villagers.village.PopulationLife.tick(server, data);
 		}
 	}
 

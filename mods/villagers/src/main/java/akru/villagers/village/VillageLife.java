@@ -140,6 +140,10 @@ public final class VillageLife {
 				moods(members);
 				akru.villagers.village.disaster.DisasterLife.daily(server, data, v, members, new Random(v.id * 7_919L + dayIndex(now) * 31));
 				akru.villagers.village.justice.JusticeLife.daily(server, data, v, members, new Random(v.id * 104_729L + dayIndex(now) * 17));
+				if (config.households) {
+					PopulationLife.daily(world(server, v), data, v, members, now, new Random(v.id * 15_485_863L + dayIndex(now) * 13));
+					members = SocietyLife.living(data, v);
+				}
 				if (config.villageEconomy && v.economy != null) {
 					economy(data, v, members, now);
 				}
@@ -293,7 +297,7 @@ public final class VillageLife {
 			if (!p.hasMind()) {
 				continue;
 			}
-			p.storesMeals = (float) (r.fed() * 3);
+			p.storesMeals = (float) (r.fed() * 4); // four meals of 25 cover a day's hunger (84)
 			if (r.cold() > 0.2f && r.warmth() < 0.999) {
 				p.needs.add(Need.WARMTH, (float) (-30 * r.cold() * (1 - r.warmth())));
 			}

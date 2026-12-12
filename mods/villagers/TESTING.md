@@ -375,6 +375,19 @@ In-game (`VillagersVillageGameTests`, +2, 86 total):
 - a wheat field is tilled, sown, watered and fenced with a gate; the farmer goes to the ripe wheat, harvests it into their pockets with a hoe in hand, and sows it again;
 - a cow farm is stocked with its herd (and not overstocked), and the butcher milks the cows.
 
+### Phase 5, part 1: villages that last
+
+Unit:
+- `HouseholdsTest`: a couple in good times has between two and three and a half children, enough to replace themselves; hunger, a crowded village and a full house each mean fewer; beds not yet counted don't hold births back; settlers come to small and empty villages (even ruins: one left empty a year is all but sure to be found) and never to big ones; parties of settlers are couples (perhaps with children) or friends.
+- `InitialAgeTest`: (adjusted) villagers first seen lean young: 45% young adults, 42% adults, 13% elders.
+
+In-game (`VillagersPopulationGameTests`, 93 total):
+- settlers come to an empty village in the record, waiting for their villagers, and are given them when the land is loaded, each living in the village;
+- a couple has a child, with their family name, a mind of their own and ties to both parents, who is born a baby when the land is loaded.
+- (adjusted) `theStoresFeedTheVillage`: a day's four meals from the stores. The caravan and raider tests keep their land loaded and ticking, wherever their plots land.
+
+Try it: find a village and leave; `/villagers debug advance 60` and come back to new babies and, in a village that's emptied, settlers.
+
 ### Phase 4, part 16: mending, and the healer's herbs
 
 Unit:

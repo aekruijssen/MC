@@ -226,6 +226,14 @@ A hungry villager with nothing in their pockets eats from the stores (up to thre
 
 **Screens.** The village screen has **Requests** and **Standing** tabs (your standing there and what it does to prices, what the village remembers of you, how its guilds and factions see you, citizenship and the coming election, and how other travellers stand). The notice board shows the requests too.
 
+## What Phase 5 adds: a living world (in progress)
+
+**Villages that last.** Villages no longer quietly die out:
+- **Families grow in the record.** Couples form and children are born each day, whether or not the village's land is loaded. Children born while no one is there (and settlers who came) are given their villagers, as babies or grown, as soon as the land loads.
+- **Settlers** come to small villages, and to empty ones, even ruins, which are lived in again.
+- **Better fed.** The stores give a full day's meals, newcomers are drawn to ordinary villages and not just thriving ones, a conviction is forgiven after a season out of trouble, and villagers already living when first seen lean younger.
+- **Recorded once.** A big village is no longer recorded twice (once at its middle and once at its bell), which used to leave an empty village with nobody in it. Villages already recorded twice are tidied away when their land is loaded.
+
 ## Controls & commands
 
 | Input | What it does |
@@ -298,6 +306,7 @@ On a screen, click blue links to jump to villagers or villages. Use **Back** to 
 | `seekJustice` | true | Villagers whose loved ones are killed seek justice |
 | `villageEconomy` | true | Villages keep stores; work fills them, they feed and warm the village, prices follow supply |
 | `migration` | true | Newcomers move to thriving villages with free beds; long-unhappy villagers move away |
+| `households` | true | Villages keep going whether loaded or not: couples form, children are born, settlers come to small and empty villages (their villagers appear when the land loads) |
 | `placeCivicBuildings` | true | Generated villages get a notice board, storehouse and town hall (player-built settlements never do on their own) |
 | `conflict` | `conquest` | How far quarrels between villages go: `peaceful` (insults and embargoes only), `skirmishes` (raids, no wars), `conquest` (wars; the beaten may become vassals), `total` (raids and battles kill; the beaten may be sacked) |
 | `liveRaids` | true | When a village near you is raided, a raiding party comes for it in the flesh |

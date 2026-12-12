@@ -158,8 +158,12 @@ public class VillagersWorldGameTests implements FabricGameTest {
 		return v;
 	}
 
-	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_world_raiders")
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_world_raiders", tickLimit = 100)
 	public void aRaidingPartyComesForTheVillage(TestContext ctx) {
+		onTickingLand(ctx, () -> raidingParty(ctx));
+	}
+
+	private void raidingParty(TestContext ctx) {
 		var server = ctx.getWorld().getServer();
 		WorldData data = WorldData.get(server);
 		Village target = villageHere(ctx, "Raidham");
@@ -179,8 +183,12 @@ public class VillagersWorldGameTests implements FabricGameTest {
 		ctx.complete();
 	}
 
-	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_world_caravan")
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_world_caravan", tickLimit = 100)
 	public void aCaravanWalksIn(TestContext ctx) {
+		onTickingLand(ctx, () -> caravanWalksIn(ctx));
+	}
+
+	private void caravanWalksIn(TestContext ctx) {
 		WorldData data = WorldData.get(ctx.getWorld().getServer());
 		Village to = villageHere(ctx, "Marketby");
 		Village from = village(ctx, "Farmarket", 0, 600);
@@ -361,14 +369,15 @@ public class VillagersWorldGameTests implements FabricGameTest {
 		ctx.complete();
 	}
 
-	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_world_debug", tickLimit = 100)
-	public void opsCanForceARaidAndACaravan(TestContext ctx) {
-		// raiders and caravans come in on ticking ground: keep the land between here and the way in
-		// loaded and ticking, wherever this test's plot happens to be
+	/**
+	 * Raiders and caravans come in on ticking ground: keeps the land around the plot (out 64 blocks
+	 * east and south, the ways in) loaded and ticking, wherever the test's plot happens to be, then runs the test.
+	 */
+	private static void onTickingLand(TestContext ctx, Runnable test) {
 		BlockPos centre = ctx.getAbsolutePos(new BlockPos(4, 2, 4));
 		List<long[]> forced = new ArrayList<>();
 		for (int cx = (centre.getX() >> 4) - 1; cx <= ((centre.getX() + 64) >> 4) + 1; cx++) {
-			for (int cz = (centre.getZ() >> 4) - 1; cz <= (centre.getZ() >> 4) + 1; cz++) {
+			for (int cz = (centre.getZ() >> 4) - 1; cz <= ((centre.getZ() + 64) >> 4) + 1; cz++) {
 				if (ctx.getWorld().setChunkForced(cx, cz, true)) {
 					forced.add(new long[]{cx, cz});
 				}
@@ -376,11 +385,16 @@ public class VillagersWorldGameTests implements FabricGameTest {
 		}
 		ctx.waitAndRun(20, () -> {
 			try {
-				raidAndCaravan(ctx);
+				test.run();
 			} finally {
 				forced.forEach(c -> ctx.getWorld().setChunkForced((int) c[0], (int) c[1], false));
 			}
 		});
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_world_debug", tickLimit = 100)
+	public void opsCanForceARaidAndACaravan(TestContext ctx) {
+		onTickingLand(ctx, () -> raidAndCaravan(ctx));
 	}
 
 	private void raidAndCaravan(TestContext ctx) {

@@ -31,9 +31,10 @@ class InitialAgeTest {
 			assertTrue(info.progress() < InitialAge.MAX_PROGRESS + 1e-9, "never recorded at the very end of a stage");
 			counts.merge(info.stage(), 1, Integer::sum);
 		}
-		assertEquals(0.35, counts.get(LifeStage.YOUNG_ADULT) / (double) n, 0.03);
-		assertEquals(0.40, counts.get(LifeStage.ADULT) / (double) n, 0.03);
-		assertEquals(0.25, counts.get(LifeStage.ELDER) / (double) n, 0.03);
+		// leaning young, so a village found in the world has years in it yet
+		assertEquals(0.45, counts.get(LifeStage.YOUNG_ADULT) / (double) n, 0.03);
+		assertEquals(0.42, counts.get(LifeStage.ADULT) / (double) n, 0.03);
+		assertEquals(0.13, counts.get(LifeStage.ELDER) / (double) n, 0.03);
 	}
 
 	@Test

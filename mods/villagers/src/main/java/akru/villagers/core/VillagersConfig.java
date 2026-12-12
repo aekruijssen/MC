@@ -75,6 +75,11 @@ public final class VillagersConfig {
 	/** Newcomers move to thriving villages with free beds; villagers unhappy for a long time move away. */
 	public boolean migration = true;
 	/**
+	 * Villages keep themselves going in the record, loaded or not: couples form, children are born,
+	 * and settlers come to small and empty villages (their villagers appear when the land loads).
+	 */
+	public boolean households = true;
+	/**
 	 * Add a notice board, storehouse and town hall to generated villages (on free land near the
 	 * centre, in the village's style). Settlements players built never get buildings unless an op
 	 * uses {@code /villagers village build}.
