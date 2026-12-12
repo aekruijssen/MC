@@ -1,5 +1,7 @@
 package akru.villagers;
 
+import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
+
 import akru.villagers.command.VillagersCommand;
 import akru.villagers.content.CultureRegistry;
 import akru.villagers.core.VillagersConfig;
@@ -35,11 +37,18 @@ public final class VillagersMain implements ModInitializer {
 		akru.villagers.villager.skills.Specialisations.init();
 		HistoryRecorder.init();
 		VillagersNetworking.init();
+		// villages closer together and bigger: a data pack of our own, on unless a player turns it off
+		net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer(Villagers.MOD_ID).ifPresent(mod ->
+				ResourceManagerHelper.registerBuiltinResourcePack(new net.minecraft.util.Identifier(Villagers.MOD_ID, "livelier_villages"), mod,
+						net.minecraft.text.Text.literal("Villagers: livelier villages"), net.fabricmc.fabric.api.resource.ResourcePackActivationType.DEFAULT_ENABLED));
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> VillagersCommand.register(dispatcher));
 
 		ServerLifecycleEvents.SERVER_STARTED.register(HistoryRecorder::setServer);
-		ServerLifecycleEvents.SERVER_STOPPED.register(server -> HistoryRecorder.setServer(null));
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			HistoryRecorder.setServer(null);
+			akru.villagers.state.LivedIn.reset();
+		});
 
 		ServerEntityEvents.ENTITY_LOAD.register(VillagerTracker::onEntityLoad);
 		ServerEntityEvents.ENTITY_LOAD.register(akru.villagers.villager.ChatterLife::onEntityLoad);
@@ -96,6 +105,7 @@ public final class VillagersMain implements ModInitializer {
 		if (server.getTicks() % 200 == 0) {
 			akru.villagers.village.SocietyLife.ensureAll(data);
 			akru.villagers.village.VillageDetector.dropDuplicates(server, data);
+			akru.villagers.state.LivedIn.tick(server, data);
 			akru.villagers.village.VillageLife.ensureAll(server, data);
 			akru.villagers.world.WorldLife.ensureAll(server, data);
 			akru.villagers.village.RuinLife.tick(server, data);

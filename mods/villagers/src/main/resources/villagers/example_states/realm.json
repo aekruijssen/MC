@@ -1,0 +1,399 @@
+{
+ "version": 1,
+ "name": "realm",
+ "description": "A test state: a small realm. Highwold (here) holds Fernby (220 east) and Ashcombe (220 south) as vassals; the realm is proclaimed at the turn of the season, with Highwold's leader crowned. Redmarsh (240 west) is free, bold and hostile. Highwold is big and stocked with stone, so it soon begins a wall. Load with 'spawn', then let seasons pass for taxes, relief, plots, feuds, marriages and pretenders.",
+ "villages": [
+  {
+   "key": "highwold",
+   "name": "Highwold",
+   "culture": "villagers:plains",
+   "at": {
+    "x": 0,
+    "z": 0
+   },
+   "past": [
+    "Highwold was founded by the Ashby and Thorne families, who have quarrelled over the mill ever since."
+   ],
+   "people": [
+    {
+     "key": "highwold-aldric",
+     "given": "Aldric",
+     "family": "Ashby",
+     "status": "alive",
+     "born": "3Sp1",
+     "profession": "minecraft:farmer"
+    },
+    {
+     "key": "highwold-bryony",
+     "given": "Bryony",
+     "family": "Thorne",
+     "status": "alive",
+     "born": "4Su3",
+     "profession": "minecraft:mason"
+    },
+    {
+     "key": "highwold-cedric",
+     "given": "Cedric",
+     "family": "Wren",
+     "status": "alive",
+     "born": "5Fa5",
+     "profession": "minecraft:cleric"
+    },
+    {
+     "key": "highwold-delia",
+     "given": "Delia",
+     "family": "Ashby",
+     "status": "alive",
+     "born": "6Wi7",
+     "profession": "minecraft:librarian"
+    },
+    {
+     "key": "highwold-edmund",
+     "given": "Edmund",
+     "family": "Thorne",
+     "status": "alive",
+     "born": "3Sp9",
+     "profession": "minecraft:toolsmith"
+    },
+    {
+     "key": "highwold-fenna",
+     "given": "Fenna",
+     "family": "Wren",
+     "status": "alive",
+     "born": "4Su11",
+     "profession": "minecraft:butcher"
+    },
+    {
+     "key": "highwold-gareth",
+     "given": "Gareth",
+     "family": "Ashby",
+     "status": "alive",
+     "born": "5Fa13",
+     "profession": "minecraft:farmer"
+    },
+    {
+     "key": "highwold-hester",
+     "given": "Hester",
+     "family": "Thorne",
+     "status": "alive",
+     "born": "6Wi15",
+     "profession": "minecraft:mason"
+    },
+    {
+     "key": "highwold-ivo",
+     "given": "Ivo",
+     "family": "Wren",
+     "status": "alive",
+     "born": "3Sp17",
+     "profession": "minecraft:cleric"
+    },
+    {
+     "key": "highwold-jessamy",
+     "given": "Jessamy",
+     "family": "Ashby",
+     "status": "alive",
+     "born": "4Su19",
+     "profession": "minecraft:librarian"
+    },
+    {
+     "key": "highwold-kit",
+     "given": "Kit",
+     "family": "Thorne",
+     "status": "alive",
+     "born": "5Fa21",
+     "profession": "minecraft:toolsmith"
+    },
+    {
+     "key": "highwold-lark",
+     "given": "Lark",
+     "family": "Wren",
+     "status": "alive",
+     "born": "6Wi23",
+     "profession": "minecraft:butcher"
+    }
+   ],
+   "economy": {
+    "stock": {
+     "GRAIN": 300,
+     "STONE": 120,
+     "WOOD": 120,
+     "TOOLS": 10
+    },
+    "treasury": 400
+   }
+  },
+  {
+   "key": "fernby",
+   "name": "Fernby",
+   "culture": "villagers:plains",
+   "at": {
+    "x": 220,
+    "z": 0
+   },
+   "past": [],
+   "people": [
+    {
+     "key": "fernby-aldric",
+     "given": "Aldric",
+     "family": "Moss",
+     "status": "alive",
+     "born": "3Sp1",
+     "profession": "minecraft:farmer"
+    },
+    {
+     "key": "fernby-bryony",
+     "given": "Bryony",
+     "family": "Fenn",
+     "status": "alive",
+     "born": "4Su3",
+     "profession": "minecraft:shepherd"
+    },
+    {
+     "key": "fernby-cedric",
+     "given": "Cedric",
+     "family": "Moss",
+     "status": "alive",
+     "born": "5Fa5",
+     "profession": "minecraft:fisherman"
+    },
+    {
+     "key": "fernby-delia",
+     "given": "Delia",
+     "family": "Fenn",
+     "status": "alive",
+     "born": "6Wi7",
+     "profession": "minecraft:farmer"
+    },
+    {
+     "key": "fernby-edmund",
+     "given": "Edmund",
+     "family": "Moss",
+     "status": "alive",
+     "born": "3Sp9",
+     "profession": "minecraft:shepherd"
+    },
+    {
+     "key": "fernby-fenna",
+     "given": "Fenna",
+     "family": "Fenn",
+     "status": "alive",
+     "born": "4Su11",
+     "profession": "minecraft:fisherman"
+    }
+   ],
+   "economy": {
+    "stock": {
+     "GRAIN": 120,
+     "WOOL": 30
+    },
+    "treasury": 150
+   }
+  },
+  {
+   "key": "ashcombe",
+   "name": "Ashcombe",
+   "culture": "villagers:taiga",
+   "at": {
+    "x": 0,
+    "z": 220
+   },
+   "past": [],
+   "people": [
+    {
+     "key": "ashcombe-aldric",
+     "given": "Aldric",
+     "family": "Combe",
+     "status": "alive",
+     "born": "3Sp1",
+     "profession": "minecraft:farmer"
+    },
+    {
+     "key": "ashcombe-bryony",
+     "given": "Bryony",
+     "family": "Rook",
+     "status": "alive",
+     "born": "4Su3",
+     "profession": "minecraft:leatherworker"
+    },
+    {
+     "key": "ashcombe-cedric",
+     "given": "Cedric",
+     "family": "Combe",
+     "status": "alive",
+     "born": "5Fa5",
+     "profession": "minecraft:fletcher"
+    },
+    {
+     "key": "ashcombe-delia",
+     "given": "Delia",
+     "family": "Rook",
+     "status": "alive",
+     "born": "6Wi7",
+     "profession": "minecraft:farmer"
+    },
+    {
+     "key": "ashcombe-edmund",
+     "given": "Edmund",
+     "family": "Combe",
+     "status": "alive",
+     "born": "3Sp9",
+     "profession": "minecraft:leatherworker"
+    },
+    {
+     "key": "ashcombe-fenna",
+     "given": "Fenna",
+     "family": "Rook",
+     "status": "alive",
+     "born": "4Su11",
+     "profession": "minecraft:fletcher"
+    }
+   ],
+   "economy": {
+    "stock": {
+     "GRAIN": 20,
+     "WOOD": 80
+    },
+    "treasury": 80
+   }
+  },
+  {
+   "key": "redmarsh",
+   "name": "Redmarsh",
+   "culture": "villagers:swamp",
+   "at": {
+    "x": -240,
+    "z": 0
+   },
+   "past": [],
+   "people": [
+    {
+     "key": "redmarsh-aldric",
+     "given": "Aldric",
+     "family": "Redd",
+     "status": "alive",
+     "born": "3Sp1",
+     "profession": "minecraft:weaponsmith"
+    },
+    {
+     "key": "redmarsh-bryony",
+     "given": "Bryony",
+     "family": "Marsh",
+     "status": "alive",
+     "born": "4Su3",
+     "profession": "minecraft:armorer"
+    },
+    {
+     "key": "redmarsh-cedric",
+     "given": "Cedric",
+     "family": "Redd",
+     "status": "alive",
+     "born": "5Fa5",
+     "profession": "minecraft:farmer"
+    },
+    {
+     "key": "redmarsh-delia",
+     "given": "Delia",
+     "family": "Marsh",
+     "status": "alive",
+     "born": "6Wi7",
+     "profession": "minecraft:weaponsmith"
+    },
+    {
+     "key": "redmarsh-edmund",
+     "given": "Edmund",
+     "family": "Redd",
+     "status": "alive",
+     "born": "3Sp9",
+     "profession": "minecraft:armorer"
+    },
+    {
+     "key": "redmarsh-fenna",
+     "given": "Fenna",
+     "family": "Marsh",
+     "status": "alive",
+     "born": "4Su11",
+     "profession": "minecraft:farmer"
+    },
+    {
+     "key": "redmarsh-gareth",
+     "given": "Gareth",
+     "family": "Redd",
+     "status": "alive",
+     "born": "5Fa13",
+     "profession": "minecraft:weaponsmith"
+    },
+    {
+     "key": "redmarsh-hester",
+     "given": "Hester",
+     "family": "Marsh",
+     "status": "alive",
+     "born": "6Wi15",
+     "profession": "minecraft:armorer"
+    }
+   ],
+   "economy": {
+    "stock": {
+     "GRAIN": 100,
+     "ARMS": 30,
+     "ORE": 40
+    },
+    "treasury": 200
+   }
+  }
+ ],
+ "world": {
+  "relations": [
+   {
+    "a": "fernby",
+    "b": "highwold",
+    "status": "PEACE",
+    "opinion": 20,
+    "trust": 50,
+    "overlord": "highwold",
+    "treaties": [
+     "NON_AGGRESSION"
+    ],
+    "memories": [
+     {
+      "date": "8Su3",
+      "text": "Fernby swore fealty to Highwold",
+      "weight": 0.2
+     }
+    ]
+   },
+   {
+    "a": "ashcombe",
+    "b": "highwold",
+    "status": "TENSION",
+    "opinion": -15,
+    "trust": 30,
+    "overlord": "highwold",
+    "memories": [
+     {
+      "date": "9Fa12",
+      "text": "Ashcombe became a vassal of Highwold",
+      "weight": -0.4
+     }
+    ]
+   },
+   {
+    "a": "redmarsh",
+    "b": "highwold",
+    "status": "TENSION",
+    "opinion": -45,
+    "trust": 10,
+    "memories": [
+     {
+      "date": "9Wi5",
+      "text": "Highwold took Ashcombe, which Redmarsh wanted",
+      "weight": -0.5
+     }
+    ]
+   }
+  ],
+  "chronicle": [
+   "8Su3  Fernby swore fealty to Highwold.",
+   "9Fa12  Highwold won the war against Ashcombe: Ashcombe became a vassal of Highwold."
+  ]
+ }
+}

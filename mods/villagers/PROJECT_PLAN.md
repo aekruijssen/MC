@@ -631,6 +631,10 @@ villages quietly dying out. In order:
    upgrade as villages grow, more and bigger villages closer together, and new worlds that start
    lived-in (history, realms, roads and walls invented when the world is made).
 
+All six are in (see the README's "What Phase 5 adds" and TESTING.md). Not yet: guild dues and
+pilgrimages across villages, trade wars and contested elections, and walls of the realm's own
+(between villages) rather than round each village.
+
 Kept from the old Phase 5: cosmetics (culture clothing, banners), balance passes with the sim
 harness, performance and multiplayer testing.
 

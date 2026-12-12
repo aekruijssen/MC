@@ -226,7 +226,7 @@ A hungry villager with nothing in their pockets eats from the stores (up to thre
 
 **Screens.** The village screen has **Requests** and **Standing** tabs (your standing there and what it does to prices, what the village remembers of you, how its guilds and factions see you, citizenship and the coming election, and how other travellers stand). The notice board shows the requests too.
 
-## What Phase 5 adds: a living world (in progress)
+## What Phase 5 adds: a living world
 
 **Villages that last.** Villages no longer quietly die out:
 - **Families grow in the record.** Couples form and children are born each day, whether or not the village's land is loaded. Children born while no one is there (and settlers who came) are given their villagers, as babies or grown, as soon as the land loads.
@@ -262,6 +262,14 @@ A hungry villager with nothing in their pockets eats from the stores (up to thre
 - **Feuds.** A deep rivalry between families hardens into a feud, and feuds flare up now and then (blows at the well, animals let out, a pointed absence from a wedding).
 - **Marriages.** A marriage between two feuding families ends their feud. When two villages agree to a marriage, a real one takes place: an unwed grown villager from each, the leader's kin first, and the one from the smaller village goes to live in the larger (their villager leaves, and arrives in the new home when its land is loaded).
 - **Pretenders.** When a realm's crown passes to a new ruler, a bold member's leader may claim it. If their village is strong enough beside the capital, the realm splits and their village breaks away. Otherwise the claim comes to nothing.
+
+**The built world.**
+- **More villages, bigger and closer.** A built-in data pack, *Villagers: livelier villages* (on by default; turn it off in the world's data packs), sets villages about 20 chunks apart instead of 34 (at least 6 between them), and lets each grow a step bigger. It only changes the vanilla villages' spacing and size settings; it adds no game files.
+- **New worlds start lived-in.** A village found in new land is given a 60-year past (families, past leaders, its faith and guilds, its neighbours) a little after it's first found, as `/villagers state generate` would, once. Villages players built make their own history.
+- **Walls.** A village that's grown into a town, or been raided lately, with stone (or wood) in store, rings itself with a wall: stone in the open, a log palisade in the woods. It goes up a stretch at a time round everything the village has built, with lit towers at the corners and along it, gates left open where the roads go out, and around water and anything built. Martial villages build sooner.
+- **Nicer houses.** New houses come in two plans: the cottage, and a taller house with a sleeping loft, a ladder up and a second bed.
+- **Doing up.** A village with money and food to spare does its buildings up, its halls first: flowers in pots along the front, then a canopy over the door and more flowers round the back.
+- **A realm to test.** A new test state, `realm`: Highwold with two vassals, proclaimed a realm at the turn of the season, and Redmarsh, hostile, next door.
 
 ## Controls & commands
 
@@ -335,6 +343,8 @@ On a screen, click blue links to jump to villagers or villages. Use **Back** to 
 | `seekJustice` | true | Villagers whose loved ones are killed seek justice |
 | `villageEconomy` | true | Villages keep stores; work fills them, they feed and warm the village, prices follow supply |
 | `migration` | true | Newcomers move to thriving villages with free beds; long-unhappy villagers move away |
+| `livedIn` | true | Villages found in new land are given a past of `livedInYears` (60) years, once |
+| `walls` | true | Towns, and villages raided lately, build walls; villages doing well do their buildings up |
 | `households` | true | Villages keep going whether loaded or not: couples form, children are born, settlers come to small and empty villages (their villagers appear when the land loads) |
 | `placeCivicBuildings` | true | Generated villages get a notice board, storehouse and town hall (player-built settlements never do on their own) |
 | `conflict` | `conquest` | How far quarrels between villages go: `peaceful` (insults and embargoes only), `skirmishes` (raids, no wars), `conquest` (wars; the beaten may become vassals), `total` (raids and battles kill; the beaten may be sacked) |

@@ -243,4 +243,20 @@ public class VillagersStateGameTests implements FabricGameTest {
 		check(society.rolesOf(cy.profileId.toString()).stream().anyMatch(x -> x.startsWith("Stonewarden")), "Cy's roles");
 		ctx.complete();
 	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_state_lived_in")
+	public void aVillageFoundInNewLandIsGivenItsPastOnce(TestContext ctx) {
+		WorldData data = WorldData.get(ctx.getWorld().getServer());
+		List<VillagerProfile> people = new java.util.ArrayList<>();
+		Village v = village(ctx, 4, people);
+		check(!akru.villagers.state.LivedIn.due(v, 0, akru.villagers.state.LivedIn.SETTLE_TICKS), "not a village players built");
+		v.origin = akru.villagers.village.VillageOrigin.VANILLA;
+		check(!akru.villagers.state.LivedIn.due(v, 0, 10), "not before its villagers have been seen");
+		check(akru.villagers.state.LivedIn.due(v, 0, akru.villagers.state.LivedIn.SETTLE_TICKS), "a generated village, found a while ago");
+		var r = StateService.generate(ctx.getWorld(), 20, v.id, false, 7L, true);
+		check(!v.past.isEmpty() && v.storied, "given its past: " + r.lines());
+		check(r.lines().stream().noneMatch(l -> l.contains("Backed up") || l.contains("last-generated")), "quietly: " + r.lines());
+		check(!akru.villagers.state.LivedIn.due(v, 0, akru.villagers.state.LivedIn.SETTLE_TICKS), "and only once");
+		ctx.complete();
+	}
 }

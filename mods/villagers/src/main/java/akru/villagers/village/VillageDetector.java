@@ -208,7 +208,7 @@ public final class VillageDetector {
 	 * individual pieces, which leave gaps between buildings), with a small margin.
 	 */
 	@Nullable
-	static StructureStart villageStructureAt(ServerWorld world, BlockPos pos) {
+	public static StructureStart villageStructureAt(ServerWorld world, BlockPos pos) {
 		Registry<Structure> registry = world.getRegistryManager().get(RegistryKeys.STRUCTURE);
 		List<String> extra = VillagersConfig.get().extraVillageStructures;
 		Predicate<Structure> isVillage = structure -> {

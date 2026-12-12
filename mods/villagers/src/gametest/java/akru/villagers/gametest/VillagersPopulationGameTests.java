@@ -147,4 +147,16 @@ public class VillagersPopulationGameTests implements FabricGameTest {
 		}
 		ctx.complete();
 	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_population_worldgen")
+	public void villagesAreCloserTogetherAndBigger(TestContext ctx) {
+		var reg = ctx.getWorld().getRegistryManager();
+		var set = reg.get(net.minecraft.registry.RegistryKeys.STRUCTURE_SET).get(new net.minecraft.util.Identifier("minecraft", "villages"));
+		check(set != null && set.placement() instanceof net.minecraft.world.gen.chunk.placement.RandomSpreadStructurePlacement, "the villages' placement");
+		var spread = (net.minecraft.world.gen.chunk.placement.RandomSpreadStructurePlacement) set.placement();
+		check(spread.getSpacing() == 20 && spread.getSeparation() == 6, "spacing " + spread.getSpacing() + ", separation " + spread.getSeparation());
+		var plains = reg.get(net.minecraft.registry.RegistryKeys.STRUCTURE).get(new net.minecraft.util.Identifier("minecraft", "village_plains"));
+		check(plains instanceof net.minecraft.world.gen.structure.JigsawStructure, "plains villages are jigsaws");
+		ctx.complete();
+	}
 }

@@ -22,6 +22,8 @@ public enum Part {
 	CRAFTING, SMITHING, ANVIL, GRINDSTONE, BREWING, CAULDRON, COMPOSTER, CARTOGRAPHY, FLETCHING, LOOM, SMOKER, BLAST_FURNACE, STONECUTTER,
 	/** Farms: tilled soil, the crop on it, sugar cane, berry bushes, hives, hay, a gate, a path. */
 	FARMLAND, CROP, CANE, BERRY_BUSH, BEEHIVE, HAY, GATE, PATH,
+	/** A flower in a pot, standing by the door of a house that's been done up. */
+	POTTED,
 	/** A ship's timbers, its masts and its sails. */
 	HULL, MAST, SAIL;
 

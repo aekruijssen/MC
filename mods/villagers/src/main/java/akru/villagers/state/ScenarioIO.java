@@ -59,7 +59,7 @@ public final class ScenarioIO {
 	}
 
 	/** Examples bundled with the mod, used when there's no file of that name in the states folder. */
-	public static final List<String> EXAMPLES = List.of("millbrook", "border-war", "raiders", "trade-league", "vassal", "harbour");
+	public static final List<String> EXAMPLES = List.of("millbrook", "border-war", "raiders", "trade-league", "vassal", "harbour", "realm");
 
 	public static Scenario read(String name) throws IOException {
 		if (!Files.exists(path(name)) && EXAMPLES.contains(name)) {

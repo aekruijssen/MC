@@ -197,6 +197,12 @@ public final class VillageLife {
 				if (config.roads && !members.isEmpty() && (generated || !v.buildings.isEmpty())) {
 					RoadLife.plan(world, data, v);
 				}
+				if (config.placeCivicBuildings && generated && v.abandoned == null && v.pendingRuin.isEmpty()) {
+					WallLife.daily(world, v, members.size(), now);
+					if (config.walls && random.nextDouble() < 0.2) {
+						WallLife.upgrade(world, v, now);
+					}
+				}
 				akru.villagers.player.PlayerLife.requests(server, data, v);
 			} catch (RuntimeException e) {
 				Villagers.LOGGER.error("Village {} had trouble with its day", v.id, e);

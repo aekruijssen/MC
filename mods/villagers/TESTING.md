@@ -375,6 +375,22 @@ In-game (`VillagersVillageGameTests`, +2, 86 total):
 - a wheat field is tilled, sown, watered and fenced with a gate; the farmer goes to the ripe wheat, harvests it into their pockets with a hoe in hand, and sows it again;
 - a cow farm is stocked with its herd (and not overstocked), and the butcher milks the cows.
 
+### Phase 5, part 6: the built world
+
+Unit:
+- `WallsTest`: the wall rings everything built with room to spare, never further than it can hold; it goes all the way round once, stretch by stretch, with towers at the corners and along; towns and villages raided lately want a wall if they have the stone, martial ones sooner.
+- `UpgradesTest`: the taller house has a loft with a second bed and a ladder up, and the plans take turns; doing a building up only adds to it (never over its sign); the least done-up building is next, halls before homes, only if the village can spare the money and the food.
+- `ExampleStatesTest`: (covers) the new `realm` state.
+
+In-game (+5, 102 total):
+- `VillagersVillageGameTests`: a wall goes up round a village in a few days, lit towers and three-high stretches, with a gate where the road crosses each side, paid for from the stores; a village doing well does a house up with flowers in pots along the front.
+- `VillagersPopulationGameTests`: villages are closer together and bigger (the built-in data pack is on).
+- `VillagersStateGameTests`: a generated village found in new land is given its past once, quietly; a village players built isn't.
+- `VillagersWorldGameTests`: the `realm` state makes four villages, Highwold's two vassals become a realm at the turn of the season, and Redmarsh stays outside it, hostile.
+- (fixed) the boat test's channel is walled in, so nothing from the test plots around it can push the boat out.
+
+Try it: make a new world and walk into a village: after a few seconds its screen shows its history. `/villagers state load realm spawn`, then let a season turn. Give a village stone and people (or raid it) and watch the wall go up.
+
 ### Phase 5, part 5: politics and drama
 
 Unit:

@@ -61,6 +61,11 @@ public final class Village {
 	public long lastArrival = -1000;
 	/** When the last party of settlers came. */
 	public long lastSettlers = -1000;
+	/** True once the village has been given its past (see {@code LivedIn}), or never will be. */
+	public boolean storied;
+	/** Its wall, if it's begun one: the ring {minX, minZ, maxX, maxZ}, how far round it's got, and its gates. */
+	@Nullable
+	public int[] wall;
 	/** Beds counted in the village when its land was last loaded (0 = not yet counted). */
 	public int beds;
 	public long lastDeparture = -1000;
@@ -180,6 +185,10 @@ public final class Village {
 		}
 		t.putLong("lastArrival", lastArrival);
 		t.putLong("lastSettlers", lastSettlers);
+		t.putBoolean("storied", storied);
+		if (wall != null) {
+			t.putIntArray("wall", wall);
+		}
 		t.putInt("beds", beds);
 		t.putLong("lastDeparture", lastDeparture);
 		t.putLong("lastBuildAttempt", lastBuildAttempt);
@@ -333,6 +342,11 @@ public final class Village {
 			v.lastSettlers = t.getLong("lastSettlers");
 		}
 		v.beds = t.getInt("beds");
+		v.storied = t.getBoolean("storied");
+		if (t.contains("wall")) {
+			int[] w = t.getIntArray("wall");
+			v.wall = w.length == 6 ? w : null;
+		}
 		if (t.contains("lastArrival")) {
 			v.lastArrival = t.getLong("lastArrival");
 			v.lastDeparture = t.getLong("lastDeparture");

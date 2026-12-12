@@ -31,6 +31,11 @@ public final class StateService {
 
 	/** Invent a history of {@code years} for one village or all of them. */
 	public static Report generate(ServerWorld world, double years, @Nullable Integer villageId, boolean replace, long seed) {
+		return generate(world, years, villageId, replace, seed, false);
+	}
+
+	/** As above; {@code quiet} skips the backup and the saved state (for villages given a past as they're found). */
+	public static Report generate(ServerWorld world, double years, @Nullable Integer villageId, boolean replace, long seed, boolean quiet) {
 		WorldData data = WorldData.get(world.getServer());
 		List<String> lines = new ArrayList<>();
 		List<Village> targets = new ArrayList<>();
@@ -53,7 +58,9 @@ public final class StateService {
 			}
 			return new Report(lines);
 		}
-		backup(data, lines); // only when something will change
+		if (!quiet) {
+			backup(data, lines); // only when something will change
+		}
 		clearGenerated(data, targets);
 
 		List<HistoryGenerator.VillageInput> inputs = new ArrayList<>();
@@ -87,6 +94,10 @@ public final class StateService {
 					akru.villagers.village.VillageLife.dayIndex(data.calendar.now()), true).toJson();
 		} catch (RuntimeException e) {
 			lines.add("Couldn't invent the world's past: " + e.getMessage());
+		}
+		targets.forEach(v -> v.storied = true);
+		if (quiet) {
+			return new Report(lines);
 		}
 		try {
 			ScenarioIO.write("last-generated", s);

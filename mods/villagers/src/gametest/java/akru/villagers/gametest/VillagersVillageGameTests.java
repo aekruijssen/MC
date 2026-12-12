@@ -1192,6 +1192,16 @@ public class VillagersVillageGameTests implements FabricGameTest {
 				}
 			}
 		}
+		// banks along both sides and the north end, so nothing from the plots around gets in or the boat out
+		for (int y = 1; y < 3; y++) {
+			for (int z = -1; z < 20; z++) {
+				ctx.setBlockState(new BlockPos(-1, y, z), Blocks.STONE);
+				ctx.setBlockState(new BlockPos(5, y, z), Blocks.STONE);
+			}
+			for (int x = -1; x <= 5; x++) {
+				ctx.setBlockState(new BlockPos(x, y, -1), Blocks.STONE);
+			}
+		}
 		WorldData data = WorldData.get(ctx.getWorld().getServer());
 		Village v = village(ctx, 0, new ArrayList<>());
 		v.center = ctx.getAbsolutePos(new BlockPos(2, 2, 19));
@@ -1314,6 +1324,72 @@ public class VillagersVillageGameTests implements FabricGameTest {
 		check(!kid.hasVehicle(), "and gets up when lessons are over");
 		check(world.getEntitiesByClass(net.minecraft.entity.decoration.ArmorStandEntity.class, kid.getBoundingBox().expand(4),
 				a -> a.getCommandTags().contains(akru.villagers.villager.DutyLife.SEAT)).isEmpty(), "leaving no seat behind");
+		ctx.complete();
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_wall", tickLimit = 100)
+	public void aWallGoesUpRoundTheVillageWithGatesWhereTheRoadsGoOut(TestContext ctx) {
+		field(ctx);
+		var world = ctx.getWorld();
+		WorldData data = WorldData.get(world.getServer());
+		List<VillagerProfile> people = new ArrayList<>();
+		Village v = village(ctx, 1, people);
+		SocietyLife.found(data, v);
+		v.economy = akru.villagers.village.economy.Economy.starting(20, 0.5);
+		v.economy.add(akru.villagers.village.economy.Good.STONE, 100);
+		v.economy.add(akru.villagers.village.economy.Good.WOOD, 100);
+		for (int x = 0; x < 18; x++) {
+			ctx.setBlockState(new BlockPos(x, 1, 7), Blocks.DIRT_PATH); // the road through the village
+		}
+		BlockPos lo = ctx.getAbsolutePos(new BlockPos(2, 1, 2));
+		BlockPos hi = ctx.getAbsolutePos(new BlockPos(14, 1, 14));
+		v.wall = new int[]{Math.min(lo.getX(), hi.getX()), Math.min(lo.getZ(), hi.getZ()), Math.max(lo.getX(), hi.getX()), Math.max(lo.getZ(), hi.getZ()), 0, 0};
+		boolean palisade = akru.villagers.village.build.Walls.palisade(VillageLife.style(v));
+		var now = data.calendar.now();
+		ctx.runAtTick(20, () -> {
+			double before = v.economy.stock(palisade ? akru.villagers.village.economy.Good.WOOD : akru.villagers.village.economy.Good.STONE);
+			for (int day = 0; day < 4 && !akru.villagers.village.WallLife.finished(v); day++) {
+				akru.villagers.village.WallLife.daily(world, v, 20, now);
+			}
+			check(akru.villagers.village.WallLife.finished(v), "the wall is finished: " + v.wall[4]);
+			check(v.wall[5] == 2, "a gate each side where the road goes out: " + v.wall[5]);
+			check(v.chronicle.stream().anyMatch(l -> l.contains("finished, with 2 gates")), "the chronicle tells of it");
+			check(v.economy.stock(palisade ? akru.villagers.village.economy.Good.WOOD : akru.villagers.village.economy.Good.STONE) < before, "it cost the stores");
+			// a corner tower, four high with a light; a stretch, three high; the road left open
+			var corner = new BlockPos(v.wall[0], 0, v.wall[1]);
+			int g = lo.getY() + 1;
+			check(!world.getBlockState(corner.withY(g + 3)).isAir() && !world.getBlockState(corner.withY(g + 4)).isAir(), "a tower with a light at the corner");
+			var stretch = new BlockPos(v.wall[0] + 1, g, v.wall[1]);
+			check(!world.getBlockState(stretch).isAir() && !world.getBlockState(stretch.up(2)).isAir() && world.getBlockState(stretch.up(3)).isAir(), "a stretch three high");
+			BlockPos gate = ctx.getAbsolutePos(new BlockPos(2, 2, 7));
+			check(world.getBlockState(gate).isAir(), "the gate's open");
+			ctx.complete();
+		});
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_upgrade")
+	public void aVillageDoingWellDoesItsHousesUp(TestContext ctx) {
+		plot(ctx);
+		WorldData data = WorldData.get(ctx.getWorld().getServer());
+		List<VillagerProfile> people = new ArrayList<>();
+		Village v = village(ctx, 1, people);
+		SocietyLife.found(data, v);
+		Building b = VillageLife.build(ctx.getWorld(), data, v, BuildingKind.HOUSE, data.calendar.now(), 0, 1);
+		check(b != null, "there was room for a house");
+		v.economy = akru.villagers.village.economy.Economy.starting(5, 0.5);
+		v.economy.treasury = 200;
+		check(akru.villagers.village.WallLife.upgrade(ctx.getWorld(), v, data.calendar.now()), "it was done up");
+		check(b.level == 1 && v.economy.treasury < 200, "paid for, level " + b.level);
+		int pots = 0;
+		for (int x = b.x - 1; x <= b.x + b.width; x++) {
+			for (int z = b.z - 1; z <= b.z + b.depth; z++) {
+				if (ctx.getWorld().getBlockState(new BlockPos(x, b.y + 1, z)).getBlock() instanceof net.minecraft.block.FlowerPotBlock) {
+					pots++;
+				}
+			}
+		}
+		check(pots >= 2, "flowers in pots along the front: " + pots);
+		check(v.chronicle.stream().anyMatch(l -> l.contains("did up")), "the chronicle tells of it");
 		ctx.complete();
 	}
 }

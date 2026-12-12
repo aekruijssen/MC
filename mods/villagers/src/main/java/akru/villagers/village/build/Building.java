@@ -23,6 +23,10 @@ public final class Building {
 	/** What a crop farm grows (see {@link Farms#CROPS}). */
 	@Nullable
 	public String crop;
+	/** Which of its kind's plans it was built to (houses come in more than one). */
+	public int variant;
+	/** How far it's been done up since (see {@link Upgrades}). */
+	public int level;
 
 	/** True if the block position is part of this building (with a one-block margin for its roof and signs). */
 	public boolean contains(int bx, int by, int bz) {

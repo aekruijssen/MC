@@ -370,6 +370,7 @@ public final class Builder {
 		building.built = date;
 		building.name = name;
 		building.crop = plan.crop;
+		building.variant = kind == BuildingKind.HOUSE ? variant : 0;
 		Villagers.LOGGER.info("Built a {} at {} {} {}", kind.displayName(), building.x, building.y, building.z);
 		return building;
 	}
@@ -382,10 +383,27 @@ public final class Builder {
 		};
 	}
 
-	/** The building's plan as it was built (a crop farm with its crop). */
+	/** A flower's potted block (a poppy if there's none for it). */
+	static Block potted(Block flower) {
+		if (flower == Blocks.DANDELION) return Blocks.POTTED_DANDELION;
+		if (flower == Blocks.CORNFLOWER) return Blocks.POTTED_CORNFLOWER;
+		if (flower == Blocks.ORANGE_TULIP) return Blocks.POTTED_ORANGE_TULIP;
+		if (flower == Blocks.RED_TULIP) return Blocks.POTTED_RED_TULIP;
+		if (flower == Blocks.WHITE_TULIP) return Blocks.POTTED_WHITE_TULIP;
+		if (flower == Blocks.PINK_TULIP) return Blocks.POTTED_PINK_TULIP;
+		if (flower == Blocks.BLUE_ORCHID) return Blocks.POTTED_BLUE_ORCHID;
+		if (flower == Blocks.ALLIUM) return Blocks.POTTED_ALLIUM;
+		if (flower == Blocks.LILY_OF_THE_VALLEY) return Blocks.POTTED_LILY_OF_THE_VALLEY;
+		if (flower == Blocks.OXEYE_DAISY) return Blocks.POTTED_OXEYE_DAISY;
+		if (flower == Blocks.AZURE_BLUET) return Blocks.POTTED_AZURE_BLUET;
+		if (flower == Blocks.FERN) return Blocks.POTTED_FERN;
+		return Blocks.POTTED_POPPY;
+	}
+
+	/** The building's plan as it stands (a crop farm with its crop, a house as it was built and as it's been done up). */
 	static Blueprint planOf(Building b) {
-		int variant = b.crop == null ? 0 : Math.max(0, Farms.CROPS.indexOf(b.crop));
-		return Blueprint.of(b.kind, variant);
+		int variant = b.crop != null ? Math.max(0, Farms.CROPS.indexOf(b.crop)) : b.variant;
+		return Blueprint.of(b.kind, variant, b.level);
 	}
 
 	/** Where a block of the plan is in the world, for a building as placed. */
@@ -613,6 +631,7 @@ public final class Builder {
 				yield (wool == Blocks.AIR ? Blocks.RED_WOOL : wool).getDefaultState();
 			}
 			case FLOOR -> pal.floor().getDefaultState();
+			case POTTED -> potted(pal.flowers().get(0)).getDefaultState();
 			case WALL -> pal.wall().getDefaultState();
 			case CORNER, PILE -> pal.corner().getDefaultState();
 			case BEAM -> pal.beam().getDefaultState();

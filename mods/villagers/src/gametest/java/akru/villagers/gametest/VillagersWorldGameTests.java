@@ -456,4 +456,34 @@ public class VillagersWorldGameTests implements FabricGameTest {
 		}
 		ctx.complete();
 	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_world_realm_state")
+	public void theRealmStateMakesARealmWithAHostileNeighbour(TestContext ctx) throws Exception {
+		var server = ctx.getWorld().getServer();
+		WorldData data = WorldData.get(server);
+		BlockPos anchor = ctx.getAbsolutePos(new BlockPos(4, 2, 4)).add(6000, 0, AWAY);
+		var s = akru.villagers.state.ScenarioIO.read("realm");
+		var result = akru.villagers.state.ScenarioApplier.apply(ctx.getWorld(), s, anchor, false);
+		check(result.villages() == 4, "four villages: " + result.notes());
+		java.util.function.Function<String, Village> named = n -> data.villages().stream()
+				.filter(v -> v.name.equals(n) && v.center.isWithinDistance(anchor, 400)).findFirst().orElse(null);
+		Village high = named.apply("Highwold"), fern = named.apply("Fernby"), ash = named.apply("Ashcombe"), red = named.apply("Redmarsh");
+		check(high != null && fern != null && ash != null && red != null, "made where the state says");
+		check(Integer.valueOf(high.id).equals(data.world.relation(fern.id, high.id).overlord)
+				&& Integer.valueOf(high.id).equals(data.world.relation(ash.id, high.id).overlord), "Highwold's vassals");
+		check(data.world.relation(red.id, high.id).opinion < -30, "Redmarsh hostile");
+		// the turn of the season: the realm is proclaimed
+		for (Village v : List.of(high, fern, ash, red)) {
+			if (!data.world.nodes.containsKey(v.id)) {
+				akru.villagers.world.WorldLife.addVillage(server, data, v);
+			}
+		}
+		var sites = akru.villagers.world.WorldLife.sites(data);
+		check(sites.containsKey(high.id) && sites.containsKey(fern.id), "on the world's map");
+		akru.villagers.world.Kingdoms.season(data.world, sites, "10Sp1", new java.util.Random(1));
+		var k = akru.villagers.world.Kingdoms.of(data.world, high.id);
+		check(k != null, "a realm proclaimed: " + akru.villagers.world.Kingdoms.members(data.world, high.id));
+		check(k.capital == high.id && k.has(fern.id) && k.has(ash.id) && !k.has(red.id), "a realm of three, Redmarsh outside it: " + k.members);
+		ctx.complete();
+	}
 }

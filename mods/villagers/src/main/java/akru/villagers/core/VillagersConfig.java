@@ -80,6 +80,15 @@ public final class VillagersConfig {
 	 */
 	public boolean households = true;
 	/**
+	 * Villages found in new land start lived-in: a little after a village is first found, it's
+	 * given a history of {@link #livedInYears} years (its families, past leaders, faith and
+	 * guilds, and its place among its neighbours), as {@code /villagers state generate} would.
+	 */
+	public boolean livedIn = true;
+	/** Towns, and villages raided lately, ring themselves with a wall (a palisade in the woods), and villages doing well do their buildings up. */
+	public boolean walls = true;
+	public int livedInYears = 60;
+	/**
 	 * Add a notice board, storehouse and town hall to generated villages (on free land near the
 	 * centre, in the village's style). Settlements players built never get buildings unless an op
 	 * uses {@code /villagers village build}.

@@ -37,12 +37,27 @@ public final class Blueprint {
 
 	/** @param variant which of the kind's looks (squares have a fountain, a tree or flower beds) */
 	public static Blueprint of(BuildingKind kind, int variant) {
+		return of(kind, variant, 0);
+	}
+
+	/** Houses that come in two plans: the cottage, and the taller house with a sleeping loft. */
+	public static final int HOUSE_VARIANTS = 2;
+
+	/** A building of the kind, built to one of its plans and done up to {@code level} (see {@link Upgrades}). */
+	public static Blueprint of(BuildingKind kind, int variant, int level) {
 		Blueprint b = new Blueprint(kind);
 		switch (kind) {
 			case NOTICE_BOARD -> b.noticeBoard();
 			case STOREHOUSE -> b.house(5, 5, 3, Furnish.STORE);
 			case TOWN_HALL -> b.house(7, 9, 4, Furnish.HALL);
-			case HOUSE -> b.house(5, 6, 3, Furnish.HOME);
+			case HOUSE -> {
+				if (Math.floorMod(variant, HOUSE_VARIANTS) == 1) {
+					b.house(5, 6, 4, Furnish.HOME);
+					b.loft(5);
+				} else {
+					b.house(5, 6, 3, Furnish.HOME);
+				}
+			}
 			case WATCHTOWER -> b.watchtower();
 			case MARKET_STALL -> b.stall();
 			case DOCK -> b.dock();
@@ -63,6 +78,9 @@ public final class Blueprint {
 			case FISH_FARM -> b.pond();
 			case PORT -> b.port();
 		}
+		if (level > 0 && Upgrades.upgradable(kind)) {
+			b.doneUp(kind.width(), kind.depth(), level);
+		}
 		for (Block x : b.blocks) {
 			b.height = Math.max(b.height, x.y() + 1);
 		}
@@ -76,6 +94,48 @@ public final class Blueprint {
 	private void put(int x, int y, int z, Part p, String facing) {
 		blocks.removeIf(b -> b.x() == x && b.y() == y && b.z() == z);
 		blocks.add(new Block(x, y, z, p, facing));
+	}
+
+	/** A sleeping loft over the back half of a house {@code w} wide, with a ladder up and a second bed. */
+	private void loft(int w) {
+		for (int x = 1; x < w - 1; x++) {
+			for (int z = 1; z <= 2; z++) {
+				put(x, 3, z, Part.FLOOR);
+			}
+		}
+		for (int y = 1; y <= 3; y++) {
+			put(1, y, 3, Part.LADDER, "east");
+		}
+		put(2, 4, 1, Part.BED_HEAD, "north");
+		put(2, 4, 2, Part.BED_FOOT, "north");
+	}
+
+	/**
+	 * A building done up: flowers in pots along the front (level 1), and a canopy over the door
+	 * with more flowers round the back (level 2). All added outside, so the villagers can do it up
+	 * a block at a time like a repair.
+	 */
+	private void doneUp(int w, int d, int level) {
+		int door = w / 2;
+		for (int x = 0; x < w; x++) {
+			if (Math.abs(x - door) > 1) {
+				add(x, 1, d, Part.POTTED);
+			}
+		}
+		if (level >= 2) {
+			for (int x = door - 1; x <= door + 1; x++) {
+				add(x, 3, d, Part.ROOF_SLAB);
+			}
+			add(0, 1, -1, Part.POTTED);
+			add(w - 1, 1, -1, Part.POTTED);
+		}
+	}
+
+	/** Puts a block only where the plan has nothing yet. */
+	private void add(int x, int y, int z, Part p) {
+		if (blocks.stream().noneMatch(b -> b.x() == x && b.y() == y && b.z() == z)) {
+			put(x, y, z, p);
+		}
 	}
 
 	/** Two posts holding a board with notices on its south face, under a little roof. */
