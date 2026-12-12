@@ -30,8 +30,36 @@ public final class NameGenerator {
 				return name;
 			}
 		}
-		// all combinations clash: add a distinguishing word
-		return name + " " + pick(List.of("Minor", "Upper", "Lower", "East", "West", "North", "South"), random, "II");
+		// all combinations clash: add a distinguishing word, and failing that a number
+		List<String> words = new java.util.ArrayList<>(List.of("Minor", "Upper", "Lower", "East", "West", "North", "South"));
+		java.util.Collections.shuffle(words, random);
+		for (String word : words) {
+			if (!taken.contains(name + " " + word)) {
+				return name + " " + word;
+			}
+		}
+		for (int n = 2; ; n++) {
+			String numbered = name + " " + roman(n);
+			if (!taken.contains(numbered)) {
+				return numbered;
+			}
+		}
+	}
+
+	static String roman(int n) {
+		if (n >= 40) {
+			return Integer.toString(n);
+		}
+		StringBuilder b = new StringBuilder();
+		int[] values = {10, 9, 5, 4, 1};
+		String[] digits = {"X", "IX", "V", "IV", "I"};
+		for (int i = 0; i < values.length; i++) {
+			while (n >= values[i]) {
+				b.append(digits[i]);
+				n -= values[i];
+			}
+		}
+		return b.toString();
 	}
 
 	static String join(String root, String suffix) {

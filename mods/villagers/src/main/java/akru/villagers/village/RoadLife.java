@@ -61,6 +61,10 @@ public final class RoadLife {
 
 	/** Trails being found, by "dimension:a-b". */
 	private static final Map<String, CompletableFuture<List<int[]>>> FINDING = new HashMap<>();
+	/** The generated land's surface, by world seed and dimension, as trail searches have read it. */
+	private static final Map<String, it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap> LAND = new java.util.concurrent.ConcurrentHashMap<>();
+	/** Columns of generated land kept, at most (about 20 MB). */
+	static final int LAND_CACHE = 1_500_000;
 	/** Trails waiting to be found at once, at most; the rest wait for another day. */
 	static final int MAX_FINDING = 2;
 	/**
@@ -312,24 +316,35 @@ public final class RoadLife {
 	static PathFinder.Terrain generated(ServerWorld world) {
 		ChunkGenerator gen = world.getChunkManager().getChunkGenerator();
 		NoiseConfig noise = world.getChunkManager().getNoiseConfig();
-		Map<Long, int[]> cache = new HashMap<>();
+		// the generated land never changes, so it's kept between searches (neighbouring trails cross
+		// the same ground); only the trail thread reads or writes it
+		it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap cache = LAND.computeIfAbsent(world.getSeed() + ":" + world.getRegistryKey().getValue(),
+				k -> new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap());
 		return new PathFinder.Terrain() {
-			private int[] look(int x, int z) {
-				return cache.computeIfAbsent(BlockPos.asLong(x, 0, z), k -> {
-					int surface = gen.getHeight(x, z, Heightmap.Type.WORLD_SURFACE_WG, world, noise);
-					int floor = gen.getHeight(x, z, Heightmap.Type.OCEAN_FLOOR_WG, world, noise);
-					return new int[]{surface, surface > floor ? 1 : 0};
-				});
+			/** The surface height, times two, plus one where it's water. */
+			private int look(int x, int z) {
+				long k = BlockPos.asLong(x, 0, z);
+				if (cache.containsKey(k)) {
+					return cache.get(k);
+				}
+				if (cache.size() >= LAND_CACHE) {
+					cache.clear();
+				}
+				int surface = gen.getHeight(x, z, Heightmap.Type.WORLD_SURFACE_WG, world, noise);
+				int floor = gen.getHeight(x, z, Heightmap.Type.OCEAN_FLOOR_WG, world, noise);
+				int v = surface * 2 + (surface > floor ? 1 : 0);
+				cache.put(k, v);
+				return v;
 			}
 
 			@Override
 			public int height(int x, int z) {
-				return look(x, z)[0];
+				return Math.floorDiv(look(x, z), 2);
 			}
 
 			@Override
 			public boolean water(int x, int z) {
-				return look(x, z)[1] == 1;
+				return Math.floorMod(look(x, z), 2) == 1;
 			}
 
 			@Override

@@ -26,4 +26,16 @@ class NameGeneratorTest {
 	void fallsBackOnEmptyLists() {
 		assertEquals("X", NameGenerator.pick(List.of(), new Random(), "X"));
 	}
+
+	@Test
+	void whenEveryNameIsTakenEachNewVillageStillGetsItsOwn() {
+		Random r = new Random(3);
+		java.util.Set<String> taken = new java.util.HashSet<>();
+		for (int i = 0; i < 30; i++) {
+			String name = NameGenerator.settlementName(List.of("Bjorn"), List.of("skog"), r, taken);
+			assertTrue(taken.add(name), "a second " + name);
+		}
+		assertTrue(taken.contains("Bjornskog South"));
+		assertTrue(taken.contains("Bjornskog II"));
+	}
 }
