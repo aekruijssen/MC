@@ -23,8 +23,8 @@ import java.util.function.Function;
  * from building NBT, and tested against the real command tree in-game.
  * <p>
  * Parameter sources ({@code src}): {@code village} (here or any village by id), {@code villageId}
- * (any village by id), {@code villager} (villager profile ids), {@code state} (saved state names), or
- * fixed {@code options}.
+ * (any village by id), {@code villager} (villager profile ids), {@code player} (player names),
+ * {@code state} (saved state names), or fixed {@code options}.
  */
 public final class DebugActions {
 	public static final String VILLAGE = "Village";
@@ -32,7 +32,8 @@ public final class DebugActions {
 	public static final String VILLAGER = "Villager";
 	public static final String WORLD = "World";
 	public static final String STATES = "States";
-	public static final List<String> GROUPS = List.of(VILLAGE, RELATIONS, VILLAGER, WORLD, STATES);
+	public static final String PLAYERS = "Players";
+	public static final List<String> GROUPS = List.of(VILLAGE, RELATIONS, VILLAGER, PLAYERS, WORLD, STATES);
 
 	/** One parameter: a dropdown from a source or options, a number box, or a text box. */
 	public record Param(String key, String label, String type, String src, List<String[]> options, double min, double max, String def, boolean integer) {
@@ -164,6 +165,11 @@ public final class DebugActions {
 				enumParam("kind", "Building", BuildingKind.class, BuildingKind::displayName)));
 		out.add(a(VILLAGE, "Finish the project", e + "project finish", "It goes up on the village's next day.", village()));
 		out.add(a(VILLAGE, "Cancel the project", e + "project cancel", "Materials go back into the stores.", village()));
+		out.add(a(VILLAGE, "Disasters", e + "disaster", "The village's troubles under way.", village()));
+		out.add(a(VILLAGE, "Disaster strikes", e + "disaster strike {kind} {severity}", "It strikes now: stores lost, people shaken, neighbours help, relief requests go up.",
+				village(), enumParam("kind", "Disaster", akru.villagers.village.disaster.Disaster.Kind.class, akru.villagers.village.disaster.Disaster.Kind::displayName),
+				number("severity", "How bad (5-100)", 5, 100, 60, false)));
+		out.add(a(VILLAGE, "End disasters", e + "disaster end", "Every disaster under way ends now.", village()));
 		out.add(a(VILLAGE, "Rename", e + "rename {name}", "Noted in the village's chronicle.", village(), text("name", "New name", "")));
 		out.add(a(VILLAGE, "Build now (here)", "villagers village build {kind}{again}", "In the village you're standing in, on free land (docks on a shore).",
 				enumParam("kind", "Building", BuildingKind.class, BuildingKind::displayName), options("again", "Even if it has one", "", "No", " again", "Yes")));
@@ -198,6 +204,27 @@ public final class DebugActions {
 		out.add(a(VILLAGER, "Personality", v + "personality {axis} {level}", "From one pole (-100) to the other (100), e.g. cautious to bold.", villager(),
 				enumParam("axis", "Trait", Axis.class, x -> x.negative() + " – " + x.positive()), number("level", "Level (-100-100)", -100, 100, 0, false)));
 		out.add(a(VILLAGER, "Rename", v + "name {name}", "Given name, or given and family name.", villager(), text("name", "New name", "")));
+		// players
+		out.add(a(PLAYERS, "My standing", "villagers standing", "Your standing with every village that knows you."));
+		out.add(a(PLAYERS, "Set standing", e + "standing {player} {level}", "Moves a player's standing with the village to about this (-100 hated, 100 honoured).",
+				village(), new Param("player", "Player", "choice", "player", null, 0, 0, "", false), number("level", "Standing (-100-100)", -100, 100, 50, false)));
+		out.add(a(PLAYERS, "Show requests", e + "requests", "What the village is asking players for.", village()));
+		out.add(a(PLAYERS, "Post requests now", e + "requests post", "Looks over the village's needs now instead of at the week's end.", village()));
+		out.add(a(PLAYERS, "Clear requests", e + "requests clear", "Takes down every request.", village()));
+		out.add(a(PLAYERS, "Citizen", e + "citizen {player} {how}", "Make a player a citizen of the village (leaving any other), or strike them off.", village(),
+				new Param("player", "Player", "choice", "player", null, 0, 0, "", false), options("how", "How", "add", "Make a citizen", "remove", "Strike off")));
+		out.add(a(PLAYERS, "Justice", e + "justice", "Fines owed, outlaws and recent cases in the village.", village()));
+		out.add(a(PLAYERS, "Charge a player", e + "justice {player} charge {offence}", "As if the village saw them do it: a fine, a warning or outlawry.",
+				village(), new Param("player", "Player", "choice", "player", null, 0, 0, "", false),
+				enumParam("offence", "Offence", akru.villagers.village.justice.Justice.Offence.class, akru.villagers.village.justice.Justice.Offence::displayName)));
+		out.add(a(PLAYERS, "Pardon", e + "justice {player} pardon", "Clears what the player owes the village, and outlawry.", village(),
+				new Param("player", "Player", "choice", "player", null, 0, 0, "", false)));
+		out.add(a(PLAYERS, "What I owe", "villagers justice", "Fines you owe and where you're an outlaw."));
+		out.add(a(PLAYERS, "My citizenship", "villagers citizenship", "Where you belong, and what the village you're in asks of newcomers."));
+		out.add(a(PLAYERS, "Open election", e + "election open", "Names the candidates for the coming election now (elected mayors only).", village()));
+		out.add(a(PLAYERS, "Hold election", e + "election hold", "Counts the votes now, citizens' included.", village()));
+		out.add(a(PLAYERS, "Government", e + "government {type}", "How the village is led. Elections only happen under an elected mayor.", village(),
+				enumParam("type", "Government", akru.villagers.village.society.GovernmentType.class, akru.villagers.village.society.GovernmentType::displayName)));
 		// world
 		out.add(a(WORLD, "World screen", "villagers world", "Regions, routes, relations, news and the chronicle."));
 		out.add(a(WORLD, "List villages", "villagers list", "Every recorded village with its id."));

@@ -209,7 +209,7 @@ public final class VillagerSimulation {
 		p.goalTargetName = plan.targetName();
 		p.goalTargetId = plan.targetProfile();
 		p.goalTarget = plan.target();
-		act(world, villager, p, s, choice.intent(), config, plan);
+		act(world, villager, p, s, choice.intent(), config, plan, data);
 
 		// --- visible mood ---
 		if (config.moodParticles && world.random.nextFloat() < 0.15f) {
@@ -426,6 +426,11 @@ public final class VillagerSimulation {
 			// tempers flare
 			if (random.nextFloat() < SocialLogic.quarrelChance(p.personality, compat, r.isRival(), hours)) {
 				quarrel(world, v, other, p, op, r, back, data, now);
+			} else {
+				int since = daysSinceFallingOut(p, op, now);
+				if ((r.isRival() || since >= 0) && random.nextFloat() < SocialLogic.reconcileChance(p.personality, p.traits, compat, since < 0 ? 15 : since, hours)) {
+					reconcile(world, v, other, p, op, r, back, data, now, random);
+				}
 			}
 
 			// passing on what they know
@@ -480,10 +485,61 @@ public final class VillagerSimulation {
 				p.displayName() + " and " + op.displayName() + " became partners.");
 		particles(world, v, ParticleTypes.HEART);
 		particles(world, other, ParticleTypes.HEART);
+		ChatterLife.exchange(world, v, other, op.givenName + ", I can't imagine my life without you.", "Nor I without you. *blushes*");
+	}
+
+	/** Days since they last quarrelled, or -1 if they haven't lately (or have made up since). */
+	static int daysSinceFallingOut(VillagerProfile p, VillagerProfile op, CalendarInstant now) {
+		double quarrel = -1;
+		double madeUp = -1;
+		for (akru.villagers.villager.social.Memory m : p.memories.all()) {
+			if (op.profileId.equals(m.subject)) {
+				double days = now.seasonsSince(m.when) * now.seasonLength();
+				if (m.type == MemoryType.QUARREL && (quarrel < 0 || days < quarrel)) {
+					quarrel = days;
+				} else if (m.type == MemoryType.RECONCILED && (madeUp < 0 || days < madeUp)) {
+					madeUp = days;
+				}
+			}
+		}
+		if (quarrel < 0 || (madeUp >= 0 && madeUp <= quarrel)) {
+			return -1;
+		}
+		return (int) quarrel;
+	}
+
+	/** One reaches out after a falling-out, and the other takes the hand offered. */
+	private static void reconcile(ServerWorld world, VillagerEntity v, VillagerEntity other, VillagerProfile p, VillagerProfile op,
+			Relationship r, Relationship back, WorldData data, CalendarInstant now, Random random) {
+		SocialLogic.reconcile(r);
+		SocialLogic.reconcile(back);
+		p.memories.add(Memories.of(MemoryType.RECONCILED, op.profileId, op.displayName(), now, "Made up with " + op.displayName()));
+		op.memories.add(Memories.of(MemoryType.RECONCILED, p.profileId, p.displayName(), now, "Made up with " + p.displayName()));
+		p.knowledge.learn(Rumours.rumour("reconciled:" + p.profileId + ":" + op.profileId + ":" + now.seasonIndex(),
+				p.displayName() + " and " + op.displayName() + " made up", now));
+		HistoryRecorder.post(data, VillagersEventType.VILLAGER_NEW_FRIEND, List.of(p.profileId, op.profileId), p.villageId,
+				p.displayName() + " and " + op.displayName() + " made up after their falling-out.");
+		String[][] lines = {
+				{op.givenName + ", I'm sorry about what I said.", "So am I. Let's forget it."},
+				{"Can we start over, " + op.givenName + "?", "*nods* I'd like that."},
+				{"I was wrong, " + op.givenName + ". There, I said it.", "Water under the bridge."},
+		};
+		String[] l = lines[random.nextInt(lines.length)];
+		ChatterLife.exchange(world, v, other, l[0], l[1]);
+		particles(world, v, ParticleTypes.HAPPY_VILLAGER);
+		particles(world, other, ParticleTypes.HEART);
 	}
 
 	private static void quarrel(ServerWorld world, VillagerEntity v, VillagerEntity other, VillagerProfile p, VillagerProfile op,
 			Relationship r, Relationship back, WorldData data, CalendarInstant now) {
+		String[][] rows = {
+				{"You always do this, " + op.givenName + "!", "Me? Look at yourself!"},
+				{"Keep out of my way, " + op.givenName + ".", "Gladly!"},
+				{"I've had enough of you, " + op.givenName + "!", "The feeling's mutual!"},
+				{"That's mine and you know it!", "Prove it!"},
+		};
+		String[] row = rows[Math.floorMod((p.profileId.hashCode() ^ now.day()), rows.length)];
+		ChatterLife.exchange(world, v, other, row[0], row[1]);
 		SocialLogic.quarrel(r, p.traits);
 		SocialLogic.quarrel(back, op.traits);
 		p.memories.add(Memories.of(MemoryType.QUARREL, op.profileId, op.displayName(), now, "Quarrelled with " + op.displayName()));
@@ -692,13 +748,20 @@ public final class VillagerSimulation {
 	}
 
 	private static void act(ServerWorld world, VillagerEntity v, VillagerProfile p, Surroundings s, Intent intent, VillagersConfig config,
-			GoalPursuit.Plan plan) {
+			GoalPursuit.Plan plan, WorldData data) {
+		boolean steer = config.decisionsSteerMovement && !v.isSleeping() && !v.hasCustomer()
+				&& !v.getBrain().hasActivity(net.minecraft.entity.ai.brain.Activity.PANIC);
+		// their routine: school, the town hall, the watch, the market, the road
+		BlockPos duty = steer && config.routines && intent == Intent.FOLLOW_ROUTINE && !s.night ? DutyLife.target(world, v, p, data) : DutyLife.off(v, p);
 		if (intent == Intent.EAT) {
 			eat(world, v, p);
 			return;
 		}
-		if (!config.decisionsSteerMovement || v.isSleeping() || v.hasCustomer() || v.isBaby()
-				|| v.getBrain().hasActivity(net.minecraft.entity.ai.brain.Activity.PANIC)) {
+		if (duty != null) {
+			v.getBrain().remember(MemoryModuleType.WALK_TARGET, new WalkTarget(duty, 0.5f, 1));
+			return;
+		}
+		if (!steer || v.isBaby()) {
 			return;
 		}
 		BlockPos target = switch (intent) {

@@ -34,6 +34,14 @@ public final class EconomyViews {
 		if (v.environment != null && v.environment.samples > 0) {
 			vm.kv("Land", v.environment.describe());
 		}
+		if (!v.disasters.isEmpty()) {
+			List<String> troubles = new ArrayList<>();
+			for (akru.villagers.village.disaster.Disaster d : v.disasters) {
+				troubles.add(d.kind.displayName() + (d.severity >= 0.75f ? " (terrible)" : d.severity >= 0.5f ? " (bad)" : "") + " since " + d.started
+						+ ", lasting " + d.days + " days");
+			}
+			vm.kv("Troubles", String.join("; ", troubles));
+		}
 		Economy e = v.economy;
 		if (e != null) {
 			vm.kv("Stores", days(e.foodDays()) + " of food, " + Math.round(e.treasury) + " emeralds in the treasury");
@@ -44,7 +52,7 @@ public final class EconomyViews {
 		if (!v.buildings.isEmpty()) {
 			List<String> names = new ArrayList<>();
 			for (Building b : v.buildings) {
-				names.add(b.kind.displayName().toLowerCase() + " (" + b.x + " " + b.y + " " + b.z + ")");
+				names.add((b.name != null ? b.name + ", " + b.kind.displayName().toLowerCase() : b.kind.displayName().toLowerCase()) + " (" + b.x + " " + b.y + " " + b.z + ")");
 			}
 			vm.kv("Civic buildings", String.join(", ", names));
 		}
@@ -245,13 +253,28 @@ public final class EconomyViews {
 			vm.text("Villagers' trade prices follow these: they charge more for what's scarce and pay more for what the village needs.");
 		}
 
+		akru.villagers.player.PlayerViews.requestsTab(vm, v, data);
+
 		vm.tab("Laws");
 		List<Governance.Law> laws = s == null ? List.of() : s.governance.laws.stream().filter(l -> l.repealed == null).toList();
 		if (laws.isEmpty()) {
 			vm.text("No laws posted.");
 		}
 		for (Governance.Law law : laws) {
-			vm.kv(law.name, law.text + (law.enacted != null ? "  (since " + law.enacted + ")" : ""));
+			akru.villagers.village.society.Laws.Effect effect = akru.villagers.village.society.Laws.effect(law.name);
+			vm.kv(law.name, law.text + (effect != null ? " [" + effect.does() + "]" : "") + (law.enacted != null ? "  (since " + law.enacted + ")" : ""));
+		}
+		if (akru.villagers.village.justice.JusticeLife.on()) {
+			vm.header("Justice");
+			vm.kv("Kept by", (s == null ? "the elders" : s.governance.type.displayName().toLowerCase()) + ", watchfulness "
+					+ Math.round(akru.villagers.village.justice.JusticeLife.watch(v, v.members.size()) * 100) + "%");
+			java.util.List<String> cases = v.justice.cases;
+			if (cases.isEmpty()) {
+				vm.text("No cases lately.");
+			}
+			for (int i = cases.size() - 1; i >= Math.max(0, cases.size() - 10); i--) {
+				vm.text(cases.get(i));
+			}
 		}
 
 		economyTab(vm, v);

@@ -24,6 +24,16 @@ public final class SiteFinder {
 		default boolean water(int x, int z) {
 			return false;
 		}
+
+		/** True if trees or bushes stand on the column; it's still {@link #clear}, but they'd have to be felled. */
+		default boolean wild(int x, int z) {
+			return false;
+		}
+
+		/** True if the column is already a road or paving: a path, a street, a square. */
+		default boolean road(int x, int z) {
+			return false;
+		}
 	}
 
 	/** How far out a dock may be from the centre: the coast is often further than the building land. */
@@ -88,7 +98,8 @@ public final class SiteFinder {
 					int d = turned ? kind.width() : kind.depth();
 					int x0 = c[0] - w / 2;
 					int z0 = c[1] - d / 2;
-					Integer y = shore(g, x0, z0, facing, kind.width(), kind.depth());
+					Integer y = kind == BuildingKind.PORT ? port(g, x0, z0, facing, kind.width(), kind.depth())
+							: shore(g, x0, z0, facing, kind.width(), kind.depth());
 					if (y != null) {
 						return new Site(x0, z0, y, facing, w, d);
 					}
@@ -132,6 +143,69 @@ public final class SiteFinder {
 				int above = max - g.height(x, z);
 				if (above < 0 || above > MAX_DECK_HEIGHT) {
 					return null;
+				}
+			}
+		}
+		return max;
+	}
+
+	/** Rows of a port between its land end and open water that may be either: the wharf is built out over both. */
+	public static final int WHARF_ROWS = 4;
+
+	/**
+	 * Like {@link #shore} for the much wider port, which can't hope for a dead straight shore: the
+	 * land end may dip into the water at its sides (only its middle, where the way in is, must be
+	 * dry), and the wharf rows may be land or water as the shore wiggles. Past the wharf it must all
+	 * be open water for the pier and the ship.
+	 *
+	 * @return the deck height if a port fits here, else null
+	 */
+	@Nullable
+	static Integer port(Ground g, int x0, int z0, String facing, int planW, int planD) {
+		int landFrom = planD - BuildingKind.DOCK_LAND_ROWS;
+		int wharfFrom = landFrom - WHARF_ROWS;
+		int min = Integer.MAX_VALUE;
+		int max = Integer.MIN_VALUE;
+		int dry = 0;
+		for (int pz = landFrom; pz <= planD; pz++) {
+			for (int px = 0; px < planW; px++) {
+				int[] rc = rotate(px, pz, facing, planW, planD);
+				int x = x0 + rc[0];
+				int z = z0 + rc[1];
+				boolean middle = Math.abs(px - planW / 2) <= 1;
+				if (g.water(x, z)) {
+					if (middle) {
+						return null;
+					}
+					continue;
+				}
+				if (!g.clear(x, z)) {
+					return null;
+				}
+				dry++;
+				int h = g.height(x, z);
+				min = Math.min(min, h);
+				max = Math.max(max, h);
+				if (max - min > MAX_STEP) {
+					return null;
+				}
+			}
+		}
+		if (dry < (planD + 1 - landFrom) * planW / 2) {
+			return null; // mostly water: not a shore
+		}
+		for (int pz = 0; pz < landFrom; pz++) {
+			for (int px = 0; px < planW; px++) {
+				int[] rc = rotate(px, pz, facing, planW, planD);
+				int x = x0 + rc[0];
+				int z = z0 + rc[1];
+				int above = max - g.height(x, z);
+				if (g.water(x, z)) {
+					if (above < 0 || above > MAX_DECK_HEIGHT) {
+						return null;
+					}
+				} else if (pz < wharfFrom || !g.clear(x, z) || above < 0 || above > MAX_STEP + 1) {
+					return null; // land out where the ship goes, or a bank the wharf can't be laid over
 				}
 			}
 		}

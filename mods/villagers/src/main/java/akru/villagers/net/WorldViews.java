@@ -147,6 +147,14 @@ public final class WorldViews {
 				vm.kv(r.status.displayName(), who);
 			}
 		}
+		if (!w.kingdoms.isEmpty()) {
+			vm.header("Kingdoms");
+			for (akru.villagers.world.Kingdom k : w.kingdoms) {
+				List<String> others = k.members.stream().filter(m -> m != k.capital).map(m -> name(data, m)).toList();
+				vm.kv(k.name, "capital " + name(data, k.capital) + "; " + String.join(", ", others) + " · since " + k.founded + " (" + k.how
+						+ ") · coin: " + k.coin);
+			}
+		}
 		List<Relation> lords = w.relations.stream().filter(r -> r.overlord != null).toList();
 		if (!lords.isEmpty()) {
 			vm.header("Vassals");

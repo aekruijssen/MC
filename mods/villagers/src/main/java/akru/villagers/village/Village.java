@@ -62,9 +62,26 @@ public final class Village {
 	public long lastDeparture = -1000;
 	/** Day index of the last try at finding land for a civic building. */
 	public long lastBuildAttempt = -1000;
+	/** The day the last of its people were gone, or {@link #PEOPLED} while it has people. */
+	public long emptySince = PEOPLED;
+	public static final long PEOPLED = Long.MIN_VALUE;
+	/** When it was given up as abandoned, or null. */
+	public String abandoned;
+	/** Ruin waiting for its land to be loaded: "abandon" (every building) or "sack" (a few). */
+	public List<String> pendingRuin = new ArrayList<>();
 	/** What the village is building now, if anything. */
 	@Nullable
 	public akru.villagers.village.build.Project project;
+	/** Its record of wrongdoing: fines owed, outlaws, its own people caught, recent cases. */
+	public akru.villagers.village.justice.JusticeBook justice = new akru.villagers.village.justice.JusticeBook();
+	/** Disasters under way. */
+	public List<akru.villagers.village.disaster.Disaster> disasters = new ArrayList<>();
+	/** Roads being laid, and those already planned. */
+	public akru.villagers.village.build.Roads roads = new akru.villagers.village.build.Roads();
+	/** What was last set out in the storehouse to show the stores, by good, so what's been taken or added since can be told. */
+	public java.util.Map<akru.villagers.village.economy.Good, Integer> storesShown;
+	/** What it remembers of each player, and what it asks of them. */
+	public akru.villagers.player.VillagePlayers players = new akru.villagers.player.VillagePlayers();
 
 	static final com.google.gson.Gson GSON = new com.google.gson.GsonBuilder().create();
 
@@ -90,7 +107,18 @@ public final class Village {
 	}
 
 	public boolean isNear(String dim, BlockPos pos, int radius) {
-		return dimension.equals(dim) && center.getSquaredDistance(pos) <= (double) radius * radius;
+		int r = reach(radius);
+		return dimension.equals(dim) && center.getSquaredDistance(pos) <= (double) r * r;
+	}
+
+	/** How far the village reaches: at least {@code radius}, and further as it builds outward, out past its furthest building. */
+	public int reach(int radius) {
+		double r = radius;
+		for (akru.villagers.village.build.Building b : buildings) {
+			int[] c = b.centre();
+			r = Math.max(r, Math.hypot(c[0] - center.getX(), c[2] - center.getZ()) + Math.max(b.width, b.depth) / 2.0 + 16);
+		}
+		return (int) Math.ceil(r);
 	}
 
 	public NbtCompound toNbt() {
@@ -149,8 +177,30 @@ public final class Village {
 		t.putLong("lastArrival", lastArrival);
 		t.putLong("lastDeparture", lastDeparture);
 		t.putLong("lastBuildAttempt", lastBuildAttempt);
+		t.putLong("emptySince", emptySince);
+		if (abandoned != null) {
+			t.putString("abandoned", abandoned);
+		}
+		if (!pendingRuin.isEmpty()) {
+			t.putString("pendingRuin", String.join(",", pendingRuin));
+		}
 		if (project != null) {
 			t.putString("project", GSON.toJson(project));
+		}
+		if (!justice.empty()) {
+			akru.villagers.core.LongStrings.put(t, "justice", GSON.toJson(justice));
+		}
+		if (storesShown != null) {
+			t.putString("storesShown", GSON.toJson(storesShown));
+		}
+		if (!roads.planned.isEmpty()) {
+			akru.villagers.core.LongStrings.put(t, "roads", GSON.toJson(roads));
+		}
+		if (!disasters.isEmpty()) {
+			t.putString("disasters", GSON.toJson(disasters));
+		}
+		if (players.busy()) {
+			akru.villagers.core.LongStrings.put(t, "players", GSON.toJson(players));
 		}
 		return t;
 	}
@@ -213,6 +263,55 @@ public final class Village {
 					v.project = null;
 				}
 			}
+			if (t.contains("justice")) {
+				akru.villagers.village.justice.JusticeBook jb = GSON.fromJson(akru.villagers.core.LongStrings.get(t, "justice"), akru.villagers.village.justice.JusticeBook.class);
+				if (jb != null) {
+					if (jb.wanted == null) {
+						jb.wanted = new java.util.LinkedHashMap<>();
+					}
+					if (jb.convictions == null) {
+						jb.convictions = new java.util.LinkedHashMap<>();
+					}
+					if (jb.cases == null) {
+						jb.cases = new java.util.ArrayList<>();
+					}
+					v.justice = jb;
+				}
+			}
+			if (t.contains("storesShown")) {
+				java.util.Map<akru.villagers.village.economy.Good, Integer> m = GSON.fromJson(t.getString("storesShown"),
+						new com.google.gson.reflect.TypeToken<java.util.HashMap<akru.villagers.village.economy.Good, Integer>>() {
+						}.getType());
+				v.storesShown = m;
+			}
+			if (t.contains("roads")) {
+				akru.villagers.village.build.Roads r = GSON.fromJson(akru.villagers.core.LongStrings.get(t, "roads"), akru.villagers.village.build.Roads.class);
+				if (r != null && r.todo != null && r.planned != null) {
+					r.todo.removeIf(x -> x == null || x.kind == null);
+					v.roads = r;
+				}
+			}
+			if (t.contains("disasters")) {
+				akru.villagers.village.disaster.Disaster[] ds = GSON.fromJson(t.getString("disasters"), akru.villagers.village.disaster.Disaster[].class);
+				for (akru.villagers.village.disaster.Disaster d : ds) {
+					if (d != null && d.kind != null) {
+						v.disasters.add(d);
+					}
+				}
+			}
+			if (t.contains("players")) {
+				akru.villagers.player.VillagePlayers vp = GSON.fromJson(akru.villagers.core.LongStrings.get(t, "players"), akru.villagers.player.VillagePlayers.class);
+				if (vp != null) {
+					vp.quests.removeIf(q -> q == null || q.kind == null);
+					if (vp.citizens == null) {
+						vp.citizens = new java.util.LinkedHashMap<>();
+					}
+					if (vp.office == null) {
+						vp.office = new akru.villagers.player.Office();
+					}
+					v.players = vp;
+				}
+			}
 			if (t.contains("buildings")) {
 				akru.villagers.village.build.Building[] bs = GSON.fromJson(akru.villagers.core.LongStrings.get(t, "buildings"), akru.villagers.village.build.Building[].class);
 				for (akru.villagers.village.build.Building b : bs) {
@@ -228,6 +327,11 @@ public final class Village {
 			v.lastArrival = t.getLong("lastArrival");
 			v.lastDeparture = t.getLong("lastDeparture");
 			v.lastBuildAttempt = t.getLong("lastBuildAttempt");
+		}
+		v.emptySince = t.contains("emptySince") ? t.getLong("emptySince") : PEOPLED;
+		v.abandoned = t.contains("abandoned") ? t.getString("abandoned") : null;
+		if (t.contains("pendingRuin") && !t.getString("pendingRuin").isEmpty()) {
+			v.pendingRuin.addAll(List.of(t.getString("pendingRuin").split(",")));
 		}
 		return v;
 	}

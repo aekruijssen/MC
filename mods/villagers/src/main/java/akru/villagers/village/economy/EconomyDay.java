@@ -35,10 +35,15 @@ public final class EconomyDay {
 	 * @param festivals Festival spending 0..100
 	 */
 	public record Inputs(List<Person> people, EnvironmentProfile env, Season season, float taxes, float trade, float defence, float festivals,
-			boolean festivalToday, boolean granary, boolean learning, boolean market, boolean dock) {
+			boolean festivalToday, boolean granary, boolean learning, boolean market, boolean dock, Hardship hardship) {
 		public Inputs(List<Person> people, EnvironmentProfile env, Season season, float taxes, float trade, float defence, float festivals,
 				boolean festivalToday, boolean granary, boolean learning, boolean market) {
 			this(people, env, season, taxes, trade, defence, festivals, festivalToday, granary, learning, market, false);
+		}
+
+		public Inputs(List<Person> people, EnvironmentProfile env, Season season, float taxes, float trade, float defence, float festivals,
+				boolean festivalToday, boolean granary, boolean learning, boolean market, boolean dock) {
+			this(people, env, season, taxes, trade, defence, festivals, festivalToday, granary, learning, market, dock, Hardship.NONE);
 		}
 	}
 
@@ -61,7 +66,8 @@ public final class EconomyDay {
 		Ledger day = new Ledger();
 		day.days = 1;
 		EnvironmentProfile env = in.env();
-		float cold = env.climate.cold(in.season());
+		Hardship hard = in.hardship() == null ? Hardship.NONE : in.hardship();
+		float cold = (float) Math.min(1, env.climate.cold(in.season()) + hard.cold());
 		int pop = in.people().size();
 
 		// what people will need today (inputs for workshops are added as they work)
@@ -88,7 +94,7 @@ public final class EconomyDay {
 		need.put(Good.ARMS, adults * 0.004 + militia * 0.02 * (0.5 + in.defence() / 100.0));
 		need.put(Good.WOOL, pop * 0.02 * (0.5 + cold));
 		need.put(Good.LEATHER, pop * 0.015 * (0.5 + cold));
-		need.put(Good.HERBS, pop * 0.01 + elders * 0.03);
+		need.put(Good.HERBS, (pop * 0.01 + elders * 0.03) * (1 + 3 * hard.sick()));
 		need.put(Good.PAPER, in.learning() ? 0.1 + pop * 0.005 : pop * 0.002);
 
 		// --- work ---
@@ -100,9 +106,9 @@ public final class EconomyDay {
 			}
 			Trades.Trade trade = Trades.of(p.profession());
 			double effort = p.work() * (0.6 + Math.min(100, p.skill()) / 100.0 * 0.9) * (0.7 + p.mood() / 100.0 * 0.5)
-					* (trade.tools() ? toolFactor : 1.0);
+					* (trade.tools() ? toolFactor : 1.0) * (1 - hard.sick());
 			if (trade == Trades.LABOUR) {
-				labour(e, day, env, in.season(), effort, need);
+				labour(e, day, env, in.season(), effort, need, hard);
 				continue;
 			}
 			double f = 1;
@@ -123,7 +129,7 @@ public final class EconomyDay {
 				Ledger.put(day.consumed, i.good(), e.take(i.good(), used));
 			}
 			for (Trades.Output o : trade.outputs()) {
-				double made = o.rate() * effort * f * (Trades.raw(o.good()) ? env.yield(o.good(), in.season()) : 1.0)
+				double made = o.rate() * effort * f * (Trades.raw(o.good()) ? env.yield(o.good(), in.season()) * hard.yield(o.good()) : 1.0)
 						* (in.dock() && o.good() == Good.FISH ? DOCK_CATCH : 1.0);
 				e.add(o.good(), made);
 				Ledger.put(day.produced, o.good(), made);
@@ -227,7 +233,7 @@ public final class EconomyDay {
 	}
 
 	/** General labour splits between wood, stone and ore by what the land offers and what's needed. */
-	private static void labour(Economy e, Ledger day, EnvironmentProfile env, Season season, double effort, Map<Good, Double> need) {
+	private static void labour(Economy e, Ledger day, EnvironmentProfile env, Season season, double effort, Map<Good, Double> need, Hardship hard) {
 		double woodPull = env.abundance(Good.WOOD) * (1 + need.getOrDefault(Good.WOOD, 0.0) * 2 + (e.daysOf(Good.WOOD) < 10 ? 1 : 0));
 		double stonePull = env.abundance(Good.STONE) * 0.6;
 		double orePull = env.abundance(Good.ORE) * 0.8;
@@ -240,7 +246,7 @@ public final class EconomyDay {
 		double[] pulls = {woodPull, stonePull, orePull, gardenPull};
 		Good[] goods = {Good.WOOD, Good.STONE, Good.ORE, Good.PRODUCE};
 		for (int i = 0; i < goods.length; i++) {
-			double made = Trades.LABOUR_RATE * effort * pulls[i] / total * env.yield(goods[i], season) * (goods[i] == Good.ORE ? 0.4 : 1.0);
+			double made = Trades.LABOUR_RATE * effort * pulls[i] / total * env.yield(goods[i], season) * hard.yield(goods[i]) * (goods[i] == Good.ORE ? 0.4 : 1.0);
 			e.add(goods[i], made);
 			Ledger.put(day.produced, goods[i], made);
 		}

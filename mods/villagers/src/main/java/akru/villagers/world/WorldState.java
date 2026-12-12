@@ -48,10 +48,31 @@ public final class WorldState {
 		public long posted;
 	}
 
+	/** A village that's gone: where its ruins stand, and its story. */
+	public static final class Ruin {
+		public String name = "";
+		public String dimension = "minecraft:overworld";
+		public int x;
+		public int z;
+		/** How it came to its end ("raiders from Brook burnt it"). */
+		public String fate = "";
+		public int yearsAgo;
+		/** The village nearest it, whose people remember it. */
+		public int near;
+		/** Its ruins are in the world (or it was a real village that fell). */
+		public boolean built;
+		/** The building style of its ruins. */
+		public String style = "";
+	}
+
 	public Map<Integer, Node> nodes = new TreeMap<>();
+	/** Villages that are gone, and where their ruins stand. */
+	public List<Ruin> ruins = new ArrayList<>();
 	public List<Edge> edges = new ArrayList<>();
 	public List<Relation> relations = new ArrayList<>();
 	public List<Region> regions = new ArrayList<>();
+	/** Realms of a capital and the villages that owe it fealty. */
+	public List<Kingdom> kingdoms = new ArrayList<>();
 	public List<News> news = new ArrayList<>();
 	public List<String> chronicle = new ArrayList<>();
 	/** How many of each village's society events have already gone out as news. */
@@ -64,6 +85,8 @@ public final class WorldState {
 	public long lastDay = -1;
 	/** Set when the map changed, so regions are worked out again. */
 	public boolean regionsStale = true;
+	/** Word of what players did, on its way between villages. */
+	public List<akru.villagers.player.Reputation.Word> word = new ArrayList<>();
 
 	// lookups, rebuilt when the lists change size (they're only ever added to or removed from)
 	private transient Map<Long, Edge> edgeIndex;
@@ -198,10 +221,14 @@ public final class WorldState {
 		if (w.relations == null) w.relations = new ArrayList<>();
 		if (w.regions == null) w.regions = new ArrayList<>();
 		if (w.news == null) w.news = new ArrayList<>();
+		if (w.kingdoms == null) w.kingdoms = new ArrayList<>();
+		if (w.ruins == null) w.ruins = new ArrayList<>();
 		if (w.chronicle == null) w.chronicle = new ArrayList<>();
 		if (w.eventsSeen == null) w.eventsSeen = new TreeMap<>();
 		if (w.regionNames == null) w.regionNames = new TreeMap<>();
 		if (w.regionHistory == null) w.regionHistory = new TreeMap<>();
+		if (w.word == null) w.word = new ArrayList<>();
+		w.word.removeIf(x -> x == null || x.player == null);
 		w.relations.removeIf(r -> r == null);
 		w.edges.removeIf(e -> e == null);
 		for (Relation r : w.relations) {

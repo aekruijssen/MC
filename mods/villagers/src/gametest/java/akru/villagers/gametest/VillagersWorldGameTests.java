@@ -361,8 +361,29 @@ public class VillagersWorldGameTests implements FabricGameTest {
 		ctx.complete();
 	}
 
-	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_world_debug")
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_world_debug", tickLimit = 100)
 	public void opsCanForceARaidAndACaravan(TestContext ctx) {
+		// raiders and caravans come in on ticking ground: keep the land between here and the way in
+		// loaded and ticking, wherever this test's plot happens to be
+		BlockPos centre = ctx.getAbsolutePos(new BlockPos(4, 2, 4));
+		List<long[]> forced = new ArrayList<>();
+		for (int cx = (centre.getX() >> 4) - 1; cx <= ((centre.getX() + 64) >> 4) + 1; cx++) {
+			for (int cz = (centre.getZ() >> 4) - 1; cz <= (centre.getZ() >> 4) + 1; cz++) {
+				if (ctx.getWorld().setChunkForced(cx, cz, true)) {
+					forced.add(new long[]{cx, cz});
+				}
+			}
+		}
+		ctx.waitAndRun(20, () -> {
+			try {
+				raidAndCaravan(ctx);
+			} finally {
+				forced.forEach(c -> ctx.getWorld().setChunkForced((int) c[0], (int) c[1], false));
+			}
+		});
+	}
+
+	private void raidAndCaravan(TestContext ctx) {
 		var server = ctx.getWorld().getServer();
 		WorldData data = WorldData.get(server);
 		Village here = villageHere(ctx, "Testmoor");
@@ -374,7 +395,9 @@ public class VillagersWorldGameTests implements FabricGameTest {
 			check(raid.startsWith(other.name + " raided " + here.name), raid);
 			check(here.society.events.stream().anyMatch(e -> e.kind == HistoricalEvent.Kind.RAID), "the village counts it as an attack");
 			String caravan = WorldLife.debug(server, data, here, other, WorldLife.Debug.CARAVAN);
-			check(caravan.startsWith("A caravan from"), caravan);
+			BlockPos way = WorldLife.approach(ctx.getWorld(), here, other, 56);
+			check(caravan.startsWith("A caravan from"), caravan + " (the way in: " + way + " on "
+					+ (way == null ? "nothing" : ctx.getWorld().getBlockState(way.down())) + ")");
 			String war = WorldLife.debug(server, data, here, other, WorldLife.Debug.WAR);
 			check(data.world.relation(here.id, other.id).status == Relation.Status.WAR, war);
 			WorldLife.debug(server, data, here, other, WorldLife.Debug.PEACE);

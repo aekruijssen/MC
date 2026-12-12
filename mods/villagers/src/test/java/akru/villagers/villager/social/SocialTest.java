@@ -138,4 +138,22 @@ class SocialTest {
 		assertTrue(m.isGrieving());
 		assertTrue(m.moodEffect() >= -30 && m.moodEffect() <= 30);
 	}
+
+	@org.junit.jupiter.api.Test
+	void theForgivingMakeUpAndGrudgeHoldersHardlyEver() {
+		akru.villagers.villager.personality.Personality warm = new akru.villagers.villager.personality.Personality()
+				.set(akru.villagers.villager.personality.Axis.WARMTH, 0.8f);
+		java.util.Set<akru.villagers.villager.personality.Trait> none = java.util.EnumSet.noneOf(akru.villagers.villager.personality.Trait.class);
+		float plain = SocialLogic.reconcileChance(warm, none, 0.2f, 5, 1);
+		float forgiving = SocialLogic.reconcileChance(warm, java.util.EnumSet.of(akru.villagers.villager.personality.Trait.FORGIVING), 0.2f, 5, 1);
+		float grudge = SocialLogic.reconcileChance(warm, java.util.EnumSet.of(akru.villagers.villager.personality.Trait.GRUDGE_HOLDER), 0.2f, 5, 1);
+		org.junit.jupiter.api.Assertions.assertTrue(forgiving > plain && plain > grudge * 5, plain + " " + forgiving + " " + grudge);
+		org.junit.jupiter.api.Assertions.assertEquals(0f, SocialLogic.reconcileChance(warm, none, 0.2f, 0, 1), "not the same day");
+		org.junit.jupiter.api.Assertions.assertTrue(SocialLogic.reconcileChance(warm, none, 0.2f, 12, 1) > SocialLogic.reconcileChance(warm, none, 0.2f, 2, 1),
+				"time heals");
+		Relationship r = new Relationship();
+		r.affinity = -50;
+		SocialLogic.reconcile(r);
+		org.junit.jupiter.api.Assertions.assertTrue(r.affinity > -30 && r.affinity < 0, "warmer, though not friends yet: " + r.affinity);
+	}
 }

@@ -92,10 +92,34 @@ public final class VillagersConfig {
 	public boolean liveRaids = true;
 	/** Live raids may break blocks (a ravager comes too, in total war only). */
 	public boolean conflictBlockDamage = false;
+	/** Players' offences in villages are judged (fines, outlawry, golems), and villagers steal and brawl and are punished. */
+	public boolean justice = true;
+	/** Villages suffer disasters from their land and the season: fires, floods, droughts, harsh winters, storms, rockfalls, sickness. */
+	public boolean disasters = true;
+	/** How often disasters strike: 1 as designed, 0.5 half as often, 2 twice. */
+	public double disasterRate = 1.0;
+	/** Villagers keep routines by who they are: lessons, office hours, the watch, market, the tavern, and laying roads. */
+	public boolean routines = true;
+	/** Villagers speak their minds in bubbles over their heads, greet players, and talk among themselves. */
+	public boolean chatter = true;
+	/** Villages lay roads: paths to their buildings, and trails with lamps and signposts toward villages they know by land. */
+	public boolean roads = true;
+	/** Peddlers, caravans and boats come and go on the ways between villages while players are about. */
+	public boolean traffic = true;
+	/** Villages that empty out fall into ruin, sacked villages are left half ruined (with conflictBlockDamage), and lost villages of the past stand in ruins near living ones. Only the mod's own buildings ever decay. */
+	public boolean ruins = true;
 	/** Settlements players built themselves can be raided in the flesh too (their stores are raided either way). */
 	public boolean conflictInvolvesPlayerBuilds = false;
 	/** Caravans you can see: a trader and llamas walk into a village near you when a trade route brings goods. */
 	public boolean caravans = true;
+
+	// --- Players (Phase 4) ---
+	/** Villages remember what each player does, word of it travels, and standing moves prices (Hated: no trade). */
+	public boolean reputation = true;
+	/** Villages post requests from what they really need (supplies, materials, hunts, letters), paid from their treasury. */
+	public boolean villageRequests = true;
+	/** Players can become citizens of a village (with standing and days lived there), vote in its elections, stand, and lead it. */
+	public boolean citizenship = true;
 
 	// --- Events / history ---
 	/** Max entries kept in the world event log (older ones are dropped; village chronicles are kept separately). */

@@ -211,6 +211,105 @@ In-game (`VillagersWorldGameTests`, part 1, +5, 47 total):
 - a player who walks from one village to another within ten days carries word between them, but not after a longer journey;
 - the world map is saved with the world.
 
+### Phase 4, part 1: standing and requests
+
+Unit:
+- `ReputationTest`: deeds add up and fade with a half-life; repeated everyday deeds are capped; scores stay within ±100 and map to tiers (only the hated can't trade); people's feelings count more the more of them know you; notable deeds travel at half weight per village over known, passable ways and no further than two villages, and arrive as heard deeds.
+- `QuestBoardTest`: a village short of grain asks for it, a well-stocked content one asks nothing; a building project's missing materials are asked for; hunts after attacks; a letter of peace to the tense neighbour, not the one at war; never more than four open or more than half the treasury promised; a poor village still asks but can't pay; deliveries are paid as they come and shared between helpers; requests come down when done, stale or no longer needed; held items find their request.
+- `VillageTest.standingAndRequestsSurviveSaving`.
+
+In-game (`VillagersPlayerGameTests`, +5, 65 total):
+- a hungry village posts a request for grain; a player hands in wheat by sneak + right-click, only what was wanted is taken, it goes into the stores, is paid from the treasury, raises their standing and names them in the chronicle;
+- killing two villagers makes a player hated, and villagers then refuse to trade;
+- a tense village asks for a letter of peace; an empty-handed chat hands it over; the sending village won't take it back, the other village does, its opinion rises, the carrier is paid and both villages think well of them;
+- word of a killing reaches a neighbour along a known way in a few days, at half weight;
+- killing monsters in a village counts towards its hunt, which pays when done; kills far from any village don't count.
+- Found by these tests: a letter's payment lands in the hand the letter was in (that's fine, but the test assumed an empty hand), and `getSlotWithStack` doesn't find items with NBT.
+
+### Phase 4, part 2: citizenship, elections and office
+
+Unit:
+- `CitizenshipTest`: open villages ask fewer days of newcomers, elders more, the Warden fewer, and chiefs and theocracies ask for friends; who may become a citizen (standing, days lived, one village at a time, not from an enemy in wartime); belonging adds at home, and war, raiding, embargo and alliance between your home and another village colour how it sees you; players' refs are never taken for villagers'.
+- `BallotTest`: every villager votes once and the respected usually win; candidates vote for themselves; voters' feelings tip them; citizens' votes count (others' don't) and can decide a close race; an unpopular government hurts the incumbent and a popular one helps; a well-liked citizen can win; nobody standing, nobody wins; candidates are found by id or name.
+- `OfficeTest`: a policy moves at most 25 a season, each policy once a season, within 0–100; a higher levy costs legitimacy and a lower one gains less, festival spending pleases; one law a season.
+- `VillageTest.citizensBallotsAndOfficeSurviveSaving`. The existing society tests pass with elections now counted vote by vote.
+
+In-game (`VillagersPlayerGameTests`, +2, 67 total):
+- through the real commands: a village turned to an elected mayor; days lived count once a day; a player who's lived there long enough and is welcome becomes a citizen; once a friend they stand, are on the ballot with villagers, vote, and win when the village loves them; the count is in the chronicle and the village's history; as mayor they raise the levy one step (legitimacy falls), can't change it again that season, and make a law; the village's own day leaves them in office; giving up citizenship gives up office;
+- a citizen of a village at war is distrusted by the enemy and can't change sides, but is one of their own at home.
+
+Manual check: load `millbrook` with `spawn`, `/villagers edit <id> citizen <you> add`, `/villagers edit <id> standing <you> 60`, `/villagers citizenship stand`, `/villagers edit <id> election open`, `/villagers vote <you>`, `/villagers edit <id> election hold`; then the village screen's Standing tab and `/villagers office`.
+
+### Phase 4, part 3: disasters
+
+Unit:
+- `DisastersTest`: the land decides what can happen (no flood without a river or coast, fire and sickness anywhere, no harsh winter in summer, dry woods burn twice as often); crowding and hunger breed sickness, and a rate of 0 turns them off; a river village floods about as often as designed over 200 years; at most one of each kind and two in all, with lengths and severities in range; what a fire, a flood and a drought take at once; how droughts, floods, harsh winters, storms and sickness weigh on the days, compounding; friends send what they can spare of the right goods (more the fonder they are, keeping enough for themselves), others nothing.
+- `EconomyDayTest.hardTimesCutWhatTheLandGivesAndWhoCanWork`: a drought means less grain, sickness fewer at work and more herbs wanted, a harsh winter more wood burned.
+- `QuestBoardTest.afterADisasterTheVillageAsksForReliefAndPaysMore`: relief for the good that helps most, paid more and earning more standing, one at a time.
+- `VillageTest.disastersSurviveSaving`.
+
+In-game (`VillagersPlayerGameTests`, +1, 68 total):
+- a fire struck through the command burns wood, a friendly neighbour sends wood and is remembered for it, the chronicle and the village's history record it, people are shaken, and it's over the same day; a drought lasts, cuts the land's yield and brings a relief request; the village's own day rolls for disasters; ops can end them.
+
+Manual check: stand in a village and `/villagers edit here disaster strike fire 100` (smoke and flames over a house), `storm` (lightning), `rockfall`, `harsh_winter` (snow); then the overview's Troubles line and the Requests tab.
+
+### Phase 4, part 4: crime and justice, laws that matter
+
+Unit:
+- `JusticeTest`: laws are known by name with or without "the", repealed ones do nothing, and every culture has laws that do something; a first tree, and a guest's first small offence under guest right, are let off (not the village's own, never attacks); elders fine less than a Warden, guilds hard on theft, repeat offenders more, fines capped, priests set penance; a killing makes an outlaw unless there's a blood price (which a Warden ignores); watchful villages catch more; who does wrong (the miserable, hungry, greedy, scheming, volatile; rarely the honest; less where watched; a few cases a year in a village of twenty); each government punishes its own way, with exile for the incorrigible; the book keeps accounts (fines fall due, unpaid makes an outlaw, paying all lifts it, warnings count next time, cases capped).
+- `DisastersTest.lawsHelp`: the lantern law means fewer fires, healers ease sickness.
+- `VillageTest.justiceSurvivesSaving`.
+
+In-game (`VillagersPlayerGameTests`, +2, 70 total):
+- breaking a bed in a generated village in sight of its people is fined once a day; handing emeralds to a villager pays it into the treasury; a killing makes an outlaw, proclaimed in the chronicle, whom villagers won't deal with and whose iron golem goes for them; paying the price in full pardons them;
+- felling a tree is no offence without a forest law, and a warning with one.
+- Found by these tests: the emerald hand-in was never wired in (an edit that didn't match its indentation).
+
+Manual check: in a generated village with someone watching, break a bed (fine, Standing tab shows it), `/villagers justice`, hand emeralds to a villager; `/villagers edit here justice <you> charge murder` and watch the golem; `/villagers edit here justice <you> pardon`.
+
+### Phase 4, part 5: places, routines, roads and traffic
+
+Unit:
+- `PlacesTest`: every establishment but a burial ground has a building, and every building founds a place that lives in it; establishments without a building come in order (well and tavern first), closed ones never, a dock only on the shore, and an old building counts for the first of its kind; new places are named for the village; signs wrap names into four lines of fifteen letters; each establishment's building has its workstations and its name over the door (on solid wall, outside); the way in from the door is left clear; establishment projects cost something.
+- `DutiesTest`: children at school in the morning only, and only if there's a school; keepers keep their places in working hours, the innkeeper until late, and keeping comes first; the leader's morning office hours; the militia on watch by day (with days off) and all at dusk, never at night; builders on the road, traders at the afternoon market, the sociable at the tavern; wares by profession; a villager's roll is fixed for the day.
+- `RoadsTest`: paths can be walked side to side (no corner-cutting) and keep to the straight line; door paths run to the centre once and stop short of it, the rest dropped when they meet a road, none for buildings out in the fields; trails have a signpost beside the start pointing the way, a lamp every sixteen blocks, run out to their reach (or halfway to a near neighbour), and none to a village next door; planning stops when there's too much to do, and remembers to plan later.
+- `TrafficTest`: busier with trade, quieter in tension and embargo, none at war, never overboard; boats by sea, peddlers and caravans by land; boats steer for their mark, round an island by turning off, give up when boxed in, and turn gradually the short way round.
+
+In-game (`VillagersVillageGameTests`, +5, 75 total):
+- the tavern gets a house built for the village's own tavern (not a second one), with a smoker and barrels and its name on the sign;
+- a workshop founds itself with its tools, which are job sites a villager can take;
+- a builder at the door lays the path, clearing the grass, until it meets the old road; a lamp post and a signpost pointing to Saltmere;
+- a boat sails down a channel and lands its trader on the bank;
+- a farmer carries bread to the market stall and comes back with an emerald, and puts it away off duty; the teacher heads into the school they keep.
+
+Manual check: in a generated village, `/villagers edit here roads plan` then watch the builders (or `/villagers edit here roads lay 50`); `/villagers village build tavern` and read the sign; `/villagers edit here traffic boat in <other id>` on the coast and `traffic caravan out <other id>`; watch the market stall in the afternoon and the school in the morning.
+
+### Phase 4, part 6: village layout, squares and roads that follow the land
+
+Unit:
+- `LayoutTest`: neighbours fit the same both ways; a school isn't next to a tavern but is near the houses and the library; the town hall is central with the notice board beside it; the storehouse goes by the village's own farms; ten houses keep a lane between them, never block a door, and cluster rather than scatter; a house opens onto the street; the square goes as near the middle as it can with its fountain off the bell, and none where there's no open land; the same village grows the same way.
+- `PathFinderTest`: a walkable way across open ground; round a wall through its gap; round a hill rather than over it; a lane stops at the road it meets; a river crossed the short way, a pond gone round; a cliff can't be climbed; a long trail winds even on flat land but comes the same way each time; a trail keeps to a valley; a 900-block trail over rolling hills is found quickly.
+- `RoadsTest`: lanes are planned once and only meet a road after leaving the door; main streets are two wide with lamps beside them; trails are for the road crews and start with a signpost beside them pointing the way; old straight-line plans are dropped for new ones, keeping the count laid.
+- `BuildingPlansTest`: every square is paved edge to edge with benches, lamps and a way in on each side (a fountain, a tree, flower beds); houses have eaves, a plinth, porch lamps and a chimney that tops the roof (not the library).
+
+In-game (`VillagersVillageGameTests`, +3, 78 total):
+- builders lay a lane from the door round a well to the old road, never through the well;
+- the square is paved round the bell, with benches, lamps and something in the middle;
+- a new house walls no one in (a field of pigs is moved out of the way), and has its chimney and lanterns;
+- a road crew lays a trail two wide with its signpost.
+
+### Phase 4, part 7: villages that never run out of room
+
+Unit (`LayoutTest`, +2):
+- a village whose land is full out to 50 blocks grows out past it rather than giving up, and the next house goes beside the first in the new quarter;
+- a wooded hillside is terraced (the floor cut in halfway up the slope), but an open level field nearby is preferred.
+
+In-game (`VillagersVillageGameTests`, +1, 79 total):
+- a house goes up in woods on a bank: the trees on the site are felled whole, leaves and all.
+- Found by these tests: the step outside every door was skipped (the building's margin counted as inside it), and the site search missed the centre column.
+
+Manual check: `/villagers village build plaza` in a village and look at the square; `/villagers village build house` a few times and see the houses cluster facing the streets; `/villagers edit here roads plan`, wait a second or two, then `/villagers edit here roads` shows the trail steps and `roads lay 400` lays them (only where loaded); follow the signpost out of the village.
+
 ### Test states and debug commands
 
 - `ExampleStatesTest` also checks every bundled state: its world section refers to its own villages, wars and overlords are one of the pair, and the test states give every village a place, at least 200 blocks from the others.
@@ -228,3 +327,93 @@ Manual checks with the test states (load each with `spawn` in open land, conflic
 Not yet covered: the Serene Seasons bridge (needs Serene Seasons in the test environment), the
 client screens (manual check: press **I** in game, right-click a notice board, `/villagers world`), and building in a
 real generated village (manual check: visit a village for a few days, or `/villagers village build`).
+
+### Phase 4, part 8: villagers speak their minds
+
+Unit (`ChatterTest`, 7):
+- a hungry villager mostly talks about food, a fed one never complains of it;
+- they talk about what happened to them (a raid, a death in the family, by name);
+- views on other villages: news of a new one and which way it lies; what they made of a leader they saw for themselves; envy of a port; hearsay about other faiths is vague;
+- children don't talk politics; a grown-up who can't stand the mayor says so;
+- a listener agrees, disagrees calmly, rows if hot-tempered, or makes small talk;
+- greetings are said and done the village's way (gesture and words parsed from the culture);
+- they say where they're off to (the tavern, bed, market), but not for pottering about.
+
+In-game (`VillagersVillageGameTests`, +1, 80 total):
+- one villager says something in a bubble over their head, the other answers, they're better acquainted for it, and the bubbles go once said, leaving nothing behind.
+
+### Phase 4, part 9: quarrels, making up and festivals in the world
+
+Unit:
+- `DutiesTest`: on a festival day everyone (children too) gathers in the square from midday, but the tavern keeper keeps the tavern and some of the watch keep watch; the morning's work comes first; not on ordinary days.
+- `SocialTest`: the forgiving make up more readily than most, grudge-holders hardly ever, never the same day, and time heals; making up warms a rivalry without making them friends at once.
+
+In-game (`VillagersVillageGameTests`, +1, 81 total):
+- on a festival, villagers are sent to stand in a ring round the middle of the square, each in their own place.
+
+### Phase 4, part 10: work you can see
+
+Unit:
+- `StoreDisplayTest`: the stores are set out item for unit (grain as wheat and bread, tools one to a slot); when the barrels are full every good still gets a slot; what's taken or left is noticed; everything set out counts back as the same good.
+- `KitchenTest`: the cook makes what the pantry allows and varies the menu, bowls are simply to hand, five beetroot don't make a soup; supper is served from what's cooked (or a drink), never raw beetroot; the cook fetches only what the village can spare, and nothing while the pantry's full.
+- `DutiesTest`: producers take their harvest to the stores after the day's work; someone fetches water first thing; children go to school, not the well; the harvest waits on a festival day.
+
+In-game (`VillagersVillageGameTests`, +3, 84 total):
+- the stores are in the storehouse's barrels, and when a player takes the wheat the stores notice and are the poorer;
+- a farmer carries the harvest to the storehouse, out of their own pockets, keeping back seed potatoes, and a delivery isn't counted twice;
+- the tavern keeper fetches from the stores, carries it back, cooks, and a guest is served supper from the pantry;
+- (extended) the teacher stands at the front by the lectern, and a child sits at a desk and gets up after lessons, leaving no seat behind.
+
+### Phase 4, part 11: farms
+
+Unit:
+- `FarmsTest`: a village builds the farm it's short of (wheat for bread, cane for the library's paper but only with a library, a cow farm for meat, bees for the tavern's honey, a fish pond only by water); farms in proportion to the village, and a different crop from the field it has; each farm's trade, where honey, milk and cane go, every farm out with the farms and yielding something; farms fenced with one gate, farmland in reach of water, cane right by it, the pond two deep, three hives.
+- `DeliveryRoundsTest`: the stores first, then the tavern's honey and milk; with no tavern the honey goes to the stores; the library takes its cane.
+- `BuildingPlansTest`: (adjusted) only the fish pond is dug below the ground.
+
+In-game (`VillagersVillageGameTests`, +2, 86 total):
+- a wheat field is tilled, sown, watered and fenced with a gate; the farmer goes to the ripe wheat, harvests it into their pockets with a hoe in hand, and sows it again;
+- a cow farm is stocked with its herd (and not overstocked), and the butcher milks the cows.
+
+### Phase 4, part 16: mending, and the healer's herbs
+
+Unit:
+- `DeliveryRoundsTest`: the healer takes herbs and wax (the stores, with no healer).
+
+In-game (`VillagersRuinGameTests`, +1, 91 total):
+- a house is whole when built; a gap knocked in its front is noticed, mended in a day (paid for in wood) while a player's own block in the gap is left alone; with no wood, nothing's mended.
+
+### Phase 4, part 15: printing (Printing Press support)
+
+Unit:
+- `PressTest`: the news sheet has the paper's name and date, news from abroad, home lines without their dates, the realm and prices, or says it's a quiet week; it keeps to the first five items of news and the last six at home; the chronicle and the treaty record are paged books (signed agreements, lordship, memories); banknotes are named in the realm's coin.
+
+In-game (`VillagersPlayerGameTests`, +1, 90 total):
+- at the notice board, paper gets the village's news sheet with its home news (one sheet used), a book its chronicle, a book and quill its treaties, a stick nothing; emeralds get no notes outside a realm; in a realm they're changed for notes (into the treasury) and notes are paid out again; another village outside the realm won't take them, and a fallen realm's notes are worthless.
+- (changed) `aFarmerTakesBreadToMarketAndATeacherGoesToSchool` brings the teacher in after the school is built, so building it can't move them off the plot.
+
+### Phase 4, part 14: ruins
+
+Unit:
+- `RuinsTest`: nothing falls in a building left whole, roofs go before the ground floor, old ruins have less standing but never nothing; glass, doors, beds, lights, workstations and signs go, stone weathers mossy or cracked, paths to coarse dirt; a lost village's fate may name a real neighbour as its raiders or its heirs, never "null", and it lies 90 to 180 blocks off; the diary is paged to fit, losing nothing; graves say who lies there.
+
+In-game (`VillagersRuinGameTests`, 89 total):
+- an emptied village isn't given up at once, then is, is remembered by the world as a ruin, and falls into ruin when its land is loaded: no doors or beds, the roof falling in, a diary of its last days in a chest, and a grave for its dead; it's lived in again when people come back;
+- a lost village's ruins are raised: a well, houses and (fallen to raiders) a watchtower, with no doors or beds left, a diary telling of its end, and graves.
+(Both put the land back afterwards. `aNewHouseWallsNoOneIn` can fail now and then when its pig wanders back; it passes on a rerun.)
+
+### Phase 4, part 13: kingdoms
+
+Unit:
+- `KingdomsTest`: a conqueror with two vassals proclaims a realm (one isn't enough), a vassal's vassal is in it too and doesn't found its own; warm, trusting allies swear fealty to the biggest of them, but not without trust or to a smaller village; members take up the capital's laws one a season and never twice; members are allies; a realm loses a village that breaks away and falls when none are left; realms are saved with the world.
+- `ChatterTest`: the capital's people are proud of the realm, a vassal's people talk of their place under the capital.
+
+### Phase 4, part 12: ports
+
+Unit:
+- `PortTest`: the port has a wharf the full width, a pier out to the end, a ship beside the pier with masts, sails, a hull down in the water and chests in its hold, and the berths are open water with no rail in the way; a port fits a shore that wiggles, faces the village, and isn't put on dry land or at a cliff; a village builds one only with a dock, enough people, sea routes and a taste for trade, and only one; boats bring the two goods their village has most of (no weapons), the hold has a limit, boats setting out take the most plentiful; the plan turns with the port.
+- `BuildingPlansTest`: (adjusted) the port's ship sits below the deck.
+
+In-game (`VillagersVillageGameTests`, +1, 87 total):
+- a port goes up on a bay facing the village, with the ship's hull down by the water, a mast with a sail, chests in the hold and both boats tied up (and no more while they're there); a boat in from a fishing village unloads cod into the hold, and one setting out takes it away. (The test rims its bay and puts the ground back afterwards, so it doesn't flood the next plots.)
+

@@ -129,6 +129,7 @@ public final class DebugScreen extends Screen {
 			}
 			case "villageId" -> list("villages");
 			case "villager" -> list("villagers");
+			case "player" -> list("players");
 			case "state" -> list("states");
 			default -> List.of();
 		};

@@ -20,7 +20,8 @@ public enum MemoryType {
 	JUSTICE_DONE(0.5f, true),
 	CELEBRATED(0.3f, false),
 	ARRIVED(0.4f, true),
-	SAW_FRIEND_LEAVE(-0.3f, false);
+	SAW_FRIEND_LEAVE(-0.3f, false),
+	RECONCILED(0.35f, false);
 
 	private final float weight;
 	private final boolean lifeEvent;
