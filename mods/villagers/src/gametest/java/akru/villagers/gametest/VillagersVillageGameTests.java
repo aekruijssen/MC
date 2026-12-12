@@ -1208,6 +1208,29 @@ public class VillagersVillageGameTests implements FabricGameTest {
 		});
 	}
 
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_meeting", tickLimit = 300)
+	public void friendsGoToMeetEachOther(TestContext ctx) {
+		field(ctx);
+		var world = ctx.getWorld();
+		WorldData data = WorldData.get(world.getServer());
+		VillagerEntity a = ctx.spawnEntity(net.minecraft.entity.EntityType.VILLAGER, new BlockPos(2, 2, 2));
+		VillagerEntity b = ctx.spawnEntity(net.minecraft.entity.EntityType.VILLAGER, new BlockPos(14, 2, 14));
+		VillagerProfile pa = VillagerTracker.process(world, a, data);
+		VillagerProfile pb = VillagerTracker.process(world, b, data);
+		pa.relationships.getOrCreate(pb.profileId, pb.displayName()).affinity = 60;
+		pb.relationships.getOrCreate(pa.profileId, pa.displayName()).affinity = 60;
+		pa.duty = akru.villagers.villager.Duties.Duty.NONE;
+		pb.duty = akru.villagers.villager.Duties.Duty.NONE;
+		float before = pa.relationships.get(pb.profileId).familiarity;
+		check(akru.villagers.villager.ChatterLife.seek(world, data, a, 1.0) == b, "off to see a friend");
+		check(akru.villagers.villager.ChatterLife.meeting(a) && akru.villagers.villager.ChatterLife.meeting(b), "both on their way");
+		ctx.addInstantFinalTask(() -> {
+			check(a.squaredDistanceTo(b) <= 4 * 4, "close: " + Math.sqrt(a.squaredDistanceTo(b)));
+			check(!akru.villagers.villager.ChatterLife.meeting(a), "they've met");
+			check(pa.relationships.get(pb.profileId).familiarity > before, "and know each other better for it");
+		});
+	}
+
 	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_village_staff", tickLimit = 100)
 	public void aClericWorksAtTheHealersAndIsKeptToIt(TestContext ctx) {
 		field(ctx);

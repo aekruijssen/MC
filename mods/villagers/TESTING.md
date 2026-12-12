@@ -375,6 +375,16 @@ In-game (`VillagersVillageGameTests`, +2, 86 total):
 - a wheat field is tilled, sown, watered and fenced with a gate; the farmer goes to the ripe wheat, harvests it into their pockets with a hoe in hand, and sows it again;
 - a cow farm is stocked with its herd (and not overstocked), and the butcher milks the cows.
 
+### Phase 5, part 3: together
+
+Unit:
+- `ChatterTest`: villagers pass on the news, names as they are; children tell home news but not world news; the news is the chronicle's latest lines without their dates; anyone would rather see their partner than a stranger, a parent goes to their child, but grown strangers leave children be.
+
+In-game (`VillagersVillageGameTests`, +1, 95 total):
+- two friends twelve blocks apart, with time on their hands: one sets off to see the other, both walk, they meet and know each other better for it.
+
+Try it: stand in a village square on a quiet afternoon and watch people go to each other and talk for a few turns; at the tavern of an evening, listen for the village news.
+
 ### Phase 5, part 2: one person, one post
 
 Unit:

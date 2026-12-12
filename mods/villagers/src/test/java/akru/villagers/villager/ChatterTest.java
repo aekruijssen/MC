@@ -146,4 +146,55 @@ class ChatterTest {
 		assertTrue(proud, "the capital is proud of its realm");
 		assertTrue(under, "a vassal village talks of its place under the capital");
 	}
+
+	static Chatter.Scene withNews(Chatter.Scene b, List<String> news, List<String> abroad) {
+		return new Chatter.Scene(b.name(), b.village(), b.child(), b.mood(), b.moodReasons(), b.needs(), b.traits(), b.warmth(), b.temper(),
+				b.curiosity(), b.profession(), b.recent(), b.people(), b.leader(), b.leaderTitle(), b.isLeader(), b.leaderOpinion(), b.legitimacy(),
+				b.policies(), b.matters(), b.groups(), b.places(), b.homePort(), b.homeFaith(), b.sayings(), b.greeting(), b.season(), b.raining(),
+				b.festival(), news, abroad);
+	}
+
+	@Test
+	void villagersPassOnTheNewsKeepingNamesAsTheyAre() {
+		Chatter.Scene s = withNews(plain(), List.of("Bram Hale was born in Ashford to Ada and Tom Hale."), List.of("Oakvale was abandoned."));
+		List<Chatter.Line> lines = new java.util.ArrayList<>();
+		Chatter.news(s, lines, new Random(2));
+		assertEquals(2, lines.size());
+		assertTrue(lines.stream().allMatch(l -> l.topic() == Chatter.Topic.NEWS));
+		assertTrue(lines.get(0).text().contains("Bram Hale was born"), lines.get(0).text());
+		assertTrue(lines.get(1).text().contains("Oakvale was abandoned."), lines.get(1).text());
+		assertTrue(count(s, Chatter.Topic.NEWS, 400) > 40, "news is much talked of");
+	}
+
+	@Test
+	void childrenTellHomeNewsButNotWorldNews() {
+		Chatter.Scene kid = withNews(scene(fine(), EnumSet.noneOf(Trait.class), List.of(), List.of(), true, 0.3f, 10f), List.of("Settlers came."),
+				List.of("Oakvale was abandoned."));
+		List<Chatter.Line> lines = new java.util.ArrayList<>();
+		Chatter.news(kid, lines, new Random(3));
+		assertEquals(1, lines.size());
+		assertTrue(lines.get(0).text().startsWith("Guess what?") || lines.get(0).text().startsWith("Did you know?"), lines.get(0).text());
+	}
+
+	@Test
+	void newsIsTheChroniclesLatestLinesWithoutTheirDates() {
+		List<String> got = ChatterLife.news(List.of("10Sp1  Old news.", "10Sp4  Ada Fenn took charge of the mill.", "10Sp5  Settlers came: Bo, Cy."), 2);
+		assertEquals(List.of("Settlers came: Bo, Cy.", "Ada Fenn took charge of the mill."), got);
+		assertTrue(ChatterLife.news(List.of(), 3).isEmpty());
+	}
+
+	@Test
+	void anyoneWouldRatherSeeThoseTheyLove() {
+		VillagerProfile ada = new VillagerProfile(java.util.UUID.randomUUID(), java.util.UUID.randomUUID());
+		VillagerProfile tom = new VillagerProfile(java.util.UUID.randomUUID(), java.util.UUID.randomUUID());
+		VillagerProfile kid = new VillagerProfile(java.util.UUID.randomUUID(), java.util.UUID.randomUUID());
+		VillagerProfile stranger = new VillagerProfile(java.util.UUID.randomUUID(), java.util.UUID.randomUUID());
+		var r = ada.relationships.getOrCreate(tom.profileId, "Tom");
+		r.tags.add(akru.villagers.villager.social.RelationTag.PARTNER);
+		r.affinity = 50;
+		ada.relationships.getOrCreate(kid.profileId, "Kid").tags.add(akru.villagers.villager.social.RelationTag.CHILD);
+		assertTrue(ChatterLife.fondness(ada, tom, false, false) > ChatterLife.fondness(ada, stranger, false, false), "a partner before a stranger");
+		assertTrue(ChatterLife.fondness(ada, kid, false, true) >= 0, "a parent goes to their child");
+		assertTrue(ChatterLife.fondness(stranger, kid, false, true) < 0, "but grown strangers leave children be");
+	}
 }

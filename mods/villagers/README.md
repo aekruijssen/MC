@@ -240,6 +240,12 @@ A hungry villager with nothing in their pockets eats from the stores (up to thre
 - **Age shapes the day.** Teenagers have lessons in the morning and learn a parent's trade in the afternoon. Children play in the square after school. The old teach at the school now and then, sit out in the square of an afternoon, and tell tales at the tavern.
 - **The routine holds.** In working hours, villagers keep to their routine rather than wandering off with vanilla's own plans (hunger, danger and storms still come first).
 
+**Together.** Villagers seek each other out:
+- **Meeting up.** A villager with time on their hands goes to find someone: their partner, family, a friend (children go to other children, or their own family). The two walk to each other, greet and talk, and know each other a little better for it.
+- **Conversations that go on.** A line and its answer can lead to another, each taking a turn to bring something up, for a few turns, unless it ends in an argument.
+- **The talk of the village.** Villagers pass on the latest news from the village's chronicle (who was born, who came, who took over the mill) and, for the grown, word from abroad (wars, realms, abandoned villages). Talk is three times as likely at the tavern, in the square and at festivals.
+- **The old walk a little slower.**
+
 ## Controls & commands
 
 | Input | What it does |

@@ -235,7 +235,25 @@ public final class VillagerSimulation {
 
 	// ------------------------------------------------------------------ life stage
 
+	/** The old walk a little slower. */
+	static final java.util.UUID ELDER_PACE = java.util.UUID.fromString("6f1c2a0e-6c2b-4f0a-9d3e-0e1d2c3b4a59");
+
+	static void pace(VillagerEntity villager, LifeStage stage) {
+		var speed = villager.getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_MOVEMENT_SPEED);
+		if (speed == null) {
+			return;
+		}
+		boolean slow = speed.getModifier(ELDER_PACE) != null;
+		if (stage == LifeStage.ELDER && !slow) {
+			speed.addPersistentModifier(new net.minecraft.entity.attribute.EntityAttributeModifier(ELDER_PACE, "Elder's pace", -0.2,
+					net.minecraft.entity.attribute.EntityAttributeModifier.Operation.MULTIPLY_TOTAL));
+		} else if (stage != LifeStage.ELDER && slow) {
+			speed.removeModifier(ELDER_PACE);
+		}
+	}
+
 	private static void applyGrowth(VillagerEntity villager, VillagerProfile p, LifeStage stage, WorldData data) {
+		pace(villager, stage);
 		if (GrowthLogic.shouldBeVanillaBaby(stage)) {
 			if (!villager.isBaby() || villager.getBreedingAge() > GrowthLogic.HOLD_BABY_AGE / 2) {
 				villager.setBreedingAge(GrowthLogic.HOLD_BABY_AGE);

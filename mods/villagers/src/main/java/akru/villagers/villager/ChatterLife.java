@@ -75,7 +75,14 @@ public final class ChatterLife {
 	private record Bubble(ServerWorld world, UUID display, long until) {
 	}
 
-	private record Pending(ServerWorld world, UUID speaker, UUID listener, Chatter.Line line, long at) {
+	/**
+	 * A line to come: the listener answering the speaker's line; or, if {@code opens}, the speaker
+	 * starting the next turn of a conversation. {@code turns} is how many more turns it may run.
+	 */
+	private record Pending(ServerWorld world, UUID speaker, UUID listener, Chatter.Line line, long at, int turns, boolean opens) {
+		Pending(ServerWorld world, UUID speaker, UUID listener, Chatter.Line line, long at) {
+			this(world, speaker, listener, line, at, 0, false);
+		}
 	}
 
 	private static final Map<UUID, Bubble> BUBBLES = new HashMap<>();
@@ -188,13 +195,18 @@ public final class ChatterLife {
 		for (Pending p : due) {
 			if (p.world().getEntity(p.listener()) instanceof VillagerEntity listener && p.world().getEntity(p.speaker()) instanceof VillagerEntity speaker
 					&& listener.isAlive() && speaker.isAlive() && listener.squaredDistanceTo(speaker) < 64) {
-				if (SCRIPTED.equals(p.line().subject())) {
+				if (p.opens()) {
+					converse(p.world(), speaker, listener, p.line(), p.turns());
+				} else if (SCRIPTED.equals(p.line().subject())) {
 					face(listener, speaker);
 					say(p.world(), listener, p.line().text());
 				} else {
-					answer(p.world(), data, speaker, listener, p.line());
+					answer(p.world(), data, speaker, listener, p.line(), p.turns());
 				}
 			}
+		}
+		if (now % 10 == 0) {
+			meetings(data);
 		}
 		if (now % 20 != 0) {
 			return;
@@ -211,6 +223,7 @@ public final class ChatterLife {
 						greet(world, data, v, player);
 						if (seen.add(v.getUuid())) {
 							ambient(world, data, v);
+							seek(world, data, v, SEEK_CHANCE);
 						}
 					} catch (Exception ex) {
 						akru.villagers.Villagers.LOGGER.error("Chatter failed for {}", v.getUuid(), ex);
@@ -265,6 +278,9 @@ public final class ChatterLife {
 		if (SocietyLife.festivalToday(data, p) != null) {
 			chance *= 2.5;
 		}
+		if (gathered(p.duty)) {
+			chance *= 3; // at the tavern, the square, the festival: there's talk
+		}
 		if (RANDOM.nextDouble() > chance) {
 			return;
 		}
@@ -278,17 +294,159 @@ public final class ChatterLife {
 		}
 		// someone to tell?
 		VillagerEntity other = null;
-		for (VillagerEntity o : world.getEntitiesByClass(VillagerEntity.class, v.getBoundingBox().expand(4), o -> o != v && o.isAlive() && !o.isSleeping())) {
+		for (VillagerEntity o : world.getEntitiesByClass(VillagerEntity.class, v.getBoundingBox().expand(5), o -> o != v && o.isAlive() && !o.isSleeping())) {
 			if (!busy(world, o) && !o.hasCustomer()) {
 				other = o;
 				break;
 			}
 		}
 		if (other != null && !v.isBaby() && RANDOM.nextDouble() < 0.7) {
-			converse(world, v, other, line);
+			converse(world, v, other, line, RANDOM.nextInt(3));
 		} else {
 			say(world, v, line.text());
 		}
+	}
+
+	/** Whether a duty leaves them among others with time to talk. */
+	static boolean gathered(@Nullable Duties.Duty d) {
+		return d == Duties.Duty.TAVERN || d == Duties.Duty.FESTIVAL || d == Duties.Duty.PLAY || d == Duties.Duty.REST;
+	}
+
+	/** Whether a duty leaves them free to go and see someone. */
+	static boolean free(@Nullable Duties.Duty d) {
+		return d == null || d == Duties.Duty.NONE || gathered(d);
+	}
+
+	// ------------------------------------------------------------------ meeting up
+
+	/** Two villagers on their way to meet and talk. */
+	record Meeting(ServerWorld world, UUID a, UUID b, long until) {
+	}
+
+	/** Meetings under way, by each of the two. */
+	private static final Map<UUID, Meeting> MEETINGS = new HashMap<>();
+	/** A free villager's chance, each look round, of going to see someone. */
+	static final double SEEK_CHANCE = 0.04;
+	/** How far they'll go to see someone. */
+	static final int SEEK_RANGE = 24;
+	/** How near counts as met. */
+	static final double MET = 2.5;
+
+	/** Who a villager would go and see: someone they're fond of, family, their partner; a child, another child. */
+	static double fondness(VillagerProfile p, VillagerProfile o, boolean pChild, boolean oChild) {
+		if (pChild != oChild) {
+			Relationship rel = p.relationships.get(o.profileId);
+			return rel != null && rel.isFamily() ? 30 + rel.affinity : -1; // children go to their own family, or to other children
+		}
+		Relationship rel = p.relationships.get(o.profileId);
+		if (rel == null) {
+			return 5;
+		}
+		return rel.affinity + (rel.tags.contains(akru.villagers.villager.social.RelationTag.PARTNER) ? 40 : rel.isFamily() ? 25 : 0);
+	}
+
+	/** A free villager may go and find someone to talk to. Returns the one they set off to see, or null. */
+	@Nullable
+	public static VillagerEntity seek(ServerWorld world, WorldData data, VillagerEntity v, double chance) {
+		if (MEETINGS.containsKey(v.getUuid()) || v.isSleeping() || v.hasCustomer() || busy(world, v) || RANDOM.nextDouble() >= chance) {
+			return null;
+		}
+		VillagerProfile p = data.profileByEntity(v.getUuid());
+		if (p == null || !p.isAlive() || !p.hasMind() || !free(p.duty)) {
+			return null;
+		}
+		boolean child = v.isBaby() || p.lifeStage(data.calendar.now()).stage().ordinal() < akru.villagers.core.calendar.LifeStage.TEENAGER.ordinal();
+		VillagerEntity best = null;
+		VillagerProfile bestP = null;
+		double bestScore = 0;
+		for (VillagerEntity o : world.getEntitiesByClass(VillagerEntity.class, v.getBoundingBox().expand(SEEK_RANGE),
+				o -> o != v && o.isAlive() && !o.isSleeping() && !o.hasCustomer() && !MEETINGS.containsKey(o.getUuid()))) {
+			VillagerProfile op = data.profileByEntity(o.getUuid());
+			if (op == null || !op.isAlive() || !free(op.duty) || busy(world, o)) {
+				continue;
+			}
+			boolean oChild = o.isBaby() || op.lifeStage(data.calendar.now()).stage().ordinal() < akru.villagers.core.calendar.LifeStage.TEENAGER.ordinal();
+			double score = fondness(p, op, child, oChild);
+			if (score < 0) {
+				continue;
+			}
+			score += RANDOM.nextDouble() * 20 - v.squaredDistanceTo(o) / 64.0;
+			if (score > bestScore) {
+				bestScore = score;
+				best = o;
+				bestP = op;
+			}
+		}
+		if (best == null) {
+			return null;
+		}
+		Meeting m = new Meeting(world, v.getUuid(), best.getUuid(), world.getTime() + 600);
+		MEETINGS.put(v.getUuid(), m);
+		MEETINGS.put(best.getUuid(), m);
+		if (world.getClosestPlayer(v, HEAR) != null && v.squaredDistanceTo(best) > 36) {
+			say(world, v, child ? any("Wait for me, " + bestP.givenName + "!", "Hey, " + bestP.givenName + "! Over here!")
+					: any("Ah, " + bestP.givenName + "! Just who I wanted to see.", bestP.givenName + "! Have you a moment?", "There you are, " + bestP.givenName + "."));
+		}
+		walkTo(v, best);
+		walkTo(best, v);
+		return best;
+	}
+
+	private static String any(String... options) {
+		return options[RANDOM.nextInt(options.length)];
+	}
+
+	private static void walkTo(VillagerEntity v, VillagerEntity other) {
+		v.getBrain().remember(MemoryModuleType.WALK_TARGET, new net.minecraft.entity.ai.brain.WalkTarget(other, 0.5f, 1));
+	}
+
+	/** Every few ticks: those on their way to meet keep going; those who've met talk. */
+	static void meetings(WorldData data) {
+		if (MEETINGS.isEmpty()) {
+			return;
+		}
+		for (Meeting m : new java.util.HashSet<>(MEETINGS.values())) {
+			ServerWorld world = m.world();
+			Entity ea = world.getEntity(m.a());
+			Entity eb = world.getEntity(m.b());
+			VillagerProfile pa = ea == null ? null : data.profileByEntity(ea.getUuid());
+			VillagerProfile pb = eb == null ? null : data.profileByEntity(eb.getUuid());
+			if (!(ea instanceof VillagerEntity a) || !(eb instanceof VillagerEntity b) || !a.isAlive() || !b.isAlive() || a.isSleeping() || b.isSleeping()
+					|| world.getTime() > m.until() || pa == null || pb == null || !free(pa.duty) || !free(pb.duty)) {
+				end(m);
+				continue;
+			}
+			if (a.squaredDistanceTo(b) <= MET * MET) {
+				end(m);
+				Chatter.Scene sa = scene(world, data, a, pa);
+				Chatter.Line line = sa == null ? null : Chatter.pick(sa, RANDOM);
+				if (line != null && world.getClosestPlayer(a, HEAR) != null) {
+					converse(world, a, b, line, 1 + RANDOM.nextInt(3));
+				} else {
+					face(a, b);
+					face(b, a);
+				}
+				Relationship ab = pa.relationships.getOrCreate(pb.profileId, pb.displayName());
+				Relationship ba = pb.relationships.getOrCreate(pa.profileId, pa.displayName());
+				ab.addFamiliarity(2);
+				ba.addFamiliarity(2);
+				ab.addAffinity(1);
+				ba.addAffinity(1);
+				continue;
+			}
+			walkTo(a, b);
+			walkTo(b, a);
+		}
+	}
+
+	static void end(Meeting m) {
+		MEETINGS.remove(m.a());
+		MEETINGS.remove(m.b());
+	}
+
+	/** Whether the villager is on their way to meet someone. */
+	public static boolean meeting(VillagerEntity v) {
+		return MEETINGS.containsKey(v.getUuid());
 	}
 
 	/** A scripted exchange: one says the first line, the other answers with the second, if a player is near enough to hear. */
@@ -308,11 +466,17 @@ public final class ChatterLife {
 
 	/** One villager says something to another, who answers in a couple of seconds. */
 	public static void converse(ServerWorld world, VillagerEntity speaker, VillagerEntity listener, Chatter.Line line) {
+		converse(world, speaker, listener, line, 0);
+	}
+
+	/** As above, and the talk may go on for {@code turns} more turns, each taking it in turn to bring something up. */
+	public static void converse(ServerWorld world, VillagerEntity speaker, VillagerEntity listener, Chatter.Line line, int turns) {
 		say(world, speaker, line.text());
 		face(speaker, listener);
 		face(listener, speaker);
 		QUIET_UNTIL.put(listener.getUuid(), world.getTime() + 60);
-		PENDING.add(new Pending(world, speaker.getUuid(), listener.getUuid(), line, world.getTime() + 45 + RANDOM.nextInt(20)));
+		QUIET_UNTIL.put(speaker.getUuid(), world.getTime() + 60);
+		PENDING.add(new Pending(world, speaker.getUuid(), listener.getUuid(), line, world.getTime() + 45 + RANDOM.nextInt(20), turns, false));
 	}
 
 	private static void face(VillagerEntity v, VillagerEntity other) {
@@ -321,7 +485,7 @@ public final class ChatterLife {
 	}
 
 	/** The other answers; agreeing or arguing changes how they feel about each other. */
-	static void answer(ServerWorld world, WorldData data, VillagerEntity speaker, VillagerEntity listener, Chatter.Line line) {
+	static void answer(ServerWorld world, WorldData data, VillagerEntity speaker, VillagerEntity listener, Chatter.Line line, int turns) {
 		VillagerProfile a = data.profileByEntity(speaker.getUuid());
 		VillagerProfile b = data.profileByEntity(listener.getUuid());
 		if (a == null || b == null) {
@@ -369,6 +533,20 @@ public final class ChatterLife {
 		}
 		if (reply.how() > 0) {
 			world.spawnParticles(ParticleTypes.HAPPY_VILLAGER, listener.getX(), listener.getY() + listener.getHeight() + 0.3, listener.getZ(), 2, 0.3, 0.2, 0.3, 0.02);
+		}
+		if (turns > 0 && reply.how() > -2 && RANDOM.nextDouble() < 0.7) {
+			// the talk goes on: one or the other brings up something else
+			boolean swap = RANDOM.nextBoolean();
+			VillagerEntity next = swap ? listener : speaker;
+			VillagerEntity other = swap ? speaker : listener;
+			VillagerProfile np = data.profileByEntity(next.getUuid());
+			Chatter.Scene ns = np == null ? null : scene(world, data, next, np);
+			Chatter.Line more = ns == null ? null : Chatter.pick(ns, RANDOM);
+			if (more != null && !more.text().equals(line.text())) {
+				QUIET_UNTIL.put(next.getUuid(), world.getTime() + 120);
+				QUIET_UNTIL.put(other.getUuid(), world.getTime() + 120);
+				PENDING.add(new Pending(world, next.getUuid(), other.getUuid(), more, world.getTime() + 50 + RANDOM.nextInt(20), turns - 1, true));
+			}
 		}
 	}
 
@@ -498,7 +676,21 @@ public final class ChatterLife {
 		return new Chatter.Scene(p.displayName(), home.name, child, p.mood, p.moodReasons, needs, p.traits, (p.personality.get(Axis.WARMTH) + 1) / 2,
 				(1 - p.personality.get(Axis.TEMPER)) / 2, (p.personality.get(Axis.CURIOSITY) + 1) / 2, profession(p.profession), recent, people, leader, title,
 				isLeader, opinion, legitimacy, policies, matters, groups, places, home.building(BuildingKind.DOCK) != null, homeFaith, sayings, greeting,
-				now.season().displayName(), world.isRaining(), festival);
+				now.season().displayName(), world.isRaining(), festival, news(home.chronicle, 4), news(data.world.chronicle, 3));
+	}
+
+	/** The latest lines of a chronicle, without their dates: what people are talking about. */
+	static List<String> news(List<String> chronicle, int n) {
+		List<String> out = new ArrayList<>();
+		for (int i = chronicle.size() - 1; i >= 0 && out.size() < n; i--) {
+			String line = chronicle.get(i);
+			int gap = line.indexOf("  ");
+			String what = gap >= 0 && gap < 12 ? line.substring(gap + 2).trim() : line.trim();
+			if (!what.isEmpty() && what.length() < 160) {
+				out.add(what);
+			}
+		}
+		return out;
 	}
 
 	@Nullable

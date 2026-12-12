@@ -24,7 +24,7 @@ import java.util.Set;
  * listener can agree or disagree ({@link #reply}).
  */
 public final class Chatter {
-	public enum Topic { GREETING, NEED, MOOD, MEMORY, PERSON, LEADER, POLICY, ISSUE, GROUP, VILLAGE, SAYING, WEATHER, FESTIVAL, WORK }
+	public enum Topic { GREETING, NEED, MOOD, MEMORY, PERSON, LEADER, POLICY, ISSUE, GROUP, VILLAGE, SAYING, WEATHER, FESTIVAL, WORK, NEWS }
 
 	/**
 	 * @param subject what it's about, so a reply can match it ("leader", a village's name, a law, a person's name)
@@ -91,7 +91,16 @@ public final class Chatter {
 			float warmth, float temper, float curiosity, String profession, List<Recent> recent, List<Person> people, @Nullable String leader,
 			String leaderTitle, boolean isLeader, @Nullable Float leaderOpinion, float legitimacy, Map<String, Float> policies, List<Matter> matters,
 			List<Group> groups, List<Place> places, boolean homePort, @Nullable String homeFaith, List<String> sayings, @Nullable String greeting,
-			String season, boolean raining, @Nullable String festival) {
+			String season, boolean raining, @Nullable String festival, List<String> news, List<String> abroad) {
+		public Scene(String name, String village, boolean child, Mood mood, List<String> moodReasons, Map<Need, Float> needs, Set<Trait> traits,
+				float warmth, float temper, float curiosity, String profession, List<Recent> recent, List<Person> people, @Nullable String leader,
+				String leaderTitle, boolean isLeader, @Nullable Float leaderOpinion, float legitimacy, Map<String, Float> policies, List<Matter> matters,
+				List<Group> groups, List<Place> places, boolean homePort, @Nullable String homeFaith, List<String> sayings, @Nullable String greeting,
+				String season, boolean raining, @Nullable String festival) {
+			this(name, village, child, mood, moodReasons, needs, traits, warmth, temper, curiosity, profession, recent, people, leader, leaderTitle,
+					isLeader, leaderOpinion, legitimacy, policies, matters, groups, places, homePort, homeFaith, sayings, greeting, season, raining,
+					festival, List.of(), List.of());
+		}
 	}
 
 	private Chatter() {
@@ -112,7 +121,29 @@ public final class Chatter {
 		places(s, out, r);
 		customs(s, out, r);
 		mood(s, out, r);
+		news(s, out, r);
 		return out;
+	}
+
+	/**
+	 * The talk of the village: what's happened lately at home (from its chronicle: births, deaths,
+	 * newcomers, who's taken over where) and, for the grown, word from abroad (wars, realms, ruins).
+	 */
+	static void news(Scene s, List<Line> out, Random r) {
+		// (each piece of news is said as a sentence of its own: it may start with someone's name)
+		for (String n : s.news()) {
+			String what = capital(stripDot(n)) + ".";
+			String text = s.child() ? any(r, "Guess what? " + what, "Did you know? " + what)
+					: any(r, "Did you hear? " + what, "Have you heard? " + what, what + " What do you make of that?", "The talk of the village: " + what);
+			out.add(new Line(Topic.NEWS, text, 0.9, stripDot(n), 0));
+		}
+		if (s.child()) {
+			return;
+		}
+		for (String n : s.abroad()) {
+			String what = capital(stripDot(n)) + ".";
+			out.add(new Line(Topic.NEWS, any(r, "Word from abroad. " + what, "A traveller had news. " + what, what + " Strange times."), 0.5, stripDot(n), 0));
+		}
 	}
 
 	/** One thing to say, chosen by weight; null if they've nothing to say. */
@@ -465,6 +496,7 @@ public final class Chatter {
 				case SAYING -> any(r, "Wise words.", "So they say.");
 				case FESTIVAL -> any(r, "And to you!", "I'll see you there!");
 				case WEATHER -> any(r, "Isn't it just.", "Mm.");
+				case NEWS -> any(r, "I heard the same!", "No! Really?", "Well, I never.", "Times are changing.", "So I'm told.", "Let's hope it's for the best.");
 				default -> any(r, "Hm.", "Is that so?", "Mm-hm.", "You don't say.");
 			}, 0);
 		}
