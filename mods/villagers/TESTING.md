@@ -375,6 +375,16 @@ In-game (`VillagersVillageGameTests`, +2, 86 total):
 - a wheat field is tilled, sown, watered and fenced with a gate; the farmer goes to the ripe wheat, harvests it into their pockets with a hoe in hand, and sows it again;
 - a cow farm is stocked with its herd (and not overstocked), and the butcher milks the cows.
 
+### Phase 5, part 4: realms and their screens
+
+Unit:
+- `KingdomsTest`: the capital's leader is crowned (by name, not "Mayor Ada Fenn") and succeeded by the next, with past reigns remembered and every member told; members pay the crown its taxes but the capital doesn't; the crown relieves a hungry member.
+
+In-game (`VillagersWorldGameTests`, +1, 96 total):
+- a realm's screen shows its ruler and members; the world screen lists it in its Realms tab, linked; a culture's screen lists its villages; there's no screen for a realm that isn't.
+
+Try it: `/villagers world`, then the Realms, Cultures, Faiths and Guilds tabs; from a village's screen, follow the Realm, Culture, faith, guild and establishment links.
+
 ### Phase 5, part 3: together
 
 Unit:

@@ -29,6 +29,9 @@ public final class Site {
 	public float temper;
 	@Nullable
 	public String leader;
+	/** The leader's name alone, without their title. */
+	@Nullable
+	public String leaderName;
 	/** The village's laws (its own list: laws added here are its laws). */
 	public java.util.List<akru.villagers.village.society.Governance.Law> laws = new java.util.ArrayList<>();
 	/** Where the village's own chronicle lines go. */

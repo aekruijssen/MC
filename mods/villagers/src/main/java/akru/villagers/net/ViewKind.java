@@ -13,5 +13,15 @@ public enum ViewKind {
 	/** A village's notice board: news, laws, the market and the ledger, by village id. */
 	NOTICE_BOARD,
 	/** The world: regions, routes, relations between villages, news and the world chronicle. */
-	WORLD
+	WORLD,
+	/** A realm, by kingdom id. */
+	KINGDOM,
+	/** A culture, by culture id. */
+	CULTURE,
+	/** A faith across the villages that keep it, by name. */
+	FAITH,
+	/** The guilds of a craft across the villages, by craft. */
+	GUILD,
+	/** One of a village's establishments, by "villageId:key". */
+	ESTABLISHMENT
 }

@@ -91,6 +91,21 @@ public final class VillagersNetworking {
 			case WORLD -> {
 				return WorldViews.world(server);
 			}
+			case KINGDOM -> {
+				return RealmViews.kingdom(server, Integer.parseInt(target));
+			}
+			case CULTURE -> {
+				return RealmViews.culture(server, target);
+			}
+			case FAITH -> {
+				return RealmViews.faith(server, target);
+			}
+			case GUILD -> {
+				return RealmViews.guild(server, target);
+			}
+			case ESTABLISHMENT -> {
+				return RealmViews.establishment(server, target);
+			}
 			case VILLAGE_HERE -> {
 				Village v = VillageDetector.nearest(data, world.getRegistryKey().getValue().toString(), player.getBlockPos(), VillagersConfig.get().villageRadius);
 				return v == null ? null : Views.village(server, v, player.getUuid());

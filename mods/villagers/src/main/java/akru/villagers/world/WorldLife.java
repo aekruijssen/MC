@@ -189,9 +189,11 @@ public final class WorldLife {
 			VillagerProfile leader = SocietyLife.profile(data, society.governance.leader);
 			if (leader == null && akru.villagers.player.Citizenship.isPlayer(society.governance.leader)) {
 				s.leader = society.governance.title() + " " + society.governance.leader.name;
+				s.leaderName = society.governance.leader.name;
 			}
 			if (leader != null) {
 				s.leader = society.governance.title() + " " + leader.displayName();
+				s.leaderName = leader.displayName();
 				if (leader.hasMind()) {
 					s.boldness = leader.personality.get(Axis.BOLDNESS);
 					s.warmth = leader.personality.get(Axis.WARMTH);

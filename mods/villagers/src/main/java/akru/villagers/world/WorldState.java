@@ -222,6 +222,13 @@ public final class WorldState {
 		if (w.regions == null) w.regions = new ArrayList<>();
 		if (w.news == null) w.news = new ArrayList<>();
 		if (w.kingdoms == null) w.kingdoms = new ArrayList<>();
+		for (Kingdom k : w.kingdoms) {
+			if (k.rulers == null) k.rulers = new ArrayList<>();
+			if (k.ruler == null) k.ruler = "";
+			if (k.rulerTitle == null) k.rulerTitle = "";
+			if (k.reignSince == null) k.reignSince = "";
+			if (k.taxRate <= 0) k.taxRate = Kingdoms.TAX;
+		}
 		if (w.ruins == null) w.ruins = new ArrayList<>();
 		if (w.chronicle == null) w.chronicle = new ArrayList<>();
 		if (w.eventsSeen == null) w.eventsSeen = new TreeMap<>();

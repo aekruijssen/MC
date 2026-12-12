@@ -91,6 +91,89 @@ public final class Kingdoms {
 		return capital + " " + COINS[Math.floorMod(capital.hashCode() / 7, COINS.length)];
 	}
 
+	/** The share of a member's treasury the crown takes each season. */
+	public static final double TAX = 0.05;
+	/** A member with fewer days of food than this is sent relief, if the crown can spare it. */
+	public static final double RELIEF_FOOD_DAYS = 5;
+	/** The most the crown sends a member in one season. */
+	public static final double RELIEF_MAX = 30;
+
+	/** The ruler's title, by the style of the realm's name. */
+	public static String title(String realm) {
+		if (realm.startsWith("High Lordship")) {
+			return "High Lord";
+		}
+		if (realm.endsWith("Crown")) {
+			return "Crowned Head";
+		}
+		if (realm.startsWith("Realm")) {
+			return "Sovereign";
+		}
+		return "Monarch";
+	}
+
+	/**
+	 * The crown's season: the capital's leader reigns (a new leader there is a new ruler, crowned or
+	 * succeeding), members pay their taxes into the crown's treasury, and the crown sends relief to
+	 * members going hungry.
+	 */
+	static void crown(WorldState w, Kingdom k, Map<Integer, Site> sites, String today) {
+		Site capital = sites.get(k.capital);
+		if (capital == null) {
+			return;
+		}
+		if (k.rulerTitle == null || k.rulerTitle.isEmpty()) {
+			k.rulerTitle = title(k.name);
+		}
+		String leader = capital.leaderName != null ? capital.leaderName : capital.leader;
+		if (leader != null && !leader.equals(k.ruler)) {
+			String line;
+			if (k.ruler == null || k.ruler.isEmpty()) {
+				line = leader + " was crowned " + k.rulerTitle + " of the " + k.name + ".";
+			} else {
+				k.rulers.add(k.ruler + ", " + k.reignSince + " to " + today);
+				line = leader + " succeeded " + k.ruler + " as " + k.rulerTitle + " of the " + k.name + ".";
+			}
+			k.ruler = leader;
+			k.reignSince = today;
+			k.history.add(today + "  " + line);
+			w.addChronicle(today + "  " + line);
+			for (int m : k.members) {
+				Site s = sites.get(m);
+				if (s != null) {
+					s.chronicle.accept(today + "  " + line);
+				}
+			}
+		}
+		double taxes = 0;
+		for (int m : k.members) {
+			Site s = sites.get(m);
+			if (m == k.capital || s == null || s.economy == null || s.economy.treasury <= 0) {
+				continue;
+			}
+			double t = s.economy.treasury * k.taxRate;
+			s.economy.treasury -= t;
+			taxes += t;
+		}
+		k.treasury += taxes;
+		k.lastTaxes = taxes;
+		double relief = 0;
+		for (int m : k.members) {
+			Site s = sites.get(m);
+			if (s == null || s.economy == null || s.economy.foodDays() >= RELIEF_FOOD_DAYS || k.treasury < 1) {
+				continue;
+			}
+			double give = Math.min(RELIEF_MAX, k.treasury * 0.4);
+			k.treasury -= give;
+			s.economy.treasury += give;
+			relief += give;
+			String line = "The " + k.rulerTitle + " sent " + Math.round(give) + " emeralds from the crown to relieve " + s.name + "'s hunger.";
+			k.history.add(today + "  " + line);
+			s.chronicle.accept(today + "  " + line);
+		}
+		k.lastRelief = relief;
+	}
+
 	/** The season's turn for the realms. */
 	public static void season(WorldState w, Map<Integer, Site> sites, String today, Random r) {
 		// the realms that are: who's in them now, and those that fell
@@ -127,6 +210,7 @@ public final class Kingdoms {
 				}
 			}
 			k.members = new ArrayList<>(now);
+			crown(w, k, sites, today);
 		}
 		// new realms by conquest: a free village with vassals enough
 		for (Site s : sorted(sites)) {
@@ -264,6 +348,13 @@ public final class Kingdoms {
 			if (s != null && m != capital.id) {
 				s.chronicle.accept(today + "  We came into the " + k.name + ", under " + capital.name + ".");
 			}
+		}
+		k.rulerTitle = title(k.name);
+		String leader = capital.leaderName != null ? capital.leaderName : capital.leader;
+		if (leader != null) {
+			k.ruler = leader;
+			k.reignSince = today;
+			k.history.add(today + "  " + leader + " was crowned " + k.rulerTitle + ".");
 		}
 		return k;
 	}

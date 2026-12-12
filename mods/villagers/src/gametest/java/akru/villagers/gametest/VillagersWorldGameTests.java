@@ -423,4 +423,37 @@ public class VillagersWorldGameTests implements FabricGameTest {
 		}
 		ctx.complete();
 	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_world_screens")
+	public void realmsCulturesAndFaithsHaveScreensOfTheirOwn(TestContext ctx) {
+		var server = ctx.getWorld().getServer();
+		WorldData data = WorldData.get(server);
+		Village capital = villageHere(ctx, "Crownby");
+		Village member = village(ctx, "Fealtyford", 400, 0);
+		akru.villagers.world.Kingdom k = new akru.villagers.world.Kingdom();
+		k.id = 9000 + capital.id;
+		k.name = "Kingdom of " + capital.name;
+		k.capital = capital.id;
+		k.members = new ArrayList<>(List.of(capital.id, member.id));
+		k.ruler = "Ada Fenn";
+		k.rulerTitle = "Monarch";
+		k.founded = "10Sp1";
+		k.coin = "Crownby crowns";
+		data.world.kingdoms.add(k);
+		try {
+			String realm = akru.villagers.net.RealmViews.kingdom(server, k.id).build().toString();
+			check(realm.contains("Monarch") && realm.contains("Ada Fenn"), "the realm's ruler");
+			check(realm.contains(member.name) && realm.contains("Members"), "and its members");
+			String world = akru.villagers.net.WorldViews.world(server).build().toString();
+			check(world.contains("Realms") && world.contains(k.name) && world.contains("KINGDOM"), "the world screen lists it, linked");
+			String culture = akru.villagers.net.RealmViews.culture(server, capital.cultureId.toString()).build().toString();
+			check(culture.contains(capital.name), "a culture's screen lists its villages");
+			check(akru.villagers.net.RealmViews.kingdom(server, -5) == null, "no such realm, no screen");
+		} finally {
+			data.world.kingdoms.remove(k);
+			data.removeVillage(capital.id);
+			data.removeVillage(member.id);
+		}
+		ctx.complete();
+	}
 }

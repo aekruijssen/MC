@@ -40,6 +40,11 @@ final class SocietyViews {
 		vm.header("Society");
 		vm.kv("Government", s.governance.type.displayName());
 		ref(vm, s.governance.title(), s.governance.leader, data, "vacant");
+		akru.villagers.world.Kingdom realm = akru.villagers.world.Kingdoms.of(data.world, v.id);
+		if (realm != null) {
+			vm.kvLink("Realm", realm.name + (realm.capital == v.id ? " (its capital)" : "") + (realm.ruler.isEmpty() ? "" : " · " + realm.rulerTitle + " "
+					+ realm.ruler), ViewKind.KINGDOM, String.valueOf(realm.id));
+		}
 		Faith f = s.mainFaith();
 		if (f != null) {
 			vm.kv("Faith", f.name + (s.faiths.size() > 1 ? " (and " + (s.faiths.size() - 1) + " other)" : ""));
@@ -199,6 +204,9 @@ final class SocietyViews {
 				}
 				vm.header(o.name + "  ·  " + o.kind.displayName() + (o.active() ? "" : "  (disbanded " + o.dissolved + ")"));
 				vm.text(o.purpose);
+				if (o.kind == Organization.Kind.GUILD && o.craft != null) {
+					vm.link("The " + o.craft + " guilds across the villages", ViewKind.GUILD, o.craft);
+				}
 				if (o.motto != null) {
 					vm.kv("Motto", "\"" + o.motto + "\"");
 				}
@@ -225,7 +233,7 @@ final class SocietyViews {
 
 	private static void culture(ViewModel vm, Village v, @Nullable Society s) {
 		vm.tab("Culture");
-		vm.kv("Culture", akru.villagers.content.CultureRegistry.get(v.cultureId).displayName());
+		vm.kvLink("Culture", akru.villagers.content.CultureRegistry.get(v.cultureId).displayName(), ViewKind.CULTURE, v.cultureId.toString());
 		if (s == null) {
 			vm.text(NONE);
 			return;
@@ -273,6 +281,7 @@ final class SocietyViews {
 		faiths.sort(Comparator.comparingDouble((Faith f) -> -f.share));
 		for (Faith f : faiths) {
 			vm.header(f.name + "  ·  " + Math.round(f.share * 100) + "% of villagers");
+			vm.link("The faith across the villages", ViewKind.FAITH, f.name);
 			if (f.description != null) {
 				vm.text(f.description);
 			}
@@ -365,6 +374,7 @@ final class SocietyViews {
 				}
 				header = true;
 				vm.header(e.name + "  ·  " + e.kind.displayName() + (open ? "" : "  (" + e.status.displayName().toLowerCase() + (e.closed != null ? " since " + e.closed : "") + ")"));
+				vm.link("More about " + e.name, ViewKind.ESTABLISHMENT, v.id + ":" + e.key);
 				if (e.description != null) {
 					vm.text(e.description);
 				}

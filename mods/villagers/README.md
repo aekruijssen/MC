@@ -246,6 +246,17 @@ A hungry villager with nothing in their pockets eats from the stores (up to thre
 - **The talk of the village.** Villagers pass on the latest news from the village's chronicle (who was born, who came, who took over the mill) and, for the grown, word from abroad (wars, realms, abandoned villages). Talk is three times as likely at the tavern, in the square and at festivals.
 - **The old walk a little slower.**
 
+**Realms.** Kingdoms have a crown:
+- **A ruler.** The capital's leader reigns, with a title by the realm's style (Monarch, Sovereign, High Lord, Crowned Head). A new leader at the capital is crowned or succeeds the last, and the whole realm hears of it. Past reigns are remembered.
+- **Taxes and relief.** Each season every member but the capital pays the crown 5% of its treasury. The crown sends relief to members going hungry.
+
+**Screens for what spans villages.** Linked from the village screen and from the world screen (`/villagers world`), which gains Realms, Cultures, Faiths and Guilds tabs:
+- **A realm:** its capital, ruler, coin, treasury and taxes; its members and their leaders; the court and who reigned before; its history.
+- **A culture:** names, the traits its people lean to, its villages, how they're governed and what they believe.
+- **A faith:** its tenets and taboos, and every village that keeps it, with how many follow it there and who leads them.
+- **A craft's guilds:** every guild of the trade, its master, members and influence.
+- **A place:** an establishment's founder, keeper, guild or faith, and who else works there.
+
 ## Controls & commands
 
 | Input | What it does |

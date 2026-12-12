@@ -151,8 +151,8 @@ public final class WorldViews {
 			vm.header("Kingdoms");
 			for (akru.villagers.world.Kingdom k : w.kingdoms) {
 				List<String> others = k.members.stream().filter(m -> m != k.capital).map(m -> name(data, m)).toList();
-				vm.kv(k.name, "capital " + name(data, k.capital) + "; " + String.join(", ", others) + " · since " + k.founded + " (" + k.how
-						+ ") · coin: " + k.coin);
+				vm.kvLink(k.name, "capital " + name(data, k.capital) + "; " + String.join(", ", others) + " · since " + k.founded + " (" + k.how
+						+ ") · coin: " + k.coin, ViewKind.KINGDOM, String.valueOf(k.id));
 			}
 		}
 		List<Relation> lords = w.relations.stream().filter(r -> r.overlord != null).toList();
@@ -172,6 +172,8 @@ public final class WorldViews {
 			String t = r.treaties.isEmpty() ? "" : "  ·  " + String.join(", ", r.treaties.stream().map(Relation.Treaty::displayName).toList());
 			vm.kv(name(data, r.a) + " – " + name(data, r.b), r.status.displayName() + " · " + opinion(r.opinion) + t);
 		}
+
+		RealmViews.worldTabs(vm, data);
 
 		vm.tab("News");
 		if (w.news.isEmpty()) {

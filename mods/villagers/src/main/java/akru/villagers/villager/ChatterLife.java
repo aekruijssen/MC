@@ -705,7 +705,7 @@ public final class ChatterLife {
 		}
 	}
 
-	static String profession(String id) {
+	public static String profession(String id) {
 		String s = id == null ? "" : id.contains(":") ? id.substring(id.indexOf(':') + 1) : id;
 		return s.equals("none") || s.equals("nitwit") ? "" : s;
 	}
