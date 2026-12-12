@@ -17,6 +17,10 @@ public interface WorldEvents {
 	default void peace(Site a, Site b, String terms, String today) {
 	}
 
+	/** The leading families of two allied villages are joined by a marriage. */
+	default void marriage(Site a, Site b, String today) {
+	}
+
 	/** Goods worth {@code worth} emeralds set out from one village to the other along a trade route. */
 	default void trade(Site from, Site to, double worth, Relation rel) {
 	}

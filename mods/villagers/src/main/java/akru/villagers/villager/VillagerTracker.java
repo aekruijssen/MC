@@ -103,6 +103,12 @@ public final class VillagerTracker {
 
 	/** Make sure a villager has a profile and that it's up to date. Returns the profile. */
 	public static VillagerProfile process(ServerWorld world, VillagerEntity villager, WorldData data) {
+		if (data.departed.remove(villager.getUuid())) {
+			// their person went to live elsewhere while this land wasn't loaded
+			villager.discard();
+			data.markDirty();
+			return null;
+		}
 		VillagerProfile profile = data.profileByEntity(villager.getUuid());
 		Identifier type = Registries.VILLAGER_TYPE.getId(villager.getVillagerData().getType());
 		Culture typeCulture = CultureRegistry.forVillagerType(type);

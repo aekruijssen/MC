@@ -140,8 +140,27 @@ public final class SocietyLife {
 		if (now.season() == Season.SPRING && now.day() == 1) {
 			yearly(data, v, s, adults, now, today, random, lines);
 		}
+		if (now.day() == 15) {
+			intrigue(data, s, adults, today, random, lines);
+		}
 		for (String line : lines) {
 			v.addChronicle(today + "  " + line);
+		}
+	}
+
+	/** Mid-season: plots against an uneasy leader, rivalries hardening, feuds flaring. */
+	static void intrigue(WorldData data, Society s, List<VillagerProfile> adults, String today, Random random, List<String> lines) {
+		List<akru.villagers.village.society.Intrigue.Plotter> people = new ArrayList<>();
+		for (VillagerProfile p : adults) {
+			if (p.hasMind()) {
+				people.add(new akru.villagers.village.society.Intrigue.Plotter(SocietyUpkeep.ref(p), p.personality.get(Axis.BOLDNESS),
+						p.familyName == null ? "" : p.familyName));
+			}
+		}
+		VillagerProfile leader = s.governance.leader == null ? null : profile(data, s.governance.leader);
+		for (var h : akru.villagers.village.society.Intrigue.season(s, people, leader == null ? null : leader.familyName, random, today)) {
+			lines.add(h.line());
+			event(s, today, h.kind(), h.line(), null);
 		}
 	}
 
@@ -750,7 +769,7 @@ public final class SocietyLife {
 		return date(i);
 	}
 
-	static String date(CalendarInstant i) {
+	public static String date(CalendarInstant i) {
 		return i.toDate(VillagersConfig.get().startingYear).format();
 	}
 

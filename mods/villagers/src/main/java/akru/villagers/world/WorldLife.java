@@ -351,6 +351,15 @@ public final class WorldLife {
 		}
 
 		@Override
+		public void marriage(Site a, Site b, String today) {
+			Village va = data.village(a.id);
+			Village vb = data.village(b.id);
+			if (va != null && vb != null && va.dimension.equals(vb.dimension)) {
+				marry(server, data, va, vb, new java.util.Random(day * 31 + a.id * 7L + b.id));
+			}
+		}
+
+		@Override
 		public void raid(Site attacker, Site defender, Conflict.Raid raid, String today) {
 			Village a = data.village(attacker.id);
 			Village d = data.village(defender.id);
@@ -424,6 +433,77 @@ public final class WorldLife {
 				t.addChronicle(Views.date(data.calendar.now()) + "  A caravan came from " + f.name + ".");
 			}
 		}
+	}
+
+	/**
+	 * A marriage between two villages: an unpartnered grown villager from each (the leader's kin if
+	 * there are any) become partners, and the one from the smaller village goes to live in the
+	 * larger. Returns the one who moved, or null if there was no one to wed.
+	 */
+	@org.jetbrains.annotations.Nullable
+	public static VillagerProfile marry(MinecraftServer server, WorldData data, Village a, Village b, java.util.Random r) {
+		CalendarInstant now = data.calendar.now();
+		VillagerProfile x = suitor(data, a, now, r);
+		VillagerProfile y = suitor(data, b, now, r);
+		if (x == null || y == null) {
+			return null;
+		}
+		akru.villagers.village.PopulationLife.pair(data, a, x, y, now);
+		boolean aBigger = a.members.size() >= b.members.size();
+		Village to = aBigger ? a : b;
+		Village from = aBigger ? b : a;
+		VillagerProfile mover = aBigger ? y : x;
+		VillagerProfile stays = aBigger ? x : y;
+		String today = SocietyLife.date(now);
+		move(server, data, mover, from, to);
+		String line = mover.displayName() + " of " + from.name + " married " + stays.displayName() + " of " + to.name + ", and went to live in " + to.name + ".";
+		from.addChronicle(today + "  " + line);
+		to.addChronicle(today + "  " + line);
+		mover.addHistory(today + "  Married " + stays.displayName() + " and went to live in " + to.name + ".");
+		stays.addHistory(today + "  Married " + mover.displayName() + " of " + from.name + ".");
+		return mover;
+	}
+
+	/** Who a village would put forward to marry: unpartnered and grown, the leader's kin first. */
+	@org.jetbrains.annotations.Nullable
+	static VillagerProfile suitor(WorldData data, Village v, CalendarInstant now, java.util.Random r) {
+		VillagerProfile leader = v.society == null || v.society.governance.leader == null ? null : SocietyLife.profile(data, v.society.governance.leader);
+		VillagerProfile best = null;
+		double bestScore = -1;
+		for (VillagerProfile p : SocietyLife.living(data, v)) {
+			akru.villagers.core.calendar.LifeStage s = p.lifeStage(now).stage();
+			if (!p.hasMind() || (s != akru.villagers.core.calendar.LifeStage.YOUNG_ADULT && s != akru.villagers.core.calendar.LifeStage.ADULT) || akru.villagers.village.PopulationLife.partner(data, p) != null) {
+				continue;
+			}
+			boolean kin = leader != null && p != leader && (p.parents.contains(leader.profileId) || leader.parents.stream().anyMatch(p.parents::contains)
+					|| leader.familyName != null && leader.familyName.equals(p.familyName));
+			double score = (kin ? 10 : 0) + r.nextDouble();
+			if (score > bestScore) {
+				best = p;
+				bestScore = score;
+			}
+		}
+		return best;
+	}
+
+	/** A villager goes to live in another village: their villager leaves this one, and comes to the other when its land is loaded. */
+	public static void move(MinecraftServer server, WorldData data, VillagerProfile p, Village from, Village to) {
+		from.members.remove(p.profileId);
+		to.members.add(p.profileId);
+		p.villageId = to.id;
+		p.lastKnownPos = to.center;
+		ServerWorld world = world(server, from.dimension);
+		net.minecraft.entity.Entity e = world == null || p.entityUuid == null ? null : world.getEntity(p.entityUuid);
+		if (e != null) {
+			world.spawnParticles(net.minecraft.particle.ParticleTypes.POOF, e.getX(), e.getY() + 1, e.getZ(), 8, 0.3, 0.5, 0.3, 0.02);
+			e.discard();
+		} else if (p.entityUuid != null && !p.awaitingBody) {
+			// their villager is somewhere unloaded: it's gone when that land loads; a new one comes to the new home
+			data.departed.add(p.entityUuid);
+			data.rekeyProfile(p, java.util.UUID.randomUUID());
+		}
+		p.awaitingBody = true;
+		data.markDirty();
 	}
 
 	/** Kill up to {@code n} grown villagers of the village who aren't in loaded land (those nearby fight it out in the flesh). */

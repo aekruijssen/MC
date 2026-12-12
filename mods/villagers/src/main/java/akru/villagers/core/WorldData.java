@@ -127,6 +127,9 @@ public final class WorldData extends PersistentState {
 		return events;
 	}
 
+	/** Villagers whose people have gone to live elsewhere while their land wasn't loaded: removed when it is. */
+	public final java.util.Set<UUID> departed = new java.util.HashSet<>();
+
 	// --- persistence ---
 
 	@Override
@@ -155,6 +158,11 @@ public final class WorldData extends PersistentState {
 		}
 		nbt.put("events", e);
 		LongStrings.put(nbt, "world", world.toJson());
+		NbtList gone = new NbtList();
+		for (UUID id : departed) {
+			gone.add(net.minecraft.nbt.NbtString.of(id.toString()));
+		}
+		nbt.put("departed", gone);
 		return nbt;
 	}
 
@@ -193,6 +201,13 @@ public final class WorldData extends PersistentState {
 			VillagersEvent e = VillagersEvent.fromNbt((NbtCompound) el);
 			if (e != null) {
 				data.events.addLast(e);
+			}
+		}
+		for (NbtElement el : nbt.getList("departed", NbtElement.STRING_TYPE)) {
+			try {
+				data.departed.add(UUID.fromString(el.asString()));
+			} catch (IllegalArgumentException ignored) {
+				// not a villager's id
 			}
 		}
 		if (nbt.contains("world")) {

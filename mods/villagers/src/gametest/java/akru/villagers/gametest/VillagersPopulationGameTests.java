@@ -107,4 +107,44 @@ public class VillagersPopulationGameTests implements FabricGameTest {
 		}
 		ctx.complete();
 	}
+
+	private static VillagerProfile resident(TestContext ctx, WorldData data, Village v, BlockPos at, CalendarInstant now) {
+		VillagerEntity e = ctx.spawnEntity(EntityType.VILLAGER, at);
+		VillagerProfile p = VillagerTracker.process(ctx.getWorld(), e, data);
+		Village old = data.village(p.villageId);
+		if (old != null && old != v) {
+			old.members.remove(p.profileId);
+		}
+		p.villageId = v.id;
+		v.members.add(p.profileId);
+		p.birth = now.minusSeasons(10);
+		return p;
+	}
+
+	@GameTest(templateName = EMPTY_STRUCTURE, batchId = "villagers_population_marriage")
+	public void aMarriageBetweenVillagesTakesOneToLiveInTheOther(TestContext ctx) {
+		WorldData data = WorldData.get(ctx.getWorld().getServer());
+		Village big = emptyVillage(ctx, "Wedford");
+		Village small = emptyVillage(ctx, "Bridesby");
+		try {
+			CalendarInstant now = data.calendar.now();
+			resident(ctx, data, big, new BlockPos(1, 2, 1), now);
+			resident(ctx, data, big, new BlockPos(3, 2, 1), now);
+			VillagerProfile bride = resident(ctx, data, small, new BlockPos(5, 2, 5), now);
+			var oldBody = bride.entityUuid;
+			VillagerProfile mover = akru.villagers.world.WorldLife.marry(ctx.getWorld().getServer(), data, big, small, new Random(2));
+			check(mover == bride, "the one from the smaller village moves: " + (mover == null ? "no one" : mover.displayName()));
+			check(PopulationLife.partner(data, bride) != null && PopulationLife.partner(data, bride).villageId == big.id, "partnered with someone of " + big.name);
+			check(!small.members.contains(bride.profileId) && big.members.contains(bride.profileId) && bride.villageId == big.id, "now of " + big.name);
+			check(ctx.getWorld().getEntity(oldBody) == null, "their villager left " + small.name);
+			check(bride.awaitingBody, "and waits for one in " + big.name);
+			check(big.chronicle.stream().anyMatch(l -> l.contains("married")) && small.chronicle.stream().anyMatch(l -> l.contains("married")), "both villages remember it");
+			PopulationLife.embody(ctx.getWorld(), data, big, now);
+			check(ctx.getWorld().getEntity(bride.entityUuid) instanceof VillagerEntity, "they arrive in " + big.name);
+		} finally {
+			cleanUp(ctx, data, big);
+			cleanUp(ctx, data, small);
+		}
+		ctx.complete();
+	}
 }

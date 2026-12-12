@@ -375,6 +375,17 @@ In-game (`VillagersVillageGameTests`, +2, 86 total):
 - a wheat field is tilled, sown, watered and fenced with a gate; the farmer goes to the ripe wheat, harvests it into their pockets with a hoe in hand, and sows it again;
 - a cow farm is stocked with its herd (and not overstocked), and the butcher milks the cows.
 
+### Phase 5, part 5: politics and drama
+
+Unit:
+- `IntrigueTest`: no one plots against a leader they trust; a plot that succeeds puts the boldest in the leader's place, out of the council with the old leader; a plot found out strengthens the leader, costs the plotter their seat and makes the families rivals; rivalries deepen, harden into feuds that flare, and a marriage ends them.
+- `KingdomsTest`: at a succession, a bold member's leader may claim the crown and, being the stronger, split the realm; a claim that fails leaves the realm whole; most successions pass quietly.
+
+In-game (`VillagersPopulationGameTests`, +1, 97 total):
+- a marriage between two villages: the villager from the smaller village is partnered with one from the larger, leaves their village, moves in the record, and arrives in their new home; both villages' chronicles tell of it.
+
+Try it: `/villagers state generate`, then let seasons pass and watch the chronicles and the world screen's news for plots, feuds, marriages and pretenders.
+
 ### Phase 5, part 4: realms and their screens
 
 Unit:

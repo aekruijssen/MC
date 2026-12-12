@@ -257,6 +257,12 @@ A hungry villager with nothing in their pockets eats from the stores (up to thre
 - **A craft's guilds:** every guild of the trade, its master, members and influence.
 - **A place:** an establishment's founder, keeper, guild or faith, and who else works there.
 
+**Politics and drama.** History, not calamity: no one dies of any of it.
+- **Plots.** When a leader loses their people's trust, someone plots against them: a faction's head, or the boldest of the village. A plot that succeeds puts the ringleader in their place. One that's found out shames them, costs them their council seat and halves their faction's influence, makes the leader surer, and sets the two families against each other.
+- **Feuds.** A deep rivalry between families hardens into a feud, and feuds flare up now and then (blows at the well, animals let out, a pointed absence from a wedding).
+- **Marriages.** A marriage between two feuding families ends their feud. When two villages agree to a marriage, a real one takes place: an unwed grown villager from each, the leader's kin first, and the one from the smaller village goes to live in the larger (their villager leaves, and arrives in the new home when its land is loaded).
+- **Pretenders.** When a realm's crown passes to a new ruler, a bold member's leader may claim it. If their village is strong enough beside the capital, the realm splits and their village breaks away. Otherwise the claim comes to nothing.
+
 ## Controls & commands
 
 | Input | What it does |

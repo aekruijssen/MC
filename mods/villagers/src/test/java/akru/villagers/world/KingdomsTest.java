@@ -234,4 +234,33 @@ class KingdomsTest {
 		assertTrue(e.treasury > before * (1 - Kingdoms.TAX), "Cley's treasury is the better for it");
 		assertTrue(lines.stream().anyMatch(l -> l.startsWith("Cley: ") && l.contains("to relieve Cley's hunger")));
 	}
+
+	@Test
+	void atASuccessionABoldMembersLeaderMayClaimTheCrownAndSplitTheRealm() {
+		Kingdom k = realm();
+		Site brook = sites.get(2);
+		brook.leaderName = "Cy Marsh";
+		brook.boldness = 0.9f;
+		brook.population = 200; // far the stronger
+		sites.get(1).leaderName = "Bo Hale";
+		Kingdoms.season(w, sites, "d60", akru.villagers.village.society.IntrigueTest.rolls(0, 0));
+		assertEquals("Bo Hale", k.ruler, "the succession stands");
+		assertTrue(w.chronicle.stream().anyMatch(l -> l.contains("Cy Marsh of Brook claimed the crown")), String.join("\n", w.chronicle));
+		assertTrue(w.chronicle.stream().anyMatch(l -> l.contains("broke from the " + k.name)));
+		assertNull(rel(1, 2).overlord, "Brook owes fealty no more");
+		Kingdoms.season(w, sites, "d90", new Random(1));
+		assertFalse(k.has(2));
+	}
+
+	@Test
+	void aClaimThatFailsLeavesTheRealmWhole() {
+		Kingdom k = realm();
+		sites.get(2).leaderName = "Cy Marsh";
+		sites.get(1).leaderName = "Bo Hale";
+		Kingdoms.season(w, sites, "d60", akru.villagers.village.society.IntrigueTest.rolls(0, 0.99));
+		assertTrue(w.chronicle.stream().anyMatch(l -> l.contains("stood by Bo Hale")), String.join("\n", w.chronicle));
+		assertEquals(Integer.valueOf(1), rel(1, 2).overlord);
+		assertTrue(k.has(2));
+		assertNull(Kingdoms.pretender(w, k, sites, "Bo Hale", "d61", akru.villagers.village.society.IntrigueTest.rolls(0.99)), "most successions pass quietly");
+	}
 }

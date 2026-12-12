@@ -109,11 +109,17 @@ public final class PopulationLife {
 		b.memories.add(Memories.of(MemoryType.FOUND_PARTNER, a.profileId, a.displayName(), now, "Became partners with " + a.displayName()));
 		HistoryRecorder.post(data, VillagersEventType.VILLAGER_PARTNERED, List.of(a.profileId, b.profileId), v.id,
 				a.displayName() + " and " + b.displayName() + " became partners.");
+		if (v.society != null && a.familyName != null && b.familyName != null && !a.familyName.equals(b.familyName)) {
+			String ended = akru.villagers.village.society.Intrigue.wed(v.society, a.familyName, b.familyName, SocietyLife.date(now));
+			if (ended != null) {
+				v.addChronicle(SocietyLife.date(now) + "  " + ended);
+			}
+		}
 		data.markDirty();
 	}
 
 	@Nullable
-	static VillagerProfile partner(WorldData data, VillagerProfile p) {
+	public static VillagerProfile partner(WorldData data, VillagerProfile p) {
 		for (var en : p.relationships.all().entrySet()) {
 			if (en.getValue().tags.contains(RelationTag.PARTNER)) {
 				VillagerProfile o = data.profile(en.getKey());

@@ -277,13 +277,17 @@ public final class WorldSim {
 			float trustTarget = (rel.opinion + 100) / 2;
 			rel.trust = clamp(rel.trust + (trustTarget - rel.trust) * 0.03f + (rel.has(Relation.Treaty.TRADE) ? 0.5f : 0), 0, 100);
 			if (!Conflict.week(w, sites, rel, e, x, y, today, day, r, intensity, ev)) {
-				act(w, rel, e, r.nextBoolean() ? x : y, r.nextBoolean() ? x : y, today, r);
+				act(w, rel, e, r.nextBoolean() ? x : y, r.nextBoolean() ? x : y, today, r, ev);
 			}
 		}
 	}
 
 	/** One village (the initiator) considers what to do about the other. */
 	static void act(WorldState w, Relation rel, Edge e, Site me, Site maybeThem, String today, Random r) {
+		act(w, rel, e, me, maybeThem, today, r, WorldEvents.NONE);
+	}
+
+	static void act(WorldState w, Relation rel, Edge e, Site me, Site maybeThem, String today, Random r, WorldEvents ev) {
 		Site them = me == maybeThem ? null : maybeThem;
 		if (them == null) {
 			return;
@@ -368,6 +372,7 @@ public final class WorldSim {
 			rel.remember(today, "Their leading families were joined by marriage", 0.3f);
 			both(me, them, today, "A marriage joined our leading family with one of %s.");
 			w.addChronicle(today + "  A marriage joined the leading families of " + me.name + " and " + them.name + ".");
+			ev.marriage(me, them, today);
 		}
 	}
 

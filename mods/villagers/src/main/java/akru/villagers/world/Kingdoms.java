@@ -118,6 +118,58 @@ public final class Kingdoms {
 	 * members going hungry.
 	 */
 	static void crown(WorldState w, Kingdom k, Map<Integer, Site> sites, String today) {
+		crown(w, k, sites, today, null);
+	}
+
+	/** The chance, at a succession, that a bold member's leader claims the crown for themselves. */
+	public static final double PRETENDER_CHANCE = 0.3;
+
+	/**
+	 * A pretender at a succession: the boldest member village's leader claims the crown. If their
+	 * village is strong enough beside the capital they carry it out of the realm; otherwise the
+	 * claim fails and the new ruler is the surer for it. Returns the pretender's village, or null.
+	 */
+	@org.jetbrains.annotations.Nullable
+	static Site pretender(WorldState w, Kingdom k, Map<Integer, Site> sites, String ruler, String today, Random r) {
+		Site capital = sites.get(k.capital);
+		Site claimant = null;
+		for (int m : k.members) {
+			Site s = sites.get(m);
+			if (m == k.capital || s == null || s.leaderName == null && s.leader == null) {
+				continue;
+			}
+			if (claimant == null || s.boldness > claimant.boldness) {
+				claimant = s;
+			}
+		}
+		if (capital == null || claimant == null || r.nextDouble() >= PRETENDER_CHANCE * (1 + claimant.boldness)) {
+			return null;
+		}
+		String who = claimant.leaderName != null ? claimant.leaderName : claimant.leader;
+		String claim = who + " of " + claimant.name + " claimed the crown of the " + k.name + " against " + ruler + ".";
+		String end;
+		double odds = claimant.strength() / Math.max(1, claimant.strength() + capital.strength());
+		if (r.nextDouble() < odds) {
+			for (Relation rel : w.relationsOf(claimant.id)) {
+				if (rel.overlord != null && rel.overlord != claimant.id) {
+					rel.overlord = null;
+					rel.remember(today, who + " of " + claimant.name + " claimed the crown and threw off the " + k.name, -0.5f);
+				}
+			}
+			end = "The realm split over it: " + claimant.name + " would not bend the knee to " + ruler + ", and broke from the " + k.name + ".";
+		} else {
+			end = "The claim came to nothing; the lords of the " + k.name + " stood by " + ruler + ".";
+		}
+		for (String line : List.of(claim, end)) {
+			k.history.add(today + "  " + line);
+			w.addChronicle(today + "  " + line);
+			capital.chronicle.accept(today + "  " + line);
+			claimant.chronicle.accept(today + "  " + line);
+		}
+		return claimant;
+	}
+
+	static void crown(WorldState w, Kingdom k, Map<Integer, Site> sites, String today, @org.jetbrains.annotations.Nullable Random r) {
 		Site capital = sites.get(k.capital);
 		if (capital == null) {
 			return;
@@ -134,6 +186,7 @@ public final class Kingdoms {
 				k.rulers.add(k.ruler + ", " + k.reignSince + " to " + today);
 				line = leader + " succeeded " + k.ruler + " as " + k.rulerTitle + " of the " + k.name + ".";
 			}
+			boolean succession = k.ruler != null && !k.ruler.isEmpty();
 			k.ruler = leader;
 			k.reignSince = today;
 			k.history.add(today + "  " + line);
@@ -143,6 +196,9 @@ public final class Kingdoms {
 				if (s != null) {
 					s.chronicle.accept(today + "  " + line);
 				}
+			}
+			if (succession && r != null) {
+				pretender(w, k, sites, leader, today, r);
 			}
 		}
 		double taxes = 0;
@@ -210,7 +266,7 @@ public final class Kingdoms {
 				}
 			}
 			k.members = new ArrayList<>(now);
-			crown(w, k, sites, today);
+			crown(w, k, sites, today, r);
 		}
 		// new realms by conquest: a free village with vassals enough
 		for (Site s : sorted(sites)) {
