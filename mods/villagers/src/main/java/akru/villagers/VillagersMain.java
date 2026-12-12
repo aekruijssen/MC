@@ -42,11 +42,22 @@ public final class VillagersMain implements ModInitializer {
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> HistoryRecorder.setServer(null));
 
 		ServerEntityEvents.ENTITY_LOAD.register(VillagerTracker::onEntityLoad);
+		ServerEntityEvents.ENTITY_LOAD.register(akru.villagers.villager.ChatterLife::onEntityLoad);
+		net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, be) -> {
+			if (world instanceof net.minecraft.server.world.ServerWorld sw) {
+				try {
+					akru.villagers.village.justice.JusticeLife.blockBroken(sw, player, pos, state, be);
+				} catch (RuntimeException e) {
+					Villagers.LOGGER.error("Justice failed on a broken block", e);
+				}
+			}
+			return true;
+		});
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
 			if (entity instanceof VillagerEntity villager && entity.getServer() != null) {
 				VillagerTracker.onDeath(villager, source, entity.getServer());
 			} else {
-				akru.villagers.villager.VillagerHooks.onMobDeath(entity);
+				akru.villagers.villager.VillagerHooks.onMobDeath(entity, source);
 			}
 		});
 		net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player, world, hand, entity, hit) ->
@@ -78,10 +89,14 @@ public final class VillagersMain implements ModInitializer {
 		WorldData data = WorldData.get(server);
 		SeasonService.tick(server.getOverworld(), data.calendar, calendarListener(server, data));
 		VillagerTracker.tick(server);
+		akru.villagers.world.TrafficLife.tick(server);
+		akru.villagers.village.RoadLife.tick(server);
+		akru.villagers.villager.ChatterLife.tick(server);
 		if (server.getTicks() % 200 == 0) {
 			akru.villagers.village.SocietyLife.ensureAll(data);
 			akru.villagers.village.VillageLife.ensureAll(server, data);
 			akru.villagers.world.WorldLife.ensureAll(server, data);
+			akru.villagers.village.RuinLife.tick(server, data);
 		}
 	}
 
@@ -92,6 +107,7 @@ public final class VillagersMain implements ModInitializer {
 			akru.villagers.village.SocietyLife.daily(data);
 			akru.villagers.village.VillageLife.daily(server, data);
 			akru.villagers.world.WorldLife.daily(server, data);
+			akru.villagers.player.PlayerLife.daily(server, data);
 			if (after.seasonIndex() != before.seasonIndex()) {
 				int startingYear = VillagersConfig.get().startingYear;
 				if (after.year(startingYear) != before.year(startingYear)) {

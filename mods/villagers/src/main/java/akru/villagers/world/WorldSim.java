@@ -56,6 +56,7 @@ public final class WorldSim {
 		if (day % SEASON == 0) {
 			culture(w, sites, r);
 			tribute(w, sites, today);
+			Kingdoms.season(w, sites, today, r);
 			for (Relation rel : w.relations) {
 				rel.fade(0.85f);
 				rel.tradedThisSeason = 0;

@@ -145,6 +145,9 @@ public final class ScenarioExporter {
 	}
 
 	static String date(CalendarInstant i) {
+		if (i == null) {
+			return null;
+		}
 		return i.toDate(VillagersConfig.get().startingYear).format();
 	}
 }

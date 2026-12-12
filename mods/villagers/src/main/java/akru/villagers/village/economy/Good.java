@@ -67,7 +67,7 @@ public enum Good {
 		if (p.equals("wheat") || p.equals("bread") || p.equals("hay_block") || p.equals("wheat_seeds") || p.equals("cookie") || p.equals("cake")) {
 			return GRAIN;
 		}
-		if (p.matches("carrot|potato|baked_potato|beetroot|beetroot_soup|apple|melon_slice|melon|pumpkin|pumpkin_pie|sweet_berries|glow_berries|cocoa_beans|golden_carrot|mushroom_stew|suspicious_stew")) {
+		if (p.matches("egg|sugar|honey_bottle|milk_bucket|carrot|potato|baked_potato|beetroot|beetroot_soup|apple|melon_slice|melon|pumpkin|pumpkin_pie|sweet_berries|glow_berries|cocoa_beans|golden_carrot|mushroom_stew|suspicious_stew")) {
 			return PRODUCE;
 		}
 		if (p.matches("(cooked_)?(beef|porkchop|chicken|mutton|rabbit)|rabbit_stew")) {
@@ -79,7 +79,7 @@ public enum Good {
 		if (p.endsWith("_log") || p.endsWith("_planks") || p.endsWith("_wood") || p.equals("stick") || p.endsWith("_stem") || p.equals("bamboo")) {
 			return WOOD;
 		}
-		if (p.matches("stone|cobblestone|clay_ball|clay|brick|bricks|.*terracotta|granite|diorite|andesite|dripstone_block|flint|gravel|sand|sandstone|quartz")) {
+		if (p.matches("stone_bricks|stone|cobblestone|clay_ball|clay|brick|bricks|.*terracotta|granite|diorite|andesite|dripstone_block|flint|gravel|sand|sandstone|quartz")) {
 			return STONE;
 		}
 		if (p.matches("coal|charcoal|iron_ingot|raw_iron|copper_ingot|raw_copper|gold_ingot|raw_gold|.*_nugget|redstone|lapis_lazuli|diamond")) {
@@ -103,7 +103,7 @@ public enum Good {
 				|| p.equals("enchanted_book") || p.equals("name_tag") || p.equals("bookshelf") || p.equals("ink_sac") || p.equals("glass_pane")) {
 			return PAPER;
 		}
-		if (p.matches("rotten_flesh|glass_bottle|nether_wart|spider_eye|.*_potion|glowstone_dust|experience_bottle|scute|rabbit_foot")) {
+		if (p.matches("fern|large_fern|brown_mushroom|red_mushroom|rotten_flesh|nether_wart|spider_eye|.*_potion|glowstone_dust|experience_bottle|scute|rabbit_foot")) {
 			return HERBS;
 		}
 		return null;

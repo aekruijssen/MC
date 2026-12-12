@@ -92,7 +92,7 @@ final class SocietyViews {
 		culture(vm, v, s);
 		faith(vm, s, data);
 		holidays(vm, s, now);
-		establishments(vm, s, data);
+		establishments(vm, s, data, v);
 	}
 
 	private static void governance(ViewModel vm, @Nullable Society s, WorldData data) {
@@ -344,13 +344,13 @@ final class SocietyViews {
 		}
 	}
 
-	private static void establishments(ViewModel vm, @Nullable Society s, WorldData data) {
+	private static void establishments(ViewModel vm, @Nullable Society s, WorldData data, Village v) {
 		vm.tab("Establishments");
 		if (s == null) {
 			vm.text(NONE);
 			return;
 		}
-		vm.todo("These are recorded in the village's history; Phase 2 adds matching buildings to the world.");
+		vm.text("Each place gets a building of its own in time, with its name over the door; the village builds them one at a time.");
 		if (s.establishments.isEmpty()) {
 			vm.text("No establishments yet.");
 		}
@@ -370,6 +370,11 @@ final class SocietyViews {
 				}
 				if (open && e.kind.keeperTitle() != null) {
 					ref(vm, e.kind.keeperTitle(), e.keeper, data, "nobody at present");
+				}
+				if (open && akru.villagers.village.build.Places.kindFor(e.kind) != null) {
+					akru.villagers.village.build.Building b = akru.villagers.village.build.Places.of(e, v.buildings);
+					vm.kv("Building", b != null ? "at " + b.x + " " + b.y + " " + b.z
+							: v.project != null && e.key.equals(v.project.establishment) ? "being built" : "none of its own yet");
 				}
 				ref(vm, "Founded " + e.founded + (e.founder != null ? " by" : ""), e.founder, data, "");
 				Organization o = s.organization(e.organization);

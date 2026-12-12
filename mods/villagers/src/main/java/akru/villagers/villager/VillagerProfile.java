@@ -119,6 +119,23 @@ public final class VillagerProfile {
 	public transient Mood mood = Mood.CONTENT;
 	public transient List<String> moodReasons = List.of();
 	public transient Intent intent = Intent.FOLLOW_ROUTINE;
+	/** What their routine has them doing (at school, on the watch), and the item we put in their hand for it. */
+	public transient Duties.Duty duty = Duties.Duty.NONE;
+	@Nullable
+	public transient String dutyName;
+	@Nullable
+	public transient String carrying;
+	/** The day they last sold at market. */
+	public transient long soldDay = -1;
+	/** The day they last took their produce to the stores, fetched for the tavern, were served at it, and fetched water. */
+	public transient long deliveredDay = -1;
+	public transient long fetchedDay = -1;
+	public transient long servedDay = -1;
+	public transient long wateredDay = -1;
+	/** What they're carrying back from the stores for the tavern, by item id. */
+	public transient java.util.Map<String, Integer> basket = new java.util.LinkedHashMap<>();
+	/** Where they've already taken today's load (the stores, the tavern). */
+	public transient java.util.Set<akru.villagers.village.build.BuildingKind> delivered = java.util.EnumSet.noneOf(akru.villagers.village.build.BuildingKind.class);
 	public transient List<DecisionMaker.Option> lastOptions = List.of();
 	@Nullable
 	public transient UUID mentor;

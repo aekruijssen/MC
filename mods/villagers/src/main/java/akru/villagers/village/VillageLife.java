@@ -69,7 +69,7 @@ public final class VillageLife {
 	}
 
 	@Nullable
-	static ServerWorld world(MinecraftServer server, Village v) {
+	public static ServerWorld world(MinecraftServer server, Village v) {
 		Identifier id = Identifier.tryParse(v.dimension);
 		return id == null ? null : server.getWorld(RegistryKey.of(RegistryKeys.WORLD, id));
 	}
@@ -123,7 +123,7 @@ public final class VillageLife {
 		return Heraldry.generate(Heraldry.style(v.structureId, types), top, water, new Random(seed ^ (v.id * 0x9E3779B97F4A7C15L)));
 	}
 
-	static EnvironmentProfile environment(Village v) {
+	public static EnvironmentProfile environment(Village v) {
 		return v.environment != null ? v.environment : new EnvironmentProfile();
 	}
 
@@ -136,13 +136,46 @@ public final class VillageLife {
 			try {
 				ensure(server, data, v);
 				List<VillagerProfile> members = SocietyLife.living(data, v);
+				RuinLife.daily(data, v, members, now);
 				moods(members);
+				akru.villagers.village.disaster.DisasterLife.daily(server, data, v, members, new Random(v.id * 7_919L + dayIndex(now) * 31));
+				akru.villagers.village.justice.JusticeLife.daily(server, data, v, members, new Random(v.id * 104_729L + dayIndex(now) * 17));
 				if (config.villageEconomy && v.economy != null) {
 					economy(data, v, members, now);
 				}
 				ServerWorld world = world(server, v);
 				if (world == null) {
 					continue;
+				}
+				if (v.economy != null) {
+					// the stores set out afresh in the storehouse; what's gone missing (or been left) since is noticed
+					java.util.Map<akru.villagers.village.economy.Good, Integer> changed = WorkLife.setOutStores(world, v);
+					changed.forEach((g, d) -> {
+						if (d <= -16) {
+							v.addChronicle(SocietyLife.date(now) + "  " + Math.abs(d) + " of the village's " + g.displayName().toLowerCase()
+									+ " went missing from the storehouse.");
+						} else if (d >= 16) {
+							v.addChronicle(SocietyLife.date(now) + "  Someone left " + d + " " + g.displayName().toLowerCase() + " in the storehouse for the village.");
+						}
+					});
+				}
+				Building tavernHere = v.building(BuildingKind.TAVERN);
+				if (tavernHere != null) {
+					WorkLife.toHand(world, tavernHere);
+				}
+				for (Building farm : v.buildings) {
+					if (akru.villagers.village.build.Farms.farm(farm.kind)) {
+						if (config.villageEconomy && v.economy != null && !members.isEmpty()) {
+							akru.villagers.village.build.Farms.yield(farm.kind, farm.crop).forEach(v.economy::add);
+						}
+						FarmLife.stock(world, farm);
+					}
+					if (farm.kind == BuildingKind.PORT) {
+						akru.villagers.world.PortLife.moor(world, farm); // boats taken in the night are replaced
+					}
+				}
+				if (config.placeCivicBuildings && !members.isEmpty() && v.abandoned == null && v.pendingRuin.isEmpty()) {
+					mend(world, v, members.size(), now);
 				}
 				Random random = new Random(v.id * 1_000_003L + dayIndex(now));
 				if (config.migration && !members.isEmpty()) {
@@ -157,6 +190,10 @@ public final class VillageLife {
 						projects(world, data, v, members, now);
 					}
 				}
+				if (config.roads && !members.isEmpty() && (generated || !v.buildings.isEmpty())) {
+					RoadLife.plan(world, data, v);
+				}
+				akru.villagers.player.PlayerLife.requests(server, data, v);
 			} catch (RuntimeException e) {
 				Villagers.LOGGER.error("Village {} had trouble with its day", v.id, e);
 			}
@@ -211,7 +248,7 @@ public final class VillageLife {
 		EconomyDay.Result r = EconomyDay.run(e, new EconomyDay.Inputs(people, environment(v), now.season(),
 				g.policy(Governance.Policy.TAXES), g.policy(Governance.Policy.TRADE), g.policy(Governance.Policy.DEFENCE), g.policy(Governance.Policy.FESTIVALS),
 				festival, open(s, Establishment.Kind.GRANARY), open(s, Establishment.Kind.SCHOOL) || open(s, Establishment.Kind.LIBRARY),
-				open(s, Establishment.Kind.MARKET), open(s, Establishment.Kind.DOCK)));
+				open(s, Establishment.Kind.MARKET), open(s, Establishment.Kind.DOCK), akru.villagers.village.disaster.DisasterLife.hardship(v)));
 		apply(v, members, r, e);
 		String today = SocietyLife.date(now);
 		boolean noted = e.lastShortageNoted != null && recent(e.lastShortageNoted, now, 10);
@@ -378,7 +415,12 @@ public final class VillageLife {
 	/** A villager leaves for distant lands: their entity goes, their record stays. */
 	public static void leave(ServerWorld world, WorldData data, Village v, VillagerProfile p, @Nullable VillagerEntity villager, String today,
 			CalendarInstant now) {
-		String reason = p.moodReasons.isEmpty() ? "unhappy" : "unhappy (" + p.moodReasons.get(0).toLowerCase() + ")";
+		leave(world, data, v, p, villager, today, now, p.moodReasons.isEmpty() ? "unhappy" : "unhappy (" + p.moodReasons.get(0).toLowerCase() + ")");
+	}
+
+	/** As above, for a given reason ("unhappy", "exiled for theft"). */
+	public static void leave(ServerWorld world, WorldData data, Village v, VillagerProfile p, @Nullable VillagerEntity villager, String today,
+			CalendarInstant now, String reason) {
 		p.addHistory(today + "  Left " + v.name + " for distant lands, " + reason + ".");
 		p.status = ProfileStatus.MOVED_AWAY;
 		v.members.remove(p.profileId);
@@ -450,12 +492,17 @@ public final class VillageLife {
 
 	// ------------------------------------------------------------------ projects and policies
 
-	static int freeBeds(ServerWorld world, Village v) {
+	public static int freeBeds(ServerWorld world, Village v) {
 		if (!world.getChunkManager().isChunkLoaded(v.center.getX() >> 4, v.center.getZ() >> 4)) {
 			return -1;
 		}
 		return (int) world.getPointOfInterestStorage().count(t -> t.matchesKey(PointOfInterestTypes.HOME), v.center,
 				VillagersConfig.get().villageRadius, PointOfInterestStorage.OccupationStatus.HAS_SPACE);
+	}
+
+	/** Days since monsters or raiders last attacked the village (a large number if never). */
+	public static int daysSinceAttack(Village v, CalendarInstant now) {
+		return daysSinceRaid(v.society, now);
 	}
 
 	static int daysSinceRaid(@Nullable Society s, CalendarInstant now) {
@@ -515,10 +562,40 @@ public final class VillageLife {
 			boolean dock = v.building(BuildingKind.DOCK) != null || open(s, Establishment.Kind.DOCK);
 			var choice = akru.villagers.village.build.Project.choose(members.size(), beds, v.economy.foodDays(), daysSinceRaid(s, now),
 					g.policy(Governance.Policy.DEFENCE), tower, g.policy(Governance.Policy.TRADE), stalls, g.policy(Governance.Policy.BUILDING),
-					shore(data, v), seaRoutes(data, v), dock);
+					shore(data, v), seaRoutes(data, v), dock, v.building(BuildingKind.PORT) != null);
+			if (choice == null && members.size() >= 4 && v.building(BuildingKind.PLAZA) == null && v.economy.foodDays() >= 5) {
+				choice = java.util.Map.entry(BuildingKind.PLAZA, "to give the village a heart");
+			}
+			if (choice == null) {
+				// a farm, if the village is short of what one would give it
+				akru.villagers.village.build.Farms.Plan farm = farmWanted(data, v, members.size());
+				if (farm != null) {
+					v.project = akru.villagers.village.build.Project.of(farm.kind(), farm.why(), today);
+					v.project.crop = farm.crop();
+					v.addChronicle(today + "  The village set out to build " + (farm.kind() == BuildingKind.ORCHARD ? "an " : "a ")
+							+ farm.kind().displayName().toLowerCase() + ", " + farm.why() + ".");
+					return;
+				}
+			}
+			long gardens = v.buildings.stream().filter(b -> b.kind == BuildingKind.GARDEN).count();
 			if (choice != null) {
 				v.project = akru.villagers.village.build.Project.of(choice.getKey(), choice.getValue(), today);
 				v.addChronicle(today + "  The village set out to build a " + choice.getKey().displayName().toLowerCase() + ", " + choice.getValue() + ".");
+			} else if (members.size() >= 6 && g.policy(Governance.Policy.BUILDING) >= 30 && gardens < v.buildings.size() / 8
+					&& v.economy.foodDays() >= 10 && day % 3 == 0) {
+				v.project = akru.villagers.village.build.Project.of(BuildingKind.GARDEN, "for flowers among the houses", today);
+				v.addChronicle(today + "  The village set out to plant a flower garden among the houses.");
+			} else if (s != null && members.size() >= 3 && g.policy(Governance.Policy.BUILDING) >= 20 && v.economy.foodDays() >= 5) {
+				// otherwise give one of the village's places a building of its own
+				List<Establishment> waiting = akru.villagers.village.build.Places.unhoused(s.establishments, v.buildings, shore(data, v));
+				if (!waiting.isEmpty()) {
+					Establishment e = waiting.get(0);
+					BuildingKind kind = akru.villagers.village.build.Places.kindFor(e.kind);
+					v.project = akru.villagers.village.build.Project.of(kind, "to give " + e.name + " a home of its own", today);
+					v.project.establishment = e.key;
+					v.addChronicle(today + "  The village set out to build " + (kind == BuildingKind.WELL ? "a well" : "a " + kind.displayName().toLowerCase())
+							+ " for " + e.name + ".");
+				}
 			}
 			return;
 		}
@@ -532,7 +609,9 @@ public final class VillageLife {
 		if (!p.ready()) {
 			return;
 		}
-		Building b = build(world, data, v, p.kind, now);
+		Building b = p.kind.waterside() ? build(world, data, v, p.kind, now)
+				: build(world, data, v, p.kind, now, akru.villagers.village.build.SiteFinder.MIN_DISTANCE, akru.villagers.village.build.SiteFinder.MAX_DISTANCE
+						+ 8 * p.failedSites, p.establishment, p.crop);
 		if (b != null) {
 			v.project = null;
 			return;
@@ -543,6 +622,64 @@ public final class VillageLife {
 			v.project = null;
 			v.addChronicle(today + "  The " + p.kind.displayName().toLowerCase() + " was given up: there was no free land for it.");
 		}
+	}
+
+	/** Blocks a village can put back in a day, at most. */
+	static final int MEND_PER_DAY = 80;
+	/** Wood a mended block costs. */
+	static final double MEND_WOOD = 0.2;
+
+	/**
+	 * Mends the village's most damaged building a little each day (broken by players, fallen in a
+	 * sacking, burnt): a few blocks for each of its people, paid for in wood from the stores.
+	 * Returns how many blocks were put back.
+	 */
+	public static int mend(ServerWorld world, Village v, int people, CalendarInstant now) {
+		Building worst = null;
+		int most = 0;
+		for (Building b : v.buildings) {
+			int m = akru.villagers.village.build.Builder.missing(world, b);
+			if (m > most) {
+				most = m;
+				worst = b;
+			}
+		}
+		if (worst == null || most < 3) {
+			return 0;
+		}
+		int can = Math.min(MEND_PER_DAY, 12 + 6 * people);
+		if (v.economy != null) {
+			can = (int) Math.min(can, v.economy.stock(akru.villagers.village.economy.Good.WOOD) / MEND_WOOD);
+		}
+		int done = akru.villagers.village.build.Builder.repair(world, worst, style(v), v.heraldry, can);
+		if (done > 0 && v.economy != null) {
+			v.economy.add(akru.villagers.village.economy.Good.WOOD, -done * MEND_WOOD);
+		}
+		if (done > 0 && done >= most && most >= 10) {
+			v.addChronicle(SocietyLife.date(now) + "  The villagers mended the " + (worst.name != null ? worst.name : worst.kind.displayName().toLowerCase()) + ".");
+		}
+		return done;
+	}
+
+	/** The farm the village is short of, if any. */
+	@Nullable
+	static akru.villagers.village.build.Farms.Plan farmWanted(WorldData data, Village v, int people) {
+		java.util.Map<BuildingKind, Integer> have = new java.util.EnumMap<>(BuildingKind.class);
+		List<String> crops = new ArrayList<>();
+		for (Building b : v.buildings) {
+			if (akru.villagers.village.build.Farms.farm(b.kind)) {
+				have.merge(b.kind, 1, Integer::sum);
+				if (b.crop != null) {
+					crops.add(b.crop);
+				}
+			}
+		}
+		java.util.Map<akru.villagers.village.economy.Good, Double> days = new java.util.EnumMap<>(akru.villagers.village.economy.Good.class);
+		for (akru.villagers.village.economy.Good g : akru.villagers.village.economy.Good.values()) {
+			days.put(g, v.economy.daysOf(g));
+		}
+		return akru.villagers.village.build.Farms.wanted(people, have, crops, days, v.building(BuildingKind.TAVERN) != null,
+				v.building(BuildingKind.LIBRARY) != null, shore(data, v));
 	}
 
 	/** The village is on the coast or a river, so it could have a dock. */
@@ -574,22 +711,59 @@ public final class VillageLife {
 	/** As {@link #build(ServerWorld, WorldData, Village, BuildingKind, CalendarInstant)}, searching only between these distances from the centre. */
 	@Nullable
 	public static Building build(ServerWorld world, WorldData data, Village v, BuildingKind kind, CalendarInstant now, int minDistance, int maxDistance) {
+		return build(world, data, v, kind, now, minDistance, maxDistance, null);
+	}
+
+	/**
+	 * As above, as the home of an establishment: the given one, else the first of its kind still
+	 * without a building, else a new one founded with it.
+	 */
+	@Nullable
+	public static Building build(ServerWorld world, WorldData data, Village v, BuildingKind kind, CalendarInstant now, int minDistance, int maxDistance,
+			@Nullable String establishment) {
+		return build(world, data, v, kind, now, minDistance, maxDistance, establishment, null);
+	}
+
+	/** As above; a crop farm sown with {@code crop} (see {@link akru.villagers.village.build.Farms#CROPS}). */
+	@Nullable
+	public static Building build(ServerWorld world, WorldData data, Village v, BuildingKind kind, CalendarInstant now, int minDistance, int maxDistance,
+			@Nullable String establishment, @Nullable String crop) {
 		String today = SocietyLife.date(now);
 		if (v.heraldry == null) {
 			v.heraldry = arms(v, world.getServer().getOverworld().getSeed());
 		}
-		List<String> types = new ArrayList<>();
-		CultureRegistry.get(v.cultureId).villagerTypes().forEach(t -> types.add(t.toString()));
-		types.add(v.cultureId.toString());
-		String style = Heraldry.style(v.structureId, types);
+		String style = style(v);
 		List<String> signs = List.of(v.name + "\nNotice board", "Right-click\nto read", "News\nand laws", "Market\nprices", "Wanted\ngoods", "Village\nledger");
-		Building b = Builder.build(world, v.center, kind, style, signs, v.heraldry, today, minDistance, maxDistance);
+		Society s = v.society;
+		Establishment.Kind ek = akru.villagers.village.build.Places.placeFor(kind);
+		Establishment home = null;
+		if (s != null && ek != null) {
+			for (Establishment e : s.establishments) {
+				if (establishment != null ? e.key.equals(establishment) : e.open() && akru.villagers.village.build.Places.kindFor(e.kind) == kind
+						&& akru.villagers.village.build.Places.unhoused(List.of(e), v.buildings, true).contains(e)) {
+					home = e;
+					break;
+				}
+			}
+		}
+		String name = home != null ? home.name : ek != null ? akru.villagers.village.build.Places.name(kind, v.name)
+				: kind == BuildingKind.PLAZA ? v.name + " Square" : null;
+		akru.villagers.village.build.Layout.Context ctx = layout(world, v);
+		if (crop != null && akru.villagers.village.build.Farms.CROPS.contains(crop)) {
+			ctx.variant = akru.villagers.village.build.Farms.CROPS.indexOf(crop);
+		}
+		int reachBefore = ctx.radius();
+		Building b = Builder.build(world, ctx, kind, style, signs, v.heraldry, today, minDistance, maxDistance, name);
 		if (b == null) {
 			return null;
 		}
+		String quarter = quarter(v, b, reachBefore);
 		v.buildings.add(b);
-		Society s = v.society;
-		String line = switch (kind) {
+		if (quarter != null) {
+			v.addChronicle(today + "  " + quarter);
+		}
+		String line = home != null ? "The villagers built " + (kind == BuildingKind.WELL ? "a well" : "a " + kind.displayName().toLowerCase())
+				+ " for " + home.name + "." : switch (kind) {
 			case NOTICE_BOARD -> "A notice board went up near the centre of " + v.name + ".";
 			case STOREHOUSE -> "The villagers built a storehouse for the village stores.";
 			case TOWN_HALL -> "A town hall was built" + (s != null ? " for the " + s.governance.title().toLowerCase() : "") + ".";
@@ -597,49 +771,138 @@ public final class VillageLife {
 			case WATCHTOWER -> "A watchtower was raised to watch for monsters.";
 			case MARKET_STALL -> "A market stall went up.";
 			case DOCK -> "A dock was built out over the water, for the boats and the catch.";
+			case PORT -> "A port was built: a wharf, a long pier, and a great cargo ship moored alongside it for the trade by sea.";
+			case PLAZA -> "The villagers paved a square in the middle of " + v.name + ".";
+			case GARDEN -> "A flower garden was planted among the houses.";
+			case CROP_FARM -> "A new field was fenced and sown with " + akru.villagers.village.build.Farms.cropName(b.crop) + ".";
+			case ORCHARD -> "An orchard of fruit trees and berry bushes was planted.";
+			case BEE_FARM -> "Hives were set out among the flowers: the village keeps bees now.";
+			case COW_FARM -> "A cow farm was fenced, and cows brought in.";
+			case SHEEP_FARM -> "A sheep farm was fenced, and a flock brought in.";
+			case POULTRY_FARM -> "A coop and run went up for the hens.";
+			case FISH_FARM -> "A fish pond was dug and stocked.";
+			default -> name + " opened its doors.";
 		};
 		v.addChronicle(today + "  " + line);
 		if (s != null) {
 			SocietyLife.event(s, today, HistoricalEvent.Kind.CONSTRUCTION, line, null);
-			Establishment.Kind ek = switch (kind) {
-				case STOREHOUSE -> Establishment.Kind.GRANARY;
-				case TOWN_HALL -> Establishment.Kind.TOWN_HALL;
-				case WATCHTOWER -> Establishment.Kind.WATCHTOWER;
-				case MARKET_STALL -> Establishment.Kind.MARKET;
-				case DOCK -> Establishment.Kind.DOCK;
-				default -> null;
-			};
-			if (ek != null && s.establishments.stream().noneMatch(x -> x.open() && x.kind == ek)) {
+			if (home != null) {
+				b.establishment = home.key;
+			} else if (ek != null && (kind == BuildingKind.MARKET_STALL ? s.establishments.stream().noneMatch(x -> x.open() && x.kind == ek) : true)) {
 				Establishment est = new Establishment();
-				est.key = kind.id() + "-" + v.id;
-				est.name = switch (kind) {
-					case STOREHOUSE -> "The Storehouse";
-					case WATCHTOWER -> "The Watchtower";
-					case MARKET_STALL -> v.name + " Market";
-					case DOCK -> v.name + " Dock";
-					default -> v.name + " Town Hall";
-				};
+				est.key = kind.id() + "-" + v.id + (s.establishments.stream().anyMatch(x -> x.key.equals(kind.id() + "-" + v.id)) ? "-" + v.buildings.size() : "");
+				est.name = name;
 				est.kind = ek;
-				est.description = switch (kind) {
-					case STOREHOUSE -> "Keeps the village stores dry and safe; food spoils more slowly here.";
-					case WATCHTOWER -> "A lookout over the village, raised to see monsters coming.";
-					case MARKET_STALL -> "Where goods change hands on market days; it opens the village to trade.";
-					case DOCK -> "Boats tie up here and the catch is landed; voyages set out from it.";
-					default -> "Where the village's leaders meet and its records are kept.";
-				};
+				est.description = akru.villagers.village.build.Places.description(kind);
 				est.founded = today;
 				est.founder = s.governance.leader;
 				s.establishments.add(est);
+				b.establishment = est.key;
 			}
 		}
-		if (kind == BuildingKind.DOCK) {
+		if (kind == BuildingKind.PORT) {
+			akru.villagers.world.PortLife.moor(world, b); // boats tied up along the pier
+		}
+		if (kind.waterside()) {
 			int routes = akru.villagers.world.WorldSim.harbour(data.world, v.id);
 			if (routes > 0) {
 				v.addChronicle(today + "  With the dock, " + routes + (routes == 1 ? " voyage" : " voyages") + " to other villages got easier.");
 			}
 		}
+		if (kind == BuildingKind.STOREHOUSE && v.economy != null) {
+			WorkLife.setOutStores(world, v); // the stores moved in
+		}
+		if (kind == BuildingKind.TAVERN) {
+			WorkLife.toHand(world, b);
+		}
+		if (akru.villagers.village.build.Farms.farm(kind)) {
+			FarmLife.stock(world, b); // the animals brought in
+		}
+		if (VillagersConfig.get().roads) {
+			RoadLife.plan(world, data, v); // a lane to the new door, straight away
+		}
 		data.markDirty();
 		return b;
+	}
+
+	/**
+	 * A line for the chronicle when a building is the first of a new quarter: out past the rest, or
+	 * the first of its district with none of its kind near.
+	 */
+	@Nullable
+	static String quarter(Village v, Building b, int reachBefore) {
+		if (v.buildings.size() < 4 || b.kind.waterside() || b.kind == BuildingKind.WATCHTOWER) {
+			return null;
+		}
+		int[] c = b.centre();
+		double dx = c[0] - v.center.getX();
+		double dz = c[2] - v.center.getZ();
+		boolean beyond = Math.hypot(dx, dz) > reachBefore + 4;
+		akru.villagers.village.build.Layout.Zone z = akru.villagers.village.build.Layout.zone(b.kind);
+		boolean alone = true;
+		for (Building o : v.buildings) {
+			int[] oc = o.centre();
+			if (akru.villagers.village.build.Layout.zone(o.kind) == z && Math.hypot(oc[0] - c[0], oc[2] - c[2]) < 30) {
+				alone = false;
+				break;
+			}
+		}
+		if (!beyond && !alone) {
+			return null;
+		}
+		String side = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? "east" : "west") : (dz > 0 ? "south" : "north");
+		String what = switch (z) {
+			case HOMES -> "a new neighbourhood of houses";
+			case CRAFT -> "a new quarter of workshops";
+			case FARM -> "new farmsteads";
+			case LEARNING -> "a new quarter of learning";
+			case MARKET -> "a new market quarter";
+			case SACRED -> "a new holy quarter";
+			default -> "new building land";
+		};
+		return v.name + " grew out to the " + side + ", and " + what + " was begun there.";
+	}
+
+	/** What the village already has, for deciding where a new building goes. */
+	public static akru.villagers.village.build.Layout.Context layout(ServerWorld world, Village v) {
+		return new akru.villagers.village.build.Layout.Context(v.center.getX(), v.center.getZ(), v.buildings, anchors(world, v),
+				world.getServer().getOverworld().getSeed() ^ (v.id * 0x9E3779B97F4A7C15L));
+	}
+
+	/** The village's own job sites, as signs of what goes on where: the farmers' composters, the butchers' smokers. */
+	static List<akru.villagers.village.build.Layout.Anchor> anchors(ServerWorld world, Village v) {
+		List<akru.villagers.village.build.Layout.Anchor> out = new ArrayList<>();
+		world.getPointOfInterestStorage().getInSquare(t -> true, v.center, 48, net.minecraft.world.poi.PointOfInterestStorage.OccupationStatus.ANY)
+				.forEach(poi -> {
+					akru.villagers.village.build.Layout.Zone z = zoneOf(poi.getType());
+					if (z != null) {
+						out.add(new akru.villagers.village.build.Layout.Anchor(poi.getPos().getX(), poi.getPos().getZ(), z));
+					}
+				});
+		return out;
+	}
+
+	@Nullable
+	static akru.villagers.village.build.Layout.Zone zoneOf(net.minecraft.registry.entry.RegistryEntry<net.minecraft.world.poi.PointOfInterestType> t) {
+		String id = t.getKey().map(k -> k.getValue().getPath()).orElse("");
+		return switch (id) {
+			case "farmer", "butcher", "shepherd" -> akru.villagers.village.build.Layout.Zone.FARM;
+			case "armorer", "weaponsmith", "toolsmith", "mason", "leatherworker", "fletcher" -> akru.villagers.village.build.Layout.Zone.CRAFT;
+			case "librarian" -> akru.villagers.village.build.Layout.Zone.LEARNING;
+			case "cleric" -> akru.villagers.village.build.Layout.Zone.SACRED;
+			case "cartographer", "meeting" -> akru.villagers.village.build.Layout.Zone.HEART;
+			case "fisherman" -> akru.villagers.village.build.Layout.Zone.SHORE;
+			case "home" -> akru.villagers.village.build.Layout.Zone.HOMES;
+			default -> null;
+		};
+	}
+
+	/** The building style of the village, from its structure and culture ("plains", "desert", ...). */
+	public static String style(Village v) {
+		List<String> types = new ArrayList<>();
+		CultureRegistry.get(v.cultureId).villagerTypes().forEach(t -> types.add(t.toString()));
+		types.add(v.cultureId.toString());
+		return Heraldry.style(v.structureId, types);
 	}
 
 	/** The village whose building contains this block, and that building. */
@@ -672,6 +935,26 @@ public final class VillageLife {
 		}
 		var state = player.getServerWorld().getBlockState(pos);
 		if (b.kind == BuildingKind.NOTICE_BOARD && !state.isAir()) {
+			if (!player.isSneaking()) {
+				// paper, a book or a book and quill in hand for the village's printing; emeralds or notes to change, in a realm
+				String printed = akru.villagers.village.press.PressLife.use(data, v, player);
+				if (printed != null) {
+					player.sendMessage(net.minecraft.text.Text.literal(v.name + ": ").formatted(net.minecraft.util.Formatting.GOLD)
+							.append(net.minecraft.text.Text.literal(printed).formatted(net.minecraft.util.Formatting.WHITE)), false);
+					return net.minecraft.util.ActionResult.SUCCESS;
+				}
+			}
+			if (player.isSneaking()) {
+				// sneak with goods to hand them in; with an empty hand, to take a letter waiting to be carried
+				var stack = player.getMainHandStack();
+				String line = stack.isEmpty() ? akru.villagers.player.PlayerLife.takeLetter(data, v, player)
+						: akru.villagers.player.PlayerLife.hand(data, v, player, stack);
+				if (line != null) {
+					player.sendMessage(net.minecraft.text.Text.literal(v.name + ": ").formatted(net.minecraft.util.Formatting.GOLD)
+							.append(net.minecraft.text.Text.literal(line).formatted(net.minecraft.util.Formatting.WHITE)), false);
+					return net.minecraft.util.ActionResult.SUCCESS;
+				}
+			}
 			akru.villagers.net.VillagersNetworking.openView(player, akru.villagers.net.ViewKind.NOTICE_BOARD, String.valueOf(v.id));
 			return net.minecraft.util.ActionResult.SUCCESS;
 		}

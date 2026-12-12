@@ -4,6 +4,7 @@ import akru.villagers.core.VillagersConfig;
 import akru.villagers.core.WorldData;
 import akru.villagers.net.Views;
 import akru.villagers.village.Village;
+import akru.villagers.village.VillageLife;
 import akru.villagers.village.VillageDetector;
 import akru.villagers.village.build.BuildingKind;
 import akru.villagers.village.economy.Good;
@@ -129,6 +130,186 @@ public final class EditCommand {
 			return List.of(old + " is now called " + name + ".");
 		}))));
 
+		// players
+		root.then(CommandManager.literal("standing").then(CommandManager.argument("player", StringArgumentType.word()).suggests(PLAYERS)
+				.then(CommandManager.argument("level", FloatArgumentType.floatArg(-100, 100)).executes(run(target, (ctx, d, v) -> {
+					String name = StringArgumentType.getString(ctx, "player");
+					java.util.UUID id = playerId(ctx, d, name);
+					var s = v.players.of(id.toString(), name);
+					return List.of(VillageEdits.standing(s, akru.villagers.player.PlayerLife.today(d), Views.date(d.calendar.now()),
+							FloatArgumentType.getFloat(ctx, "level"), akru.villagers.player.PlayerLife.feelings(d, v, id),
+							akru.villagers.player.PlayerLife.belonging(d, v, id)));
+				})))));
+		root.then(CommandManager.literal("requests").executes(run(target, (ctx, d, v) -> VillageEdits.requests(v.players.quests)))
+				.then(CommandManager.literal("post").executes(run(target, (ctx, d, v) -> {
+					if (v.economy == null) {
+						throw new IllegalArgumentException(v.name + " has no stores yet (its economy starts on its first day).");
+					}
+					v.players.planned = -1000;
+					akru.villagers.player.PlayerLife.requests(ctx.getSource().getServer(), d, v);
+					return VillageEdits.requests(v.players.quests);
+				})))
+				.then(CommandManager.literal("clear").executes(run(target, (ctx, d, v) -> {
+					int n = v.players.quests.size();
+					v.players.quests.clear();
+					return List.of("Took down " + n + " request" + (n == 1 ? "" : "s") + ".");
+				}))));
+
+		root.then(CommandManager.literal("citizen").then(CommandManager.argument("player", StringArgumentType.word()).suggests(PLAYERS)
+				.then(CommandManager.literal("add").executes(run(target, (ctx, d, v) -> {
+					String name = StringArgumentType.getString(ctx, "player");
+					java.util.UUID id = playerId(ctx, d, name);
+					akru.villagers.player.CivicLife.leave(d, id, "left to join " + v.name);
+					v.players.citizens.put(id.toString(), new akru.villagers.player.VillagePlayers.Citizen(name, Views.date(d.calendar.now())));
+					v.addChronicle(Views.date(d.calendar.now()) + "  " + name + " became a citizen of " + v.name + ".");
+					return List.of(name + " is a citizen of " + v.name + " now.");
+				})))
+				.then(CommandManager.literal("remove").executes(run(target, (ctx, d, v) -> {
+					String name = StringArgumentType.getString(ctx, "player");
+					java.util.UUID id = playerId(ctx, d, name);
+					if (!v.players.citizens.containsKey(id.toString())) {
+						throw new IllegalArgumentException(name + " isn't a citizen of " + v.name + ".");
+					}
+					akru.villagers.player.CivicLife.leave(d, id, "was struck off the roll of citizens");
+					return List.of(name + " is no longer a citizen of " + v.name + ".");
+				})))));
+		root.then(CommandManager.literal("election")
+				.then(CommandManager.literal("open").executes(run(target, (ctx, d, v) -> {
+					var g = mayoral(v);
+					if (g.nextElection == null) {
+						g.nextElection = Views.date(d.calendar.now().plusSeasons((double) akru.villagers.player.Ballot.NOTICE_DAYS / d.calendar.now().seasonLength()));
+					}
+					var b = akru.villagers.player.CivicLife.open(d, v, d.calendar.now(), new java.util.Random());
+					return List.of("The election on " + b.date + ": " + String.join(", ", b.candidates.stream().map(c -> c.name).toList()) + ".");
+				})))
+				.then(CommandManager.literal("hold").executes(run(target, (ctx, d, v) -> {
+					mayoral(v);
+					var now = d.calendar.now();
+					String today = Views.date(now);
+					List<String> lines = new java.util.ArrayList<>();
+					akru.villagers.village.SocietyLife.holdElection(d, v, v.society, akru.villagers.village.SocietyUpkeep.adults(d, v, now), now, today,
+							new java.util.Random(), lines);
+					lines.forEach(l -> v.addChronicle(today + "  " + l));
+					return lines.isEmpty() ? List.of("Nobody stood.") : lines;
+				}))));
+		root.then(CommandManager.literal("government").then(CommandManager.argument("type", StringArgumentType.word())
+				.suggests(suggest(akru.villagers.village.society.GovernmentType.class)).executes(run(target, (ctx, d, v) -> {
+					var type = parse(akru.villagers.village.society.GovernmentType.class, StringArgumentType.getString(ctx, "type"));
+					var g = society(v).governance;
+					var old = g.type;
+					g.type = type;
+					g.leaderTitle = akru.villagers.content.CultureRegistry.get(v.cultureId).society().leaderTitle(type);
+					g.termYears = type == akru.villagers.village.society.GovernmentType.ELECTED_MAYOR ? Math.max(2, g.termYears) : 0;
+					g.nextElection = null;
+					v.players.ballot = null;
+					v.addChronicle(Views.date(d.calendar.now()) + "  " + v.name + " turned from " + old.displayName().toLowerCase() + " to "
+							+ type.displayName().toLowerCase() + ".");
+					return List.of(v.name + " is led by " + type.displayName().toLowerCase() + " now (" + g.title() + "). The current leader stays until the office falls vacant"
+							+ (type == akru.villagers.village.society.GovernmentType.ELECTED_MAYOR ? " or an election is held." : "."));
+				}))));
+
+		// justice
+		root.then(CommandManager.literal("justice").executes(run(target, (ctx, d, v) -> {
+			List<String> out = new java.util.ArrayList<>();
+			v.justice.wanted.forEach((id, w) -> out.add(w.name + ": " + (w.outlaw ? "outlaw, " : "") + w.owed + " owed, " + w.priors + " sentence"
+					+ (w.priors == 1 ? "" : "s") + "."));
+			int n = v.justice.cases.size();
+			v.justice.cases.subList(Math.max(0, n - 5), n).forEach(out::add);
+			return out.isEmpty() ? List.of("No cases.") : out;
+		})).then(CommandManager.argument("player", StringArgumentType.word()).suggests(PLAYERS)
+				.then(CommandManager.literal("pardon").executes(run(target, (ctx, d, v) -> {
+					String name = StringArgumentType.getString(ctx, "player");
+					var w = v.justice.of(playerId(ctx, d, name).toString());
+					if (w == null) {
+						throw new IllegalArgumentException(v.name + " holds nothing against " + name + ".");
+					}
+					w.owed = 0;
+					w.outlaw = false;
+					v.justice.addCase(Views.date(d.calendar.now()) + "  " + w.name + " was pardoned.");
+					return List.of(name + " owes " + v.name + " nothing now, and is no outlaw.");
+				})))
+				.then(CommandManager.literal("charge").then(CommandManager.argument("offence", StringArgumentType.word())
+						.suggests(suggest(akru.villagers.village.justice.Justice.Offence.class)).executes(run(target, (ctx, d, v) -> {
+							String name = StringArgumentType.getString(ctx, "player");
+							var o = parse(akru.villagers.village.justice.Justice.Offence.class, StringArgumentType.getString(ctx, "offence"));
+							var s = akru.villagers.village.justice.JusticeLife.offence(ctx.getSource().getServer(), d, v, playerId(ctx, d, name), name, o,
+									"charged by an op");
+							return List.of(s == null ? name + " was already charged with that today." : name + ": " + s.text());
+						}))))));
+
+		// disasters
+		var disaster = CommandManager.literal("disaster").executes(run(target, (ctx, d, v) -> {
+			long today = VillageLife.dayIndex(d.calendar.now());
+			List<String> out = new java.util.ArrayList<>();
+			v.disasters.forEach(x -> out.add(akru.villagers.village.disaster.DisasterLife.describe(x, today) + "."));
+			return out.isEmpty() ? List.of("No troubles.") : out;
+		}));
+		var kind = CommandManager.argument("kind", StringArgumentType.word()).suggests(suggest(akru.villagers.village.disaster.Disaster.Kind.class));
+		kind.executes(run(target, strike(60f)));
+		kind.then(CommandManager.argument("severity", FloatArgumentType.floatArg(5, 100)).executes(run(target, strike(null))));
+		disaster.then(CommandManager.literal("strike").then(kind));
+		disaster.then(CommandManager.literal("end").executes(run(target, (ctx, d, v) -> {
+			int n = v.disasters.size();
+			v.disasters.clear();
+			v.addChronicle(Views.date(d.calendar.now()) + "  The village's troubles passed.");
+			return List.of("Ended " + n + " disaster" + (n == 1 ? "" : "s") + ".");
+		})));
+		root.then(disaster);
+		// roads: see what's planned, plan now, or lay some at once
+		var roads = CommandManager.literal("roads").executes(run(target, (ctx, d, v) -> List.of(roadState(v))));
+		roads.then(CommandManager.literal("plan").executes(run(target, (ctx, d, v) -> {
+			var world = ctx.getSource().getServer().getWorld(net.minecraft.registry.RegistryKey.of(net.minecraft.registry.RegistryKeys.WORLD,
+					new net.minecraft.util.Identifier(v.dimension)));
+			if (world == null) {
+				throw new IllegalArgumentException("That village's world isn't loaded.");
+			}
+			akru.villagers.village.RoadLife.plan(world, d, v);
+			return List.of(roadState(v), "Trails to other villages are found in the background; they're shared out in a second or two.");
+		})));
+		roads.then(CommandManager.literal("lay").then(CommandManager.argument("steps", IntegerArgumentType.integer(1, 2000)).executes(run(target, (ctx, d, v) -> {
+			var world = ctx.getSource().getServer().getWorld(net.minecraft.registry.RegistryKey.of(net.minecraft.registry.RegistryKeys.WORLD,
+					new net.minecraft.util.Identifier(v.dimension)));
+			int n = IntegerArgumentType.getInteger(ctx, "steps");
+			int laid = 0;
+			for (int i = 0; i < n && world != null && v.roads.busy(); i++) {
+				var step = v.roads.next();
+				var r = akru.villagers.village.RoadLife.lay(world, v, step);
+				if (r == akru.villagers.village.RoadLife.Result.WAIT) {
+					break;
+				}
+				v.roads.done(r == akru.villagers.village.RoadLife.Result.LAID);
+				if (r == akru.villagers.village.RoadLife.Result.JOINED) {
+					v.roads.joined(step.road);
+				}
+				laid += r == akru.villagers.village.RoadLife.Result.LAID ? 1 : 0;
+			}
+			if (world != null && laid < n) {
+				laid += akru.villagers.village.RoadLife.crew(world, v, n - laid, true);
+			}
+			return List.of("Laid " + laid + " (" + roadState(v) + ").");
+		}))));
+		root.then(roads);
+		// traffic: send someone along the way to or from another village
+		var traffic = CommandManager.literal("traffic");
+		for (akru.villagers.world.Traffic.Kind tk : akru.villagers.world.Traffic.Kind.values()) {
+			for (String way : new String[]{"in", "out"}) {
+				traffic.then(CommandManager.literal(tk.name().toLowerCase()).then(CommandManager.literal(way)
+						.then(CommandManager.argument("other", IntegerArgumentType.integer(0)).executes(run(target, (ctx, d, v) -> {
+							Village o = other(ctx, d, v);
+							var world = ctx.getSource().getServer().getWorld(net.minecraft.registry.RegistryKey.of(net.minecraft.registry.RegistryKeys.WORLD,
+									new net.minecraft.util.Identifier(v.dimension)));
+							var t = world == null ? null : akru.villagers.world.TrafficLife.spawn(world, v, o, tk, way.equals("out"));
+							if (t == null) {
+								throw new IllegalArgumentException(tk == akru.villagers.world.Traffic.Kind.BOAT
+										? "No open water near " + v.name + " toward " + o.name + " (loaded, and out to sea that way)."
+										: "No loaded ground on the way between " + v.name + " and " + o.name + ".");
+							}
+							return List.of(t.getName().getString() + " at " + t.getBlockPos().toShortString() + ".");
+						})))));
+			}
+		}
+		root.then(traffic);
+
 		// projects
 		root.then(CommandManager.literal("project")
 				.then(CommandManager.literal("start").then(CommandManager.argument("kind", StringArgumentType.word()).suggests(suggest(BuildingKind.class))
@@ -215,11 +396,69 @@ public final class EditCommand {
 		};
 	}
 
+	/** A disaster strikes now, as bad as {@code severity} (0..100), or as the command's own severity argument if null. */
+	private static Edit strike(@org.jetbrains.annotations.Nullable Float severity) {
+		return (ctx, d, v) -> {
+			var k = parse(akru.villagers.village.disaster.Disaster.Kind.class, StringArgumentType.getString(ctx, "kind"));
+			float level = severity != null ? severity : FloatArgumentType.getFloat(ctx, "severity");
+			var x = akru.villagers.village.disaster.Disasters.start(k, VillageLife.dayIndex(d.calendar.now()), Views.date(d.calendar.now()), new java.util.Random());
+			x.severity = Math.max(0.05f, Math.min(1f, level / 100f));
+			var s = akru.villagers.village.disaster.DisasterLife.strike(ctx.getSource().getServer(), d, v, akru.villagers.village.SocietyLife.living(d, v), x);
+			return List.of(Character.toUpperCase(x.describe().charAt(0)) + x.describe().substring(1) + " struck " + v.name
+					+ (x.days > 1 ? ", for " + x.days + " days" : "") + "; the stores lost " + Math.round(s.total()) + " goods.");
+		};
+	}
+
+	private static Governance mayoral(Village v) {
+		Governance g = society(v).governance;
+		if (g.type != akru.villagers.village.society.GovernmentType.ELECTED_MAYOR) {
+			throw new IllegalArgumentException(v.name + " doesn't hold elections (it's led by " + g.type.displayName().toLowerCase()
+					+ "). Use: government elected_mayor");
+		}
+		return g;
+	}
+
 	private static akru.villagers.village.society.Society society(Village v) {
 		if (v.society == null) {
 			throw new IllegalArgumentException(v.name + " has no society yet (it's founded on the village's first day).");
 		}
 		return v.society;
+	}
+
+	/** Online players and every player a village remembers, by name. */
+	private static final SuggestionProvider<ServerCommandSource> PLAYERS = (ctx, builder) ->
+			CommandSource.suggestMatching(playerNames(ctx.getSource().getServer()), builder);
+
+	public static List<String> playerNames(net.minecraft.server.MinecraftServer server) {
+		java.util.TreeSet<String> names = new java.util.TreeSet<>(List.of(server.getPlayerNames()));
+		for (Village v : WorldData.get(server).villages()) {
+			v.players.standing.values().forEach(s -> names.add(s.name));
+		}
+		names.remove("");
+		return new java.util.ArrayList<>(names);
+	}
+
+	/** A player's id by name: online, or remembered by some village. */
+	static java.util.UUID playerId(CommandContext<ServerCommandSource> ctx, WorldData data, String name) {
+		var online = ctx.getSource().getServer().getPlayerManager().getPlayer(name);
+		if (online != null) {
+			return online.getUuid();
+		}
+		for (Village v : data.villages()) {
+			for (var e : v.players.standing.entrySet()) {
+				if (e.getValue().name.equalsIgnoreCase(name)) {
+					return java.util.UUID.fromString(e.getKey());
+				}
+			}
+		}
+		throw new IllegalArgumentException("No player called " + name + " is online or known to any village.");
+	}
+
+	private static String roadState(Village v) {
+		var r = v.roads;
+		var next = r.next();
+		return r.laid + " laid, " + r.todo.size() + " in the village and " + r.trail.size() + " on trails to lay" + (next != null ? ", next at " + next.x + " " + next.z + " (" + next.road + ")" : "")
+				+ "; planned: " + (r.planned.isEmpty() ? "nothing yet" : String.join(", ", r.planned));
 	}
 
 	private static Village other(CommandContext<ServerCommandSource> ctx, WorldData data, Village v) {

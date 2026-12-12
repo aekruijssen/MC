@@ -82,7 +82,7 @@ public final class VillagersNetworking {
 			}
 			case VILLAGE -> {
 				Village v = data.village(Integer.parseInt(target));
-				return v == null ? null : Views.village(server, v);
+				return v == null ? null : Views.village(server, v, player.getUuid());
 			}
 			case NOTICE_BOARD -> {
 				Village v = data.village(Integer.parseInt(target));
@@ -93,7 +93,7 @@ public final class VillagersNetworking {
 			}
 			case VILLAGE_HERE -> {
 				Village v = VillageDetector.nearest(data, world.getRegistryKey().getValue().toString(), player.getBlockPos(), VillagersConfig.get().villageRadius);
-				return v == null ? null : Views.village(server, v);
+				return v == null ? null : Views.village(server, v, player.getUuid());
 			}
 		}
 		return null;

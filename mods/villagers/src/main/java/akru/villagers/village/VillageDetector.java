@@ -81,13 +81,14 @@ public final class VillageDetector {
 	@Nullable
 	public static Village nearest(WorldData data, String dim, BlockPos pos, int radius) {
 		Village best = null;
-		double bestDist = (double) radius * radius;
+		double bestDist = Double.MAX_VALUE;
 		for (Village v : data.villages()) {
 			if (!v.dimension.equals(dim)) {
 				continue;
 			}
 			double d = v.center.getSquaredDistance(pos);
-			if (d <= bestDist) {
+			int r = v.reach(radius); // a village that has grown reaches further
+			if (d <= (double) r * r && d < bestDist) {
 				best = v;
 				bestDist = d;
 			}

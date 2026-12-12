@@ -88,6 +88,7 @@ public final class WorldLife {
 			}
 		}
 		travellers(server, data);
+		TrafficLife.check(server, data);
 	}
 
 	public static boolean addVillage(MinecraftServer server, WorldData data, Village v) {
@@ -103,16 +104,18 @@ public final class WorldLife {
 		n.coastal = v.environment != null && v.environment.samples > 0
 				? v.environment.water == WaterAccess.COAST
 				: TerrainProbe.coastal(world, n.x, n.z);
-		n.harbour = v.building(akru.villagers.village.build.BuildingKind.DOCK) != null || (v.society != null && v.society.establishments.stream()
+		n.harbour = v.building(akru.villagers.village.build.BuildingKind.DOCK) != null
+				|| v.building(akru.villagers.village.build.BuildingKind.PORT) != null || (v.society != null && v.society.establishments.stream()
 				.anyMatch(e -> e.open() && e.kind == akru.villagers.village.society.Establishment.Kind.DOCK));
 		String today = Views.date(data.calendar.now());
 		WorldSim.addNode(data.world, n, today, (other, edge) -> TerrainProbe.survey(world, n, other, edge));
 		data.world.eventsSeen.put(v.id, v.society == null ? 0 : v.society.events.size());
+		akru.villagers.village.RuinLife.remember(data, v, world.getSeed(), today);
 		return true;
 	}
 
 	@Nullable
-	static ServerWorld world(MinecraftServer server, String dimension) {
+	public static ServerWorld world(MinecraftServer server, String dimension) {
 		Identifier id = Identifier.tryParse(dimension);
 		return id == null ? null : server.getWorld(RegistryKey.of(RegistryKeys.WORLD, id));
 	}
@@ -175,6 +178,7 @@ public final class WorldLife {
 		Society society = v.society;
 		if (society != null) {
 			s.customs = society.customs;
+			s.laws = society.governance.laws;
 			Faith f = society.mainFaith();
 			s.faith = f == null ? null : f.name;
 			for (Organization o : society.organizations) {
@@ -183,6 +187,9 @@ public final class WorldLife {
 				}
 			}
 			VillagerProfile leader = SocietyLife.profile(data, society.governance.leader);
+			if (leader == null && akru.villagers.player.Citizenship.isPlayer(society.governance.leader)) {
+				s.leader = society.governance.title() + " " + society.governance.leader.name;
+			}
 			if (leader != null) {
 				s.leader = society.governance.title() + " " + leader.displayName();
 				if (leader.hasMind()) {
@@ -382,6 +389,12 @@ public final class WorldLife {
 
 		@Override
 		public void peace(Site a, Site b, String terms, String today) {
+			if (terms.contains(" sacked ")) {
+				Village loser = data.village(b.id);
+				if (loser != null) {
+					akru.villagers.village.RuinLife.sacked(loser); // shown on its buildings when its land is next loaded
+				}
+			}
 			event(a.id, today, HistoricalEvent.Kind.RECONCILIATION, "Peace with " + b.name + ": " + terms);
 			event(b.id, today, HistoricalEvent.Kind.RECONCILIATION, "Peace with " + a.name + ": " + terms);
 		}
@@ -461,7 +474,7 @@ public final class WorldLife {
 	 * where mobs move: land that's merely loaded would leave raiders or a caravan standing frozen.
 	 */
 	@Nullable
-	static net.minecraft.util.math.BlockPos approach(ServerWorld world, Village to, Village from, int distance) {
+	public static net.minecraft.util.math.BlockPos approach(ServerWorld world, Village to, Village from, int distance) {
 		double dx = from.center.getX() - to.center.getX();
 		double dz = from.center.getZ() - to.center.getZ();
 		double len = Math.max(1, Math.hypot(dx, dz));
@@ -544,6 +557,12 @@ public final class WorldLife {
 		for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
 			Village here = VillageDetector.nearest(data, player.getServerWorld().getRegistryKey().getValue().toString(), player.getBlockPos(),
 					VillagersConfig.get().villageRadius);
+			if (here != null && akru.villagers.player.CivicLife.on()) {
+				akru.villagers.player.CivicLife.present(data, here, player);
+			}
+			if (here != null) {
+				akru.villagers.village.justice.JusticeLife.guard(server, data, player, here);
+			}
 			if (here == null || !data.world.nodes.containsKey(here.id)) {
 				continue;
 			}
