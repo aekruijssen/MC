@@ -176,12 +176,16 @@ public final class ChatterLife {
 			return;
 		}
 		WorldData data = WorldData.get(server);
+		// take out the lines that are due first: answering one may queue the next
+		List<Pending> due = new ArrayList<>();
 		for (Iterator<Pending> it = PENDING.iterator(); it.hasNext(); ) {
 			Pending p = it.next();
-			if (p.world().getTime() < p.at()) {
-				continue;
+			if (p.world().getTime() >= p.at()) {
+				it.remove();
+				due.add(p);
 			}
-			it.remove();
+		}
+		for (Pending p : due) {
 			if (p.world().getEntity(p.listener()) instanceof VillagerEntity listener && p.world().getEntity(p.speaker()) instanceof VillagerEntity speaker
 					&& listener.isAlive() && speaker.isAlive() && listener.squaredDistanceTo(speaker) < 64) {
 				if (SCRIPTED.equals(p.line().subject())) {
